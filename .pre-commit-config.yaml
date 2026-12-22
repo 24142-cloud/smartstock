@@ -1,0 +1,37 @@
+# Install once with: pip install pre-commit && pre-commit install
+# Run on every file:  pre-commit run --all-files
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: end-of-file-fixer
+        exclude: \.svg$
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+        exclude: \.svg$
+      - id: check-yaml
+      - id: check-added-large-files
+        args: [--maxkb=1024]
+      - id: detect-private-key
+      - id: mixed-line-ending
+        args: [--fix=lf]
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+        files: ^backend/
+      - id: ruff-format
+        files: ^backend/
+
+  - repo: local
+    hooks:
+      # Uses the frontend's own Prettier (and its Tailwind plugin), so the hook and
+      # `npm run format` always agree. Needs `npm ci` in frontend/ first.
+      - id: prettier
+        name: prettier (frontend)
+        language: system
+        entry: node frontend/scripts/prettier-hook.mjs
+        files: ^frontend/.*\.(ts|tsx|js|mjs|cjs|json|css|md|yml|yaml)$
+        exclude: ^frontend/(src/lib/api/schema\.d\.ts|package-lock\.json)$
