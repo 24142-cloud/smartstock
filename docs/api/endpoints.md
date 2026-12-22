@@ -171,7 +171,7 @@ Cahier §5.3, §5.2 (« Classer les produits par catégorie »).
 | POST | `categories/` | Admin | `{name, description?}` | `Category` | 201 ; 400 (nom déjà utilisé) ; 403 |
 | GET | `categories/{id}/` | Tous | — | `Category` | 200 ; 404 |
 | PATCH | `categories/{id}/` | Admin | `{name?, description?, is_active?}` | `Category` | 200 ; 400 ; 403 ; 404 |
-| DELETE | `categories/{id}/` | Admin | — | voir ci-dessous | 204 supprimée ; 200 archivée ; 403 ; 404 ; 409 contient des produits actifs |
+| DELETE | `categories/{id}/` | Admin | — | voir ci-dessous | 204 supprimée ; 200 archivée ; 403 ; 404 ; 409 contient des produits actifs (« Impossible de supprimer cette catégorie : 3 produits actifs y sont rattachés. Archivez-les ou changez-les de catégorie. ») |
 | GET | `categories/{id}/products/` | Tous | mêmes filtres que `products/` | paginée `ProductListItem` | 200 ; 404 |
 
 `Category` : `{id, name, description, is_active, product_count, created_at, updated_at}` (`product_count` = produits actifs, annoté en SQL).
@@ -190,7 +190,7 @@ Cahier §5.4.
 | POST | `suppliers/` | Admin | `{name, contact_person?, phone?, email?, address?, lead_time_days}` | `Supplier` | 201 ; 400 ; 403 |
 | GET | `suppliers/{id}/` | Tous | — | `Supplier` | 200 ; 404 |
 | PATCH | `suppliers/{id}/` | Admin | champs de création + `is_active` | `Supplier` | 200 ; 400 ; 403 ; 404 |
-| DELETE | `suppliers/{id}/` | Admin | — | règle de suppression § 4 | 204 ; 200 archivé ; 403 ; 404 ; 409 produits actifs ou commandes `PENDING` |
+| DELETE | `suppliers/{id}/` | Admin | — | règle de suppression § 4 | 204 ; 200 archivé ; 403 ; 404 ; 409 produits actifs ou commandes en cours (`PENDING`, `PARTIALLY_RECEIVED`) |
 | GET | `suppliers/{id}/supply-history/` | Tous | `date_from`, `date_to` (sur `occurred_at`), `product` ; `ordering` (`occurred_at`) | paginée `SupplyEntry` | 200 ; 400 dates incohérentes ; 404 |
 | GET | `suppliers/{id}/lead-time-stats/` | Tous | `months` (défaut 12) | `LeadTimeStats` | 200 ; 404 |
 
@@ -203,7 +203,7 @@ Cahier §5.4.
   "movement_id": 5821, "occurred_at": "2026-11-18T09:40:00+00:00",
   "product": {"id": 12, "reference": "PRD-00012", "name": "Riz parfumé 5 kg"},
   "quantity": 200,
-  "purchase_order": {"id": 311, "number": "CMD-2026-0311", "status": "RECEIVED"},
+  "purchase_order": {"id": 311, "number": "CMD-2026-0311", "status": "PARTIALLY_RECEIVED", "line_id": 902},
   "unit_cost": "410.00", "total_cost": "82000.00",
   "created_by": {"id": 2, "full_name": "Ahmed Vall"}
 }
@@ -223,7 +223,7 @@ Cahier §5.4.
 }
 ```
 
-`source` vaut `DECLARED` quand moins de 3 commandes complètes existent (repli sur `lead_time_days`).
+Délai mesuré = `ordered_at → received_at` des commandes `RECEIVED` (réception complète). `source` vaut `DECLARED` quand moins de 3 commandes complètes existent (repli sur `lead_time_days`).
 
 ---
 
@@ -237,7 +237,7 @@ Cahier §5.2, §4 (« Consulter les quantités disponibles »), §6.4 (« Identi
 | POST | `products/` | Admin | `{name, reference, description?, category, supplier, unit_price, min_threshold, lead_time_days?, initial_quantity?}` | `ProductDetail` | 201 ; 400 (référence déjà utilisée, catégorie ou fournisseur archivé) ; 403 |
 | GET | `products/{id}/` | Tous | — | `ProductDetail` | 200 ; 404 |
 | PATCH | `products/{id}/` | Admin | champs de création sauf `initial_quantity`, + `is_active` | `ProductDetail` | 200 ; 400 (`quantity` envoyé : « La quantité se modifie uniquement par un mouvement de stock. ») ; 403 ; 404 |
-| DELETE | `products/{id}/` | Admin | — | règle de suppression § 4 | 204 ; 200 archivé ; 403 ; 404 ; 409 stock non nul ou commandes `PENDING` |
+| DELETE | `products/{id}/` | Admin | — | règle de suppression § 4 | 204 ; 200 archivé ; 403 ; 404 ; 409 stock non nul ou ligne dans une commande en cours (`PENDING`, `PARTIALLY_RECEIVED`) |
 | GET | `products/{id}/movements/` | Tous | `movement_type`, `reason`, `date_from`, `date_to` ; `ordering` | paginée `Movement` | 200 ; 404 |
 | GET | `products/{id}/insights/` | Tous | — | `ProductInsights` | 200 ; 404 |
 | GET | `products/{id}/stock-history/` | Tous | `days` (défaut 180, max 730) | `StockHistory` | 200 ; 400 ; 404 |
@@ -290,7 +290,7 @@ Cahier §5.5, §5.8 (historique et filtre par période), §4 (« Consulter l'ens
 
 | Méthode | Chemin | Rôles | Paramètres / corps | Réponse | Codes |
 |---|---|---|---|---|---|
-| GET | `movements/` | Tous | `movement_type`, `reason`, `product`, `category`, `supplier`, `created_by`, `purchase_order`, `date_from`, `date_to` (sur `occurred_at`) ; `search` (nom / référence produit, commentaire) ; `ordering` (`occurred_at` — défaut `-occurred_at`, `quantity`) | paginée `Movement` | 200 ; 400 |
+| GET | `movements/` | Tous | `movement_type`, `reason`, `product`, `category`, `supplier`, `created_by`, `purchase_order` (commande, via la ligne), `date_from`, `date_to` (sur `occurred_at`) ; `search` (nom / référence produit, commentaire) ; `ordering` (`occurred_at` — défaut `-occurred_at`, `quantity`) | paginée `Movement` | 200 ; 400 |
 | POST | `movements/` | Tous | `MovementCreate` | `Movement` | 201 ; 400 ; 409 stock insuffisant, produit archivé |
 | GET | `movements/{id}/` | Tous | — | `Movement` | 200 ; 404 |
 | PUT, PATCH, DELETE | `movements/{id}/` | — | — | erreur `method_not_allowed` | **405** |
@@ -307,7 +307,7 @@ Cahier §5.5, §5.8 (historique et filtre par période), §4 (« Consulter l'ens
 | `supplier` | int | obligatoire pour `IN` (défaut : fournisseur du produit), interdit sinon |
 | `comment` | str | obligatoire pour `ADJUSTMENT` |
 
-Les entrées issues d'une commande fournisseur passent par `purchase-orders/{id}/receive/`, qui renseigne `purchase_order`.
+Les entrées issues d'une commande fournisseur passent par `purchase-orders/{id}/receive/`, qui crée un mouvement `IN` par ligne reçue et renseigne `purchase_order_line`.
 
 `Movement` :
 
@@ -319,7 +319,7 @@ Les entrées issues d'une commande fournisseur passent par `purchase-orders/{id}
   "reason": "SALE", "reason_display": "Vente",
   "quantity": 8, "quantity_after": 34,
   "occurred_at": "2026-12-22T10:12:00+00:00",
-  "supplier": null, "purchase_order": null,
+  "supplier": null, "purchase_order_line": null,
   "created_by": {"id": 2, "full_name": "Ahmed Vall"},
   "comment": "", "created_at": "2026-12-22T10:12:03+00:00"
 }
@@ -333,38 +333,62 @@ Conflits (**409**) : sortie ou ajustement négatif supérieur au stock disponibl
 
 Cahier §6.2 (« commandes en attente »), §5.5 (entrées associées à un fournisseur), §5.4 (historique des approvisionnements).
 
+Une commande concerne **un fournisseur** et porte **une ou plusieurs lignes** (un produit par ligne, chaque produit ayant ce fournisseur comme fournisseur principal). Son statut est **dérivé des lignes** : `PENDING` (rien reçu), `PARTIALLY_RECEIVED` (au moins une unité reçue, pas tout), `RECEIVED` (toutes les lignes complètes), `CANCELLED`. « En cours » = `PENDING` ou `PARTIALLY_RECEIVED`.
+
 | Méthode | Chemin | Rôles | Paramètres / corps | Réponse | Codes |
 |---|---|---|---|---|---|
-| GET | `purchase-orders/` | Tous | `status`, `supplier`, `product`, `overdue` (`true` = `PENDING` et `expected_at` dépassée), `date_from`, `date_to` (sur `ordered_at`) ; `search` (numéro, produit) ; `ordering` (`ordered_at`, `expected_at`, `total_cost`) | paginée `PurchaseOrder` | 200 |
-| POST | `purchase-orders/` | Tous | `{product, supplier?, quantity, unit_cost?, expected_at?, notes?}` | `PurchaseOrder` | 201 ; 400 ; 409 produit ou fournisseur archivé |
+| GET | `purchase-orders/` | Tous | `status`, `supplier`, `product` (commandes contenant ce produit), `overdue` (`true` = en cours et `expected_at` dépassée), `date_from`, `date_to` (sur `ordered_at`) ; `search` (numéro, nom / référence d'un produit) ; `ordering` (`ordered_at`, `expected_at`, `total_cost`) | paginée `PurchaseOrder` | 200 |
+| POST | `purchase-orders/` | Tous | `PurchaseOrderCreate` | `PurchaseOrderDetail` | 201 ; 400 (aucune ligne, produit d'un autre fournisseur, produit en double, quantité ≤ 0) ; 409 produit ou fournisseur archivé |
 | GET | `purchase-orders/{id}/` | Tous | — | `PurchaseOrderDetail` | 200 ; 404 |
-| PATCH | `purchase-orders/{id}/` | Tous | `{expected_at?, notes?}` | `PurchaseOrderDetail` | 200 ; 400 ; 404 ; 409 commande non `PENDING` |
-| POST | `purchase-orders/{id}/receive/` | Tous | `{quantity?, received_at?, comment?}` | `PurchaseOrderDetail` | 200 ; 400 quantité ≤ 0 ou supérieure au reste à recevoir, date future ; 404 ; 409 commande non `PENDING` |
-| POST | `purchase-orders/{id}/cancel/` | Tous | `{reason}` | `PurchaseOrderDetail` | 200 ; 400 motif manquant ; 404 ; 409 commande non `PENDING` |
+| PATCH | `purchase-orders/{id}/` | Tous | `{expected_at?, notes?, lines?}` — `lines` remplace l'ensemble des lignes (mêmes règles qu'à la création) | `PurchaseOrderDetail` | 200 ; 400 ; 404 ; 409 lignes modifiées alors que la commande n'est plus `PENDING`, ou commande reçue / annulée |
+| POST | `purchase-orders/{id}/receive/` | Tous | `{received_at?, comment?, lines: [{line, quantity}]}` | `PurchaseOrderDetail` | 200 ; 400 (aucune quantité > 0, quantité supérieure au reste à recevoir de la ligne, ligne d'une autre commande, date future) ; 404 ; 409 commande `RECEIVED` ou `CANCELLED` |
+| POST | `purchase-orders/{id}/cancel/` | Tous | `{reason}` | `PurchaseOrderDetail` | 200 ; 400 motif manquant ; 404 ; 409 commande `RECEIVED` ou déjà `CANCELLED` |
 | DELETE, PUT | `purchase-orders/{id}/` | — | — | — | **405** (une commande s'annule, elle ne se supprime pas) |
 
-Valeurs par défaut à la création : `supplier` = fournisseur du produit, `unit_cost` = `unit_price` du produit, `expected_at` = aujourd'hui + délai effectif. Le numéro `CMD-AAAA-NNNN` est attribué par le service.
+`PurchaseOrderCreate` :
 
-Réception (`receive`) : `quantity` vaut par défaut le reste à recevoir. Une réception partielle crée un mouvement `IN` lié et incrémente `quantity_received` ; la commande reste `PENDING` jusqu'à réception complète, puis passe à `RECEIVED` avec `received_at`. L'annulation d'une commande partiellement reçue annule le reste ; les quantités reçues restent en stock.
+```json
+{
+  "supplier": 3,
+  "expected_at": "2026-12-30",
+  "notes": "",
+  "lines": [
+    {"product": 12, "quantity": 200, "unit_cost": "410.00"},
+    {"product": 15, "quantity": 60}
+  ]
+}
+```
 
-`PurchaseOrder` :
+Valeurs par défaut : `unit_cost` = `unit_price` du produit ; `expected_at` = aujourd'hui + délai effectif du fournisseur. Le numéro `CMD-AAAA-NNNN` est attribué par le service. Erreur de ligne : `errors` indexé par position, ex. `{"lines": {"1": {"product": ["Ce produit n'est pas fourni par Société Mauritanienne de Distribution."]}}}`.
+
+Réception (`receive`) : une quantité par ligne, partielle autorisée ; les lignes absentes ou à 0 ne sont pas reçues. Chaque ligne reçue crée un mouvement `IN` lié (`purchase_order_line`) par `record_movement` et incrémente `quantity_received` ; le statut est recalculé ; `received_at` est fixé quand la dernière ligne est complète. Tout se fait dans une transaction. L'annulation d'une commande `PARTIALLY_RECEIVED` annule les restes ; les quantités reçues restent en stock.
+
+`PurchaseOrder` (liste) :
 
 ```json
 {
   "id": 311, "number": "CMD-2026-0311",
   "supplier": {"id": 3, "name": "Société Mauritanienne de Distribution"},
-  "product": {"id": 12, "reference": "PRD-00012", "name": "Riz parfumé 5 kg"},
-  "quantity": 200, "quantity_received": 120, "remaining_qty": 80,
-  "unit_cost": "410.00", "total_cost": "82000.00",
+  "status": "PARTIALLY_RECEIVED", "status_display": "Partiellement reçue", "is_overdue": true,
+  "lines_count": 2, "total_qty": 260, "received_qty": 120, "total_cost": "106400.00",
   "ordered_at": "2026-12-10T09:00:00+00:00", "expected_at": "2026-12-18",
   "received_at": null, "cancelled_at": null,
-  "status": "PENDING", "status_display": "En attente", "is_overdue": true,
-  "recommendation_id": 1204,
   "created_by": {"id": 2, "full_name": "Ahmed Vall"}, "notes": ""
 }
 ```
 
-`PurchaseOrderDetail` = `PurchaseOrder` + `receptions` (liste `Movement` des entrées liées).
+`PurchaseOrderDetail` = `PurchaseOrder` + `lines` + `receptions` (liste `Movement` des entrées liées) :
+
+```json
+"lines": [
+  {"id": 902, "product": {"id": 12, "reference": "PRD-00012", "name": "Riz parfumé 5 kg"},
+   "quantity": 200, "quantity_received": 120, "remaining_qty": 80,
+   "unit_cost": "410.00", "line_total": "82000.00", "recommendation_id": 1204},
+  {"id": 903, "product": {"id": 15, "reference": "PRD-00015", "name": "Huile végétale 5 L"},
+   "quantity": 60, "quantity_received": 0, "remaining_qty": 60,
+   "unit_cost": "405.00", "line_total": "24300.00", "recommendation_id": null}
+]
+```
 
 ---
 
@@ -524,7 +548,7 @@ Cahier §6.2.
 | GET | `analytics/recommendations/` | Tous | `run`, `status` (défaut `OPEN`), `priority`, `product`, `supplier`, `category`, `abc_class`, `due_before` (date : `suggested_date` ≤), `within_budget` ; `ordering` (`priority`, `suggested_date`, `estimated_cost`, `days_of_cover`) | paginée `Recommendation` | 200 |
 | GET | `analytics/recommendations/summary/` | Tous | `run` | `RecommendationSummary` | 200 |
 | GET | `analytics/recommendations/{id}/` | Tous | — | `Recommendation` | 200 ; 404 |
-| POST | `analytics/recommendations/{id}/create-order/` | Tous | `{quantity?, unit_cost?, expected_at?, notes?}` (défauts : `suggested_qty`, prix du produit, aujourd'hui + délai) | `PurchaseOrder` | **201** ; 400 ; 404 ; 409 recommandation non `OPEN`, d'une exécution dépassée, ou produit archivé |
+| POST | `analytics/recommendations/create-orders/` | Tous | `{items: [{recommendation, quantity?, unit_cost?}], expected_at?, notes?}` (défauts : `suggested_qty`, prix du produit, aujourd'hui + délai du fournisseur) | `{orders: [PurchaseOrderDetail]}` | **201** ; 400 (liste vide, recommandation en double, quantité ≤ 0) ; 409 une recommandation n'est pas `OPEN`, vient d'une exécution dépassée, ou produit / fournisseur archivé (rien n'est créé) |
 | POST | `analytics/recommendations/{id}/dismiss/` | Tous | `{reason}` | `Recommendation` | 200 ; 400 motif manquant ; 404 ; 409 non `OPEN` |
 
 `Recommendation` :
@@ -550,9 +574,11 @@ Cahier §6.2.
   },
   "status": "OPEN", "status_display": "À traiter",
   "decided_by": null, "decided_at": null, "dismiss_reason": "",
-  "purchase_order": null
+  "purchase_order_line": null
 }
 ```
+
+`create-orders` regroupe les recommandations sélectionnées par fournisseur principal du produit : **une commande `PENDING` par fournisseur, une ligne par recommandation** ; chaque recommandation passe à `ORDERED` (`decided_by`, `decided_at`) ; tout ou rien dans une transaction. Le bouton « Créer la commande » d'une seule recommandation (fiche produit, alertes) appelle le même endpoint avec un seul élément. `purchase_order_line` vaut ensuite `{"id": 902, "order_id": 311, "order_number": "CMD-2026-0311"}`.
 
 `RecommendationSummary` : `{run_id, generated_at, to_order_count (OPEN avec suggested_date ≤ aujourd'hui), high_priority_count, total_estimated_cost, budget: {amount, used, remaining, excluded_count} | null}`.
 
@@ -663,7 +689,7 @@ Cahier §4 (« Gérer les paramètres du système »), §7 (« Traçabilité »)
 |---|---|---|---|---|---|
 | GET | `settings/` | Admin | — | `SystemSettings` (toutes les colonnes du § 2.14 de l'ERD) | 200 ; 403 |
 | PATCH | `settings/` | Admin | sous-ensemble des champs | `SystemSettings` | 200 ; 400 (contraintes croisées : `abc_threshold_a < abc_threshold_b`, somme des poids = 1…) ; 403 |
-| GET | `settings/public/` | Tous | — | `{company_name, currency, forecast_horizon_weeks, working_hours_start, working_hours_end}` | 200 |
+| GET | `settings/public/` | Tous | — | `{company_name, currency, timezone, forecast_horizon_weeks, working_days, working_hours_start, working_hours_end}` — `timezone` vient du réglage serveur `TIME_ZONE` (`Africa/Nouakchott`) | 200 |
 | GET | `audit-logs/` | Admin | `actor`, `action`, `target_type`, `target_id`, `date_from`, `date_to` ; `search` (`target_repr`) ; `ordering` (`created_at`, défaut `-created_at`) | paginée `AuditLog` | 200 ; 403 |
 | GET | `audit-logs/{id}/` | Admin | — | `AuditLog` | 200 ; 403 ; 404 |
 | GET | `notifications/summary/` | Tous | — | `NotificationSummary` | 200 |
@@ -715,13 +741,13 @@ Servies par Next.js (`frontend/src/app/api/…`), appelées par le navigateur. E
 | `users/*` | ✅ | ❌ |
 | `categories/`, `suppliers/`, `products/` (+ sous-routes) | ✅ | 👁 |
 | `movements/` (création, lecture) | ✅ | ✅ |
-| `purchase-orders/` (création, réception, annulation) | ✅ | ✅ |
+| `purchase-orders/` (création, modification, réception par ligne, annulation) | ✅ | ✅ |
 | `alerts/` (lecture, clôture `CLASS_CHANGE`) | ✅ | ✅ |
 | `dashboard/*` | ✅ | ✅ |
 | `analytics/runs/` — `POST` | ✅ | ❌ |
 | `analytics/runs/` — `GET` | ✅ | ✅ |
 | `analytics/forecasts/*`, `analytics/classifications/*` | 👁 | 👁 |
-| `analytics/recommendations/*` (lecture, `create-order`, `dismiss`) | ✅ | ✅ |
+| `analytics/recommendations/*` (lecture, `create-orders`, `dismiss`) | ✅ | ✅ |
 | `analytics/anomalies/*` (lecture, `review`) | ✅ | ✅ |
 | `reports/*` | ✅ | ✅ |
 | `settings/` | ✅ | ❌ |
@@ -779,7 +805,7 @@ Liste exhaustive (76 opérations, hors routes BFF). Rôles : `P` public, `T` tou
 | 39 | POST | `purchase-orders/` | T | 201 | §6.2 |
 | 40 | GET | `purchase-orders/{id}/` | T | 200 | §6.2 |
 | 41 | PATCH | `purchase-orders/{id}/` | T | 200 | §6.2 |
-| 42 | POST | `purchase-orders/{id}/receive/` | T | 200 | §5.5 Entrées (date de réception, fournisseur) |
+| 42 | POST | `purchase-orders/{id}/receive/` | T | 200 | §5.5 Entrées (quantité par ligne, date de réception, fournisseur) |
 | 43 | POST | `purchase-orders/{id}/cancel/` | T | 200 | §6.2 |
 | 44 | GET | `alerts/` | T | 200 | §5.6 Historique des alertes ; §4 Gestionnaire « Recevoir les alertes » |
 | 45 | GET | `alerts/{id}/` | T | 200 | §5.6 |
@@ -796,7 +822,7 @@ Liste exhaustive (76 opérations, hors routes BFF). Rôles : `P` public, `T` tou
 | 56 | GET | `analytics/recommendations/` | T | 200 | §6.2 |
 | 57 | GET | `analytics/recommendations/summary/` | T | 200 | §6.2 Budget, priorités |
 | 58 | GET | `analytics/recommendations/{id}/` | T | 200 | §6.2 |
-| 59 | POST | `analytics/recommendations/{id}/create-order/` | T | 201 | §6.2 ; §3 Recommandations |
+| 59 | POST | `analytics/recommendations/create-orders/` | T | 201 | §6.2 ; §3 Recommandations (une commande par fournisseur) |
 | 60 | POST | `analytics/recommendations/{id}/dismiss/` | T | 200 | §6.2 ; §7 Traçabilité des décisions |
 | 61 | GET | `analytics/anomalies/` | T | 200 | §6.3 ; §4 Admin « Consulter les anomalies » |
 | 62 | GET | `analytics/anomalies/{id}/` | T | 200 | §6.3 Détails pour vérification |
