@@ -96,7 +96,7 @@ d'environnement côté Next.js) ; `.env.example` est complet.
 | `core` | `SystemSettings`, `AuditLog`, permissions (`IsAdmin`, `IsAdminOrReadOnly`, `IsAuthenticatedStaff`), pagination, gestionnaire d'exceptions, énumérations partagées, `health/` |
 | `accounts` | `User` personnalisé (email comme identifiant, `role`), endpoints `auth/` et `users/` |
 | `catalog` | `Category`, `Supplier`, `Product` |
-| `inventory` | `StockMovement`, `PurchaseOrder`, `Alert`, service `record_movement` |
+| `inventory` | `StockMovement`, `PurchaseOrder`, `PurchaseOrderLine`, `Alert`, services `record_movement`, `create_purchase_order`, `receive_purchase_order` |
 | `analytics` | `AnalyticsRun`, `Forecast`, `Recommendation`, `Anomaly`, `ProductClassification`, services de calcul, tâches Celery |
 | `dashboard` | Sélecteurs agrégés en lecture seule |
 | `reports` | Constructeurs de rapports et moteurs de rendu JSON / PDF / Excel |
@@ -227,6 +227,8 @@ administrateurs en production.
 | Affichage rapide (§7 Performance) | Index composites sur les mouvements, index trigrammes pour la recherche, pagination (25 par défaut, 100 max), annotations SQL au lieu de calculs Python, aucune requête N+1 (tests de nombre de requêtes), calculs lourds en Celery, premier rendu du tableau de bord côté serveur — objectif < 1 s avec les données de démonstration |
 | Traçabilité (§7) | `AuditLog` immuable écrit dans la transaction de chaque écriture ; `AnalyticsRun` pour chaque calcul ; décisions sur recommandations et anomalies horodatées et attribuées |
 | Supervision | `GET health/` (base et Redis) utilisé par le healthcheck Docker |
+| Compatibilité (§7) | Suite E2E Playwright complète sur Chromium ; suite courte (connexion, tableau de bord, mouvement, rapport) sur Firefox et WebKit ; contrôle d'accessibilité `@axe-core/playwright` sur chaque page principale |
+| Fuseau horaire | `TIME_ZONE = "Africa/Nouakchott"`, horodatages stockés en UTC ; jours et heures ouvrés dans `SystemSettings` |
 
 ---
 
@@ -241,7 +243,7 @@ administrateurs en production.
 | D5 | BFF Next.js et cookies `httpOnly` | Le navigateur ne voit jamais de jeton : protection contre le vol de jeton par XSS ; même origine, donc pas de CORS |
 | D6 | Contrat = schéma OpenAPI généré, types frontend générés (`npm run gen:api`) | Une seule source de vérité ; toute dérive entre API et interface casse la compilation TypeScript |
 | D7 | `record_movement` seul point de modification du stock, mouvements immuables | Cahier §5.5, §7 Fiabilité, §10 « enregistrées et vérifiables » : une erreur se corrige par un ajustement commenté, l'historique reste intact |
-| D8 | Ajout de `PurchaseOrder` et `lead_time_days` | Cahier §6.2 : prise en compte des commandes en attente et du délai de livraison (mesuré à partir de l'historique des commandes) |
+| D8 | Ajout de `PurchaseOrder` (plusieurs lignes `PurchaseOrderLine`, statut dérivé des lignes) et de `lead_time_days` | Cahier §6.2 : prise en compte des commandes en attente et du délai de livraison (mesuré de `ordered_at` à `received_at`) ; une commande par fournisseur, comme dans la réalité, d'où « Créer les commandes » qui regroupe les recommandations par fournisseur |
 | D9 | Ajout d'`AnalyticsRun` | Cahier §7 Traçabilité et Précision : chaque résultat est daté, paramétré, évalué, et l'historique est conservé |
 | D10 | Ajout d'`AuditLog` et de `SystemSettings` | §7 Traçabilité ; §4 « Gérer les paramètres du système » (seuils, taux de service, coûts, budget) |
 | D11 | Demande = sorties `SALE` + `INTERNAL_USE` | Les pertes et retours fournisseur ne sont pas de la demande : ils fausseraient les prévisions ; la détection d'anomalies les utilise |
