@@ -189,7 +189,7 @@ Never run `docker compose down -v`: it deletes the database volume.
 ## Roadmap — tick when a phase is finished
 
 - [x] Phase 1 — Requirements (`docs/cahier-des-charges.md`)
-- [ ] Phase 2 — Design: UML in Mermaid (use cases, class diagram, sequences for a stock
+- [x] Phase 2 — Design: UML in Mermaid (use cases, class diagram, sequences for a stock
       exit, receiving a purchase order and an analytics run), ERD, API endpoint list
 - [ ] Phase 3 — Scaffolding: docker compose, Django project, Next.js project, settings
       per environment, CI, pre-commit, README
