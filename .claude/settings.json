@@ -28,12 +28,6 @@
       "PowerShell(npm run *)",
       "PowerShell(npx playwright *)"
     ],
-    "ask": [
-      "Bash(git push *)",
-      "Bash(docker compose down *)",
-      "PowerShell(git push *)",
-      "PowerShell(docker compose down *)"
-    ],
     "deny": [
       "Bash(git push --force *)",
       "Bash(git reset --hard *)",
@@ -43,6 +37,23 @@
       "PowerShell(git reset --hard *)",
       "PowerShell(docker compose down -v *)",
       "PowerShell(docker compose down --volumes *)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(docker compose down *)",
+      "PowerShell(git push *)",
+      "PowerShell(docker compose down *)"
     ]
+  },
+  "enabledPlugins": {
+    "context7@claude-plugins-official": true,
+    "frontend-design@claude-plugins-official": true,
+    "playwright@claude-plugins-official": true,
+    "pyright-lsp@claude-plugins-official": true,
+    "typescript-lsp@claude-plugins-official": true,
+    "feature-dev@claude-plugins-official": true,
+    "security-guidance@claude-plugins-official": true,
+    "commit-commands@claude-plugins-official": true,
+    "github@claude-plugins-official": true
   }
 }
