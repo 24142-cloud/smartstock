@@ -200,7 +200,7 @@ Never run `docker compose down -v`: it deletes the database volume.
 - [x] Phase 1 — Requirements (`docs/cahier-des-charges.md`)
 - [x] Phase 2 — Design: UML in Mermaid (use cases, class diagram, sequences for a stock
       exit, receiving a purchase order and an analytics run), ERD, API endpoint list
-- [ ] Phase 3 — Scaffolding: docker compose, Django project, Next.js project, settings
+- [x] Phase 3 — Scaffolding: docker compose, Django project, Next.js project, settings
       per environment, CI, pre-commit, README
 - [ ] Phase 4 — Design system and UI shell: tokens, themed components, `/design` page
       (**screenshots sent to me for approval before any feature page**), then custom User
@@ -268,3 +268,15 @@ Add one line per important decision: `YYYY-MM-DD — decision — why`.
   runs by an admin — not on every movement.
 - 2026-12-22 — `AuditLog.actor` uses `on_delete=PROTECT` (not `SET NULL`): the audit table
   is immutable (trigger), so a user who appears in it is deactivated, never deleted.
+- 2026-12-22 — Runtime versions: Python 3.13, PostgreSQL 18, Redis 8, Node 24 LTS (Docker
+  and CI; Node ≥ 22.12 accepted locally) — current stable releases supported by every
+  pinned library.
+- 2026-12-22 — Redis also holds the Django cache (db 1, `CACHE_URL`) — throttling counters
+  (login 5 / minute) must be shared by every API process.
+- 2026-12-22 — TypeScript pinned to 5.9.3 — `eslint-config-next` and `openapi-typescript`
+  do not support TypeScript 6 yet.
+- 2026-12-22 — `docs/api/openapi.yaml` and `frontend/src/lib/api/schema.d.ts` are
+  committed; CI fails when either is out of date — API changes are visible in review and
+  the frontend Docker build does not need `docs/`.
+- 2026-12-22 — shadcn/ui initialised on Radix (`radix-nova` style); Vitest runs without
+  `@vitejs/plugin-react` (not needed, and its Babel 8 peer conflicts with shadcn's Babel 7).
