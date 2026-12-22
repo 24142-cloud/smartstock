@@ -34,15 +34,16 @@ erDiagram
     Supplier |o--o{ StockMovement : "livre (entrées)"
 
     Product ||--o{ StockMovement : "subit"
-    Product ||--o{ PurchaseOrder : "est commandé"
+    Product ||--o{ PurchaseOrderLine : "est commandé"
     Product ||--o{ Alert : "déclenche"
     Product ||--o{ Forecast : "est prévu"
     Product ||--o{ Recommendation : "est recommandé"
     Product ||--o{ Anomaly : "concerne"
     Product ||--o{ ProductClassification : "est classé"
 
-    PurchaseOrder |o--o{ StockMovement : "est réceptionnée par"
-    Recommendation |o--o| PurchaseOrder : "devient"
+    PurchaseOrder ||--|{ PurchaseOrderLine : "contient"
+    PurchaseOrderLine |o--o{ StockMovement : "est réceptionnée par"
+    Recommendation |o--o| PurchaseOrderLine : "devient"
 
     AnalyticsRun |o--o{ AnalyticsRun : "parent (chaîne ALL)"
     AnalyticsRun ||--o{ Forecast : "produit"
@@ -111,7 +112,7 @@ erDiagram
         integer quantity_after
         timestamptz occurred_at
         bigint supplier_id FK "IN uniquement"
-        bigint purchase_order_id FK
+        bigint purchase_order_line_id FK "IN uniquement"
         bigint created_by_id FK
         text comment
         timestamptz created_at
@@ -120,20 +121,24 @@ erDiagram
         bigint id PK
         varchar number UK "CMD-AAAA-NNNN"
         bigint supplier_id FK
-        bigint product_id FK
-        integer quantity
-        integer quantity_received
-        numeric unit_cost "12,2"
+        varchar status "PENDING | PARTIALLY_RECEIVED | RECEIVED | CANCELLED"
         timestamptz ordered_at
         date expected_at
         timestamptz received_at
         timestamptz cancelled_at
-        varchar status "PENDING | RECEIVED | CANCELLED"
-        bigint recommendation_id FK,UK
         bigint created_by_id FK
         text notes
         timestamptz created_at
         timestamptz updated_at
+    }
+    PurchaseOrderLine {
+        bigint id PK
+        bigint order_id FK
+        bigint product_id FK
+        integer quantity "> 0"
+        integer quantity_received "0..quantity"
+        numeric unit_cost "12,2"
+        bigint recommendation_id FK,UK
     }
     Alert {
         bigint id PK
@@ -284,9 +289,10 @@ erDiagram
     Supplier ||--o{ PurchaseOrder : "reçoit"
     Supplier |o--o{ StockMovement : "livre (entrées)"
     Product ||--o{ StockMovement : "subit"
-    Product ||--o{ PurchaseOrder : "est commandé"
+    Product ||--o{ PurchaseOrderLine : "est commandé"
     Product ||--o{ Alert : "déclenche"
-    PurchaseOrder |o--o{ StockMovement : "est réceptionnée par"
+    PurchaseOrder ||--|{ PurchaseOrderLine : "contient"
+    PurchaseOrderLine |o--o{ StockMovement : "est réceptionnée par"
     User ||--o{ StockMovement : "enregistre"
     User ||--o{ PurchaseOrder : "crée"
     User |o--o{ Alert : "clôture"
@@ -313,7 +319,7 @@ erDiagram
         bigint id PK
         bigint product_id FK
         bigint supplier_id FK
-        bigint purchase_order_id FK
+        bigint purchase_order_line_id FK
         bigint created_by_id FK
         varchar movement_type
         integer quantity
@@ -323,9 +329,15 @@ erDiagram
         bigint id PK
         varchar number UK
         bigint supplier_id FK
-        bigint product_id FK
         bigint created_by_id FK
         varchar status
+    }
+    PurchaseOrderLine {
+        bigint id PK
+        bigint order_id FK
+        bigint product_id FK
+        integer quantity
+        integer quantity_received
     }
     Alert {
         bigint id PK
@@ -361,7 +373,7 @@ erDiagram
     Product ||--o{ Forecast : "est prévu"
     Product ||--o{ Recommendation : "est recommandé"
     Product ||--o{ Anomaly : "concerne"
-    Recommendation |o--o| PurchaseOrder : "devient"
+    Recommendation |o--o| PurchaseOrderLine : "devient"
     StockMovement |o--o{ Anomaly : "mouvement principal"
     Anomaly }o--o{ StockMovement : "mouvements liés"
     User |o--o{ AnalyticsRun : "déclenche"
@@ -404,7 +416,7 @@ erDiagram
         varchar risk_level
         varchar status
     }
-    PurchaseOrder {
+    PurchaseOrderLine {
         bigint id PK
         bigint recommendation_id FK, UK
     }
@@ -516,7 +528,7 @@ Mouvement **immuable** (cahier §5.5, §10 « enregistrées et vérifiables »).
 | quantity_after | integer | non | — | CK `movement_quantity_after_gte_0` | Stock du produit juste après l'opération |
 | occurred_at | timestamptz | non | — | — | Date de l'opération (date de réception pour une entrée) |
 | supplier_id | bigint | oui | `NULL` | FK→`catalog_supplier` (PROTECT) | Fournisseur (obligatoire pour IN, interdit sinon) |
-| purchase_order_id | bigint | oui | `NULL` | FK→`inventory_purchaseorder` (PROTECT) | Commande réceptionnée (IN uniquement) |
+| purchase_order_line_id | bigint | oui | `NULL` | FK→`inventory_purchaseorderline` (PROTECT) | Ligne de commande réceptionnée (IN uniquement) ; la commande s'obtient par la ligne |
 | created_by_id | bigint | non | — | FK→`accounts_user` (PROTECT) | Responsable de l'opération |
 | comment | text | non | `''` | — | Commentaire (obligatoire pour ADJUSTMENT) |
 | created_at | timestamptz | non | `now()` | — | Horodatage d'enregistrement |
@@ -528,7 +540,7 @@ Contraintes de cohérence par type :
 | `movement_in_valid` | `movement_type <> 'IN' OR (quantity > 0 AND reason IS NULL AND supplier_id IS NOT NULL)` |
 | `movement_out_valid` | `movement_type <> 'OUT' OR (quantity > 0 AND reason IS NOT NULL AND supplier_id IS NULL)` |
 | `movement_adjustment_valid` | `movement_type <> 'ADJUSTMENT' OR (quantity <> 0 AND reason IS NULL AND supplier_id IS NULL AND comment <> '')` |
-| `movement_po_only_in` | `purchase_order_id IS NULL OR movement_type = 'IN'` |
+| `movement_po_only_in` | `purchase_order_line_id IS NULL OR movement_type = 'IN'` |
 
 Index : `movement_product_occurred_ix (product_id, occurred_at)`, `movement_type_occurred_ix (movement_type, occurred_at)`, `movement_user_occurred_ix (created_by_id, occurred_at)`.
 
@@ -536,23 +548,18 @@ Immuabilité : en plus du refus applicatif (405 sur `PUT/PATCH/DELETE`), un trig
 
 ### 2.6 `PurchaseOrder` — table `inventory_purchaseorder`
 
-Commande fournisseur (ajout justifié par §6.2 « commandes en attente »). Les réceptions partielles sont tracées par `quantity_received` et par les mouvements `IN` liés (`StockMovement.purchase_order_id`).
+Commande fournisseur **à plusieurs lignes** (ajout justifié par §6.2 « commandes en attente »). Une commande concerne un seul fournisseur ; chaque ligne porte un produit dont le fournisseur principal est celui de la commande. Le statut est **dérivé des lignes** par le service à chaque réception ou annulation.
 
 | Colonne | Type | Null | Défaut | Contrainte / index | Description |
 |---|---|:-:|---|---|---|
 | id | bigint | non | identity | PK | Identifiant |
-| number | varchar(20) | non | — | UQ | Numéro `CMD-AAAA-NNNN`, attribué par le service |
+| number | varchar(20) | non | — | UQ | Numéro `CMD-AAAA-NNNN`, attribué par le service (séquence annuelle) |
 | supplier_id | bigint | non | — | FK→`catalog_supplier` (PROTECT) | Fournisseur |
-| product_id | bigint | non | — | FK→`catalog_product` (PROTECT) | Produit commandé |
-| quantity | integer | non | — | CK `po_quantity_gt_0` : `quantity > 0` | Quantité commandée |
-| quantity_received | integer | non | `0` | CK `po_received_range` : `quantity_received BETWEEN 0 AND quantity` | Quantité déjà reçue |
-| unit_cost | numeric(12,2) | non | — | CK `po_unit_cost_gte_0` | Coût unitaire d'achat |
+| status | varchar(20) | non | `'PENDING'` | CK `po_status_valid` | `PENDING`, `PARTIALLY_RECEIVED`, `RECEIVED`, `CANCELLED` |
 | ordered_at | timestamptz | non | `now()` | — | Date de commande (début du délai de livraison) |
-| expected_at | date | oui | `NULL` | — | Livraison prévue (par défaut `ordered_at + délai`) |
-| received_at | timestamptz | oui | `NULL` | — | Date de la réception **complète** (fin du délai de livraison) |
+| expected_at | date | oui | `NULL` | — | Livraison prévue (par défaut `ordered_at` + délai effectif du fournisseur) |
+| received_at | timestamptz | oui | `NULL` | — | Date de la réception qui **complète** la commande (fin du délai de livraison) |
 | cancelled_at | timestamptz | oui | `NULL` | — | Date d'annulation |
-| status | varchar(10) | non | `'PENDING'` | CK `po_status_valid` | `PENDING`, `RECEIVED`, `CANCELLED` |
-| recommendation_id | bigint | oui | `NULL` | FK→`analytics_recommendation` (SET NULL), UQ | Recommandation d'origine (une commande au plus par recommandation) |
 | created_by_id | bigint | non | — | FK→`accounts_user` (PROTECT) | Auteur |
 | notes | text | non | `''` | — | Remarques (motif d'annulation inclus) |
 | created_at | timestamptz | non | `now()` | — | Création |
@@ -560,10 +567,28 @@ Commande fournisseur (ajout justifié par §6.2 « commandes en attente »). Les
 
 | Contrainte | Expression |
 |---|---|
-| `po_received_consistent` | `(status = 'RECEIVED') = (received_at IS NOT NULL)` et `status <> 'RECEIVED' OR quantity_received = quantity` |
+| `po_received_consistent` | `(status = 'RECEIVED') = (received_at IS NOT NULL)` |
 | `po_cancelled_consistent` | `(status = 'CANCELLED') = (cancelled_at IS NOT NULL)` |
 
-Index : `po_status_expected_ix (status, expected_at)`, `po_supplier_ordered_ix (supplier_id, ordered_at)`, `po_product_status_ix (product_id, status)`.
+Index : `po_status_expected_ix (status, expected_at)` (commandes en cours, retards), `po_supplier_ordered_ix (supplier_id, ordered_at)` (historique, délais mesurés).
+
+Règles applicatives (non exprimables en `CHECK`, car elles portent sur plusieurs tables) : produit de chaque ligne rattaché au fournisseur de la commande ; statut = fonction des lignes (`RECEIVED` si toutes complètes, `PARTIALLY_RECEIVED` si au moins une unité reçue, sinon `PENDING`) ; lignes modifiables uniquement tant que la commande est `PENDING`. Elles sont garanties par `create_purchase_order` / `receive_purchase_order` et couvertes par les tests de service.
+
+### 2.6.1 `PurchaseOrderLine` — table `inventory_purchaseorderline`
+
+| Colonne | Type | Null | Défaut | Contrainte / index | Description |
+|---|---|:-:|---|---|---|
+| id | bigint | non | identity | PK | Identifiant |
+| order_id | bigint | non | — | FK→`inventory_purchaseorder` (CASCADE) | Commande |
+| product_id | bigint | non | — | FK→`catalog_product` (PROTECT) ; IX `po_line_product_ix (product_id)` | Produit commandé |
+| quantity | integer | non | — | CK `po_line_quantity_gt_0` : `quantity > 0` | Quantité commandée |
+| quantity_received | integer | non | `0` | CK `po_line_received_range` : `quantity_received BETWEEN 0 AND quantity` | Quantité déjà reçue (somme des mouvements `IN` liés) |
+| unit_cost | numeric(12,2) | non | — | CK `po_line_unit_cost_gte_0` | Coût unitaire d'achat |
+| recommendation_id | bigint | oui | `NULL` | FK→`analytics_recommendation` (SET NULL), UQ | Recommandation d'origine (une ligne au plus par recommandation) |
+
+UQ `po_line_order_product_unique (order_id, product_id)` : un produit apparaît une seule fois par commande. Le `CASCADE` vers la commande ne joue jamais en pratique : une commande ne se supprime pas (405), et une ligne référencée par un mouvement est protégée (`PROTECT`).
+
+Quantité en attente d'un produit (position de stock du réapprovisionnement) : `Σ (quantity − quantity_received)` des lignes dont la commande est `PENDING` ou `PARTIALLY_RECEIVED`.
 
 ### 2.7 `Alert` — table `inventory_alert`
 
@@ -764,8 +789,9 @@ Singleton (une seule ligne, `id = 1`, CK `settings_singleton` : `id = 1`).
 | anomaly_zscore_threshold | numeric(4,2) | non | `3.50` | CK > 0 | Seuil du z-score robuste |
 | anomaly_burst_count | smallint | non | `5` | CK ≥ 2 | Mouvements pour une rafale |
 | anomaly_burst_window_minutes | smallint | non | `60` | CK ≥ 1 | Fenêtre d'une rafale |
+| working_days | smallint[] | non | `{1,2,3,4,5}` | CK `settings_working_days_valid` : non vide, valeurs `1..7` (ISO 8601, 1 = lundi) | Jours ouvrés (lundi–vendredi par défaut) |
 | working_hours_start | time | non | `08:00` | CK `start < end` | Début des heures ouvrées |
-| working_hours_end | time | non | `18:00` | idem | Fin des heures ouvrées |
+| working_hours_end | time | non | `18:00` | idem | Fin des heures ouvrées. Jours et heures ouvrés sont évalués dans le fuseau `Africa/Nouakchott` par le détecteur `OFF_HOURS` |
 | anomaly_medium_threshold | numeric(4,3) | non | `0.400` | CK `0 < medium < high <= 1` | Score minimal « risque moyen » |
 | anomaly_high_threshold | numeric(4,3) | non | `0.700` | idem | Score minimal « risque élevé » |
 | ensemble_weight_rules | numeric(4,3) | non | `0.500` | CK `rules + iforest + lof = 1` | Poids des règles |
@@ -789,7 +815,8 @@ Singleton (une seule ligne, `id = 1`, CK `settings_singleton` : `id = 1`).
 | catalog_supplier | `supplier_name_ci_unique` | `UNIQUE (lower(name))` |
 | catalog_product | `product_reference_ci_unique` | `UNIQUE (upper(reference))` |
 | inventory_purchaseorder | `po_number_unique` | `UNIQUE (number)` |
-| inventory_purchaseorder | `po_recommendation_unique` | `UNIQUE (recommendation_id)` (les `NULL` sont autorisés en nombre) |
+| inventory_purchaseorderline | `po_line_recommendation_unique` | `UNIQUE (recommendation_id)` (les `NULL` sont autorisés en nombre) |
+| inventory_purchaseorderline | `po_line_order_product_unique` | `UNIQUE (order_id, product_id)` |
 | inventory_alert | `alert_one_open_per_type` | `UNIQUE (product_id, type) WHERE resolved_at IS NULL` |
 | analytics_analyticsrun | `run_one_active_per_module` | `UNIQUE (module) WHERE status IN ('QUEUED','RUNNING')` |
 | analytics_forecast | `forecast_run_product_period_unique` | `UNIQUE (run_id, product_id, period_start)` |
@@ -810,14 +837,15 @@ Singleton (une seule ligne, `id = 1`, CK `settings_singleton` : `id = 1`).
 | inventory_stockmovement | `movement_type_valid`, `movement_reason_valid` | valeurs des énumérations |
 | inventory_stockmovement | `movement_in_valid`, `movement_out_valid`, `movement_adjustment_valid`, `movement_po_only_in` | voir § 2.5 |
 | inventory_stockmovement | `movement_quantity_after_gte_0` | `quantity_after >= 0` |
-| inventory_purchaseorder | `po_quantity_gt_0`, `po_received_range`, `po_unit_cost_gte_0`, `po_status_valid`, `po_received_consistent`, `po_cancelled_consistent` | voir § 2.6 |
+| inventory_purchaseorder | `po_status_valid`, `po_received_consistent`, `po_cancelled_consistent` | voir § 2.6 |
+| inventory_purchaseorderline | `po_line_quantity_gt_0`, `po_line_received_range`, `po_line_unit_cost_gte_0` | voir § 2.6.1 |
 | inventory_alert | `alert_type_valid` | valeurs de l'énumération |
 | analytics_analyticsrun | `run_module_valid`, `run_status_valid`, `run_finished_consistent` | voir § 2.8 |
 | analytics_forecast | `forecast_horizon_range`, `forecast_interval_valid` | voir § 2.9 |
 | analytics_recommendation | `recommendation_*_gte_0`, `recommendation_priority_valid`, `recommendation_status_valid`, `recommendation_decision_consistent` | voir § 2.10 |
 | analytics_anomaly | `anomaly_kind_valid`, `anomaly_score_range`, `anomaly_risk_valid`, `anomaly_status_valid`, `anomaly_review_consistent`, `anomaly_justification_comment` | voir § 2.11 |
 | analytics_productclassification | `classification_abc_valid`, `classification_xyz_valid`, `classification_profile_valid`, `classification_shares_range`, `classification_period_valid` | voir § 2.12 |
-| core_systemsettings | `settings_singleton` et contraintes d'intervalles | voir § 2.14 |
+| core_systemsettings | `settings_singleton`, `settings_working_days_valid` et contraintes d'intervalles | voir § 2.14 |
 | core_auditlog | `audit_action_valid` | valeurs de l'énumération |
 
 ### 3.3 Index (hors clés primaires, uniques et index automatiques des clés étrangères)
@@ -835,7 +863,7 @@ Singleton (une seule ligne, `id = 1`, CK `settings_singleton` : `id = 1`).
 | inventory_stockmovement | `movement_user_occurred_ix` | `(created_by_id, occurred_at)` | Filtre par responsable, détection de rafales |
 | inventory_purchaseorder | `po_status_expected_ix` | `(status, expected_at)` | Commandes en attente |
 | inventory_purchaseorder | `po_supplier_ordered_ix` | `(supplier_id, ordered_at)` | Historique d'approvisionnement, délais |
-| inventory_purchaseorder | `po_product_status_ix` | `(product_id, status)` | Position de stock |
+| inventory_purchaseorderline | `po_line_product_ix` | `(product_id)` | Quantités en attente (position de stock), commandes d'un produit |
 | inventory_alert | `alert_open_ix` | `(resolved_at, created_at)` | Alertes ouvertes / historique |
 | analytics_analyticsrun | `run_module_status_finished_ix` | `(module, status, finished_at DESC)` | Dernière exécution réussie |
 | analytics_forecast | `forecast_product_period_ix` | `(product_id, period_start)` | Graphique prévision / réel |
@@ -857,8 +885,9 @@ Singleton (une seule ligne, `id = 1`, CK `settings_singleton` : `id = 1`).
 
 ### 3.5 Règles `ON DELETE`
 
-- `PROTECT` sur toutes les références depuis l'historique opérationnel (mouvements, commandes, alertes) : un produit, un fournisseur, une catégorie ou un utilisateur référencé ne peut pas être supprimé physiquement — il est **archivé** (`is_active = false`).
+- `PROTECT` sur toutes les références depuis l'historique opérationnel (mouvements, commandes, lignes de commande, alertes) : un produit, un fournisseur, une catégorie ou un utilisateur référencé ne peut pas être supprimé physiquement — il est **archivé** (`is_active = false`).
 - `CASCADE` des résultats analytiques vers leur `AnalyticsRun` et leur produit (résultats recalculables).
-- `SET NULL` pour les auteurs facultatifs des résultats (`triggered_by`, `reviewed_by`, `decided_by`, `resolved_by`, `Anomaly.user`, `updated_by`) et pour `PurchaseOrder.recommendation`.
+- `SET NULL` pour les auteurs facultatifs des résultats (`triggered_by`, `reviewed_by`, `decided_by`, `resolved_by`, `Anomaly.user`, `updated_by`) et pour `PurchaseOrderLine.recommendation`.
+- `CASCADE` de `PurchaseOrderLine` vers `PurchaseOrder` (composition).
 - `PROTECT` pour `AuditLog.actor` : le journal est immuable, un utilisateur qui y figure est donc toujours désactivé, jamais supprimé.
 - En pratique, l'API ne supprime jamais physiquement un utilisateur (`DELETE users/{id}/` = désactivation) ; les règles `SET NULL` ne jouent que pour une suppression d'exploitation via l'admin Django d'un compte sans historique.
