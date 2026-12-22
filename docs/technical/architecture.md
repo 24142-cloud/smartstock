@@ -77,12 +77,14 @@ flowchart LR
 | **PostgreSQL 16** | Source de vérité : données, contraintes d'intégrité (`CHECK quantity >= 0`, unicité partielle des alertes ouvertes et des exécutions actives), verrous de ligne (`SELECT … FOR UPDATE`), triggers d'immuabilité (mouvements, audit), index trigrammes pour la recherche | — |
 | **Celery worker** | Exécute les modules d'analyse (ABC/XYZ, prévision, réapprovisionnement, anomalies), la chaîne `ALL`, le remplissage des valeurs réelles des prévisions | Pas d'accès direct aux requêtes HTTP ; il lit et écrit uniquement via l'ORM (`analytics/services/data.py`) |
 | **Celery beat** | Planification : `nightly_analytics` à 02:00 (si activé dans `SystemSettings`), `backfill_forecast_actuals` chaque lundi à 01:00 | — |
-| **Redis** | Broker des messages Celery et stockage des résultats de tâches (expiration 24 h). L'état métier d'une exécution est dans `AnalyticsRun` (PostgreSQL), pas dans Redis | Pas de cache applicatif ni de session (les sessions sont des JWT) |
+| **Redis** | Broker des messages Celery et stockage des résultats de tâches (expiration 24 h), base 0 ; cache Django (base 1) qui partage les compteurs de limitation de débit (connexion : 5 essais / minute) entre les processus de l'API. L'état métier d'une exécution est dans `AnalyticsRun` (PostgreSQL), pas dans Redis | Pas de cache de données métier ni de session (les sessions sont des JWT) |
 
-Déploiement (`docker-compose.yml`) : services `db`, `redis`, `backend` (gunicorn +
-whitenoise pour l'admin), `worker`, `beat`, `frontend` (image Next.js `standalone`). En
-développement, le frontend tourne en natif (`npm run dev`) et les autres services dans
-Docker. Tous les paramètres viennent de `.env` (django-environ côté Django, variables
+Déploiement (`docker-compose.yml`) : services `db`, `redis`, `backend` (serveur Django
+avec le code monté en local ; l'image lance gunicorn + whitenoise pour l'admin en
+production), `worker`, `beat`, `frontend` (image Next.js `standalone`, utilisateur non
+root). Chaque service a un healthcheck et démarre quand ses dépendances sont saines
+(`depends_on: service_healthy`). En développement, le frontend tourne en natif
+(`npm run dev`) et les autres services dans Docker. Tous les paramètres viennent de `.env` (django-environ côté Django, variables
 d'environnement côté Next.js) ; `.env.example` est complet.
 
 ---

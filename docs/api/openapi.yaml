@@ -1,0 +1,68 @@
+openapi: 3.0.3
+info:
+  title: SmartStock API
+  version: 1.0.0
+  description: 'API REST de SmartStock : gestion des produits, des stocks, des commandes
+    fournisseurs, des alertes et des analyses intelligentes (prévision de la demande,
+    réapprovisionnement, détection d''anomalies, classification ABC/XYZ). Toutes les
+    erreurs suivent le format {type, detail, errors}.'
+paths:
+  /api/v1/health/:
+    get:
+      operationId: health_check
+      description: Point de contrôle public, utilisé par le healthcheck Docker et
+        la supervision. Répond 503 avec le détail par dépendance si PostgreSQL ou
+        Redis ne répond pas.
+      summary: État du service (base de données et Redis)
+      tags:
+      - Système
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+components:
+  schemas:
+    Error:
+      type: object
+      properties:
+        type:
+          type: string
+          description: validation_error, not_found, conflict…
+        detail:
+          type: string
+          description: Message en français.
+        errors:
+          type: object
+          additionalProperties: {}
+          description: Messages par champ ; {} sinon.
+      required:
+      - detail
+      - errors
+      - type
+    Health:
+      type: object
+      properties:
+        status:
+          type: string
+          description: « ok » quand tout répond.
+        database:
+          type: string
+          description: « ok » quand PostgreSQL répond.
+        redis:
+          type: string
+          description: « ok » quand Redis répond.
+      required:
+      - database
+      - redis
+      - status

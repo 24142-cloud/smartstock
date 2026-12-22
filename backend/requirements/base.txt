@@ -1,0 +1,29 @@
+# Runtime dependencies — exact pins, upgraded on purpose only.
+# Framework
+Django==5.2.20
+djangorestframework==3.18.3
+djangorestframework-simplejwt==5.5.1
+drf-spectacular==0.30.0
+django-filter==26.2
+django-environ==0.14.0
+
+# Database
+psycopg[binary]==3.3.10
+
+# Background jobs
+celery[redis]==5.7.0
+redis==8.2.1
+
+# Data / ML (analytics, Phase 7)
+pandas==3.1.2
+numpy==2.5.5
+scikit-learn==1.10.0
+matplotlib==3.11.2
+
+# Exports (reports, Phase 6)
+openpyxl==3.1.5
+reportlab==5.2.0
+
+# Serving
+gunicorn==27.0.1
+whitenoise==6.12.0
