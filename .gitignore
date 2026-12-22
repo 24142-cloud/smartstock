@@ -1,0 +1,90 @@
+# ─── Environment / secrets ────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ─── Python / Django ──────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+db.sqlite3
+db.sqlite3-journal
+backend/media/
+backend/staticfiles/
+media/
+staticfiles/
+celerybeat-schedule
+celerybeat-schedule.*
+celerybeat.pid
+*.log
+
+# Python tooling caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.pyright/
+.hypothesis/
+.tox/
+.nox/
+
+# ─── Coverage / test output ───────────────────────────────────────────
+.coverage
+.coverage.*
+coverage/
+coverage.xml
+htmlcov/
+junit*.xml
+frontend/test-results/
+frontend/playwright-report/
+frontend/blob-report/
+frontend/playwright/.cache/
+
+# ─── Node / Next.js ───────────────────────────────────────────────────
+node_modules/
+.next/
+out/
+build/
+dist/
+next-env.d.ts
+*.tsbuildinfo
+.npm/
+.pnpm-store/
+.turbo/
+.vercel/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ─── Docker ───────────────────────────────────────────────────────────
+docker-compose.override.yml
+.docker/
+
+# ─── IDE / editors ────────────────────────────────────────────────────
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.iml
+*.swp
+*.swo
+*~
+
+# ─── OS ───────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+ehthumbs.db
+desktop.ini
+$RECYCLE.BIN/
+
+# ─── Claude Code (personal settings only) ─────────────────────────────
+.claude/settings.local.json
