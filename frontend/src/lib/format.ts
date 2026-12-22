@@ -1,0 +1,161 @@
+/**
+ * Display formatting for the whole app: French (fr-FR) conventions, MRU currency and the
+ * business time zone (Africa/Nouakchott). Components never format numbers or dates
+ * themselves — they call these helpers so every screen looks the same.
+ *
+ * The API sends money as decimal strings ("1234.50") and dates as ISO 8601 strings;
+ * every helper accepts those as they come.
+ */
+
+export const LOCALE = "fr-FR";
+export const TIME_ZONE = "Africa/Nouakchott";
+export const CURRENCY = "MRU";
+
+/** Placeholder shown for a missing value (null, undefined or unparsable). */
+export const EMPTY = "—";
+
+type NumericInput = number | string | null | undefined;
+type DateInput = Date | string | number | null | undefined;
+
+function toNumber(value: NumericInput): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  const number = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
+function toDate(value: DateInput): Date | null {
+  if (value === null || value === undefined || value === "") return null;
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+// Intl formatters are costly to build: create each one once.
+const integerFormat = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 });
+const decimalFormat = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 2 });
+const currencyFormat = new Intl.NumberFormat(LOCALE, {
+  style: "currency",
+  currency: CURRENCY,
+  currencyDisplay: "code",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+const compactCurrencyFormat = new Intl.NumberFormat(LOCALE, {
+  style: "currency",
+  currency: CURRENCY,
+  currencyDisplay: "code",
+  notation: "compact",
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 1,
+});
+const percentFormat = new Intl.NumberFormat(LOCALE, {
+  style: "percent",
+  maximumFractionDigits: 1,
+});
+const dateFormat = new Intl.DateTimeFormat(LOCALE, {
+  timeZone: TIME_ZONE,
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+});
+const longDateFormat = new Intl.DateTimeFormat(LOCALE, {
+  timeZone: TIME_ZONE,
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+const dateTimeFormat = new Intl.DateTimeFormat(LOCALE, {
+  timeZone: TIME_ZONE,
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+const timeFormat = new Intl.DateTimeFormat(LOCALE, {
+  timeZone: TIME_ZONE,
+  hour: "2-digit",
+  minute: "2-digit",
+});
+const relativeFormat = new Intl.RelativeTimeFormat(LOCALE, { numeric: "auto" });
+
+/** 1234.5 → "1 234,5" (at most 2 decimals). */
+export function formatNumber(value: NumericInput): string {
+  const number = toNumber(value);
+  return number === null ? EMPTY : decimalFormat.format(number);
+}
+
+/** A stock quantity, always whole: 1250 → "1 250"; with a unit: "1 250 unités". */
+export function formatQuantity(value: NumericInput, unit?: string): string {
+  const number = toNumber(value);
+  if (number === null) return EMPTY;
+  const text = integerFormat.format(number);
+  return unit ? `${text} ${unit}` : text;
+}
+
+/** "1234.5" → "1 234,50 MRU". */
+export function formatCurrency(value: NumericInput): string {
+  const number = toNumber(value);
+  return number === null ? EMPTY : currencyFormat.format(number);
+}
+
+/** Large amounts for KPI cards: 1250000 → "1,3 M MRU". */
+export function formatCompactCurrency(value: NumericInput): string {
+  const number = toNumber(value);
+  return number === null ? EMPTY : compactCurrencyFormat.format(number);
+}
+
+/** A ratio between 0 and 1: 0.8125 → "81,3 %". */
+export function formatPercent(value: NumericInput): string {
+  const number = toNumber(value);
+  return number === null ? EMPTY : percentFormat.format(number);
+}
+
+/** "2026-03-12T10:30:00Z" → "12/03/2026" (calendar day in Nouakchott). */
+export function formatDate(value: DateInput): string {
+  const date = toDate(value);
+  return date === null ? EMPTY : dateFormat.format(date);
+}
+
+/** "2026-03-12" → "12 mars 2026". */
+export function formatLongDate(value: DateInput): string {
+  const date = toDate(value);
+  return date === null ? EMPTY : longDateFormat.format(date);
+}
+
+/** "2026-03-12T10:30:00Z" → "12/03/2026 10:30". */
+export function formatDateTime(value: DateInput): string {
+  const date = toDate(value);
+  return date === null ? EMPTY : dateTimeFormat.format(date).replace(", ", " ");
+}
+
+/** "2026-03-12T10:30:00Z" → "10:30". */
+export function formatTime(value: DateInput): string {
+  const date = toDate(value);
+  return date === null ? EMPTY : timeFormat.format(date);
+}
+
+const RELATIVE_UNITS: ReadonlyArray<[Intl.RelativeTimeFormatUnit, number]> = [
+  ["year", 365 * 24 * 3600],
+  ["month", 30 * 24 * 3600],
+  ["week", 7 * 24 * 3600],
+  ["day", 24 * 3600],
+  ["hour", 3600],
+  ["minute", 60],
+];
+
+/**
+ * Time from now in words: "il y a 5 minutes", "hier", "dans 3 jours", "à l'instant".
+ * `now` is a parameter so the result is testable and identical across a render.
+ */
+export function formatRelative(value: DateInput, now: Date = new Date()): string {
+  const date = toDate(value);
+  if (date === null) return EMPTY;
+  const seconds = Math.round((date.getTime() - now.getTime()) / 1000);
+  if (Math.abs(seconds) < 45) return "à l'instant";
+  for (const [unit, size] of RELATIVE_UNITS) {
+    if (Math.abs(seconds) >= size) {
+      return relativeFormat.format(Math.round(seconds / size), unit);
+    }
+  }
+  return relativeFormat.format(Math.round(seconds / 60), "minute");
+}

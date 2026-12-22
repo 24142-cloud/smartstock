@@ -22,8 +22,10 @@ definition of done, Git rules). This file covers frontend rules only.
 | Tests            | Vitest + Testing Library + MSW; Playwright for E2E; `@axe-core/playwright` (accessibility) |
 | Quality          | ESLint, Prettier (+ prettier-plugin-tailwindcss)                 |
 
-Scripts in `package.json`: `dev`, `build`, `start`, `lint`, `typecheck` (`tsc --noEmit`),
-`test`, `test:e2e`, `gen:api` (fetches `/api/schema/` and writes `src/lib/api/schema.d.ts`).
+Scripts in `package.json`: `dev`, `build`, `start` (standalone server), `lint`, `format`,
+`format:check`, `typecheck` (`next typegen && tsc --noEmit`), `test`, `test:e2e`,
+`gen:api` (reads `../docs/api/openapi.yaml` and writes `src/lib/api/schema.d.ts`, which is
+committed; CI fails if it is out of date).
 
 Use Context7 for current Next.js 16 conventions: route protection lives in
 `src/proxy.ts` (not `middleware.ts`).
