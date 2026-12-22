@@ -84,11 +84,12 @@ smartstock/
 ├── frontend/                 # Next.js       (see frontend/CLAUDE.md)
 └── docs/
     ├── cahier-des-charges.md
-    ├── uml/                  # Mermaid: use cases, classes, sequences
-    ├── database/             # ERD (Mermaid) + table descriptions
-    ├── api/                  # exported openapi.yaml + endpoint overview
+    ├── requirements-traceability.md  # every cahier requirement → entity, endpoint, page, tests
+    ├── uml/                  # use-cases.md, class-diagram.md, sequences.md (+ img/*.svg)
+    ├── database/             # erd.md: ERD, table descriptions, constraints (+ img/*.svg)
+    ├── api/                  # endpoints.md (spec) + exported openapi.yaml
     ├── evaluation/           # evaluation report, charts, injected_anomalies.csv
-    ├── technical/            # architecture, deployment, decisions
+    ├── technical/            # architecture.md (+ img/), deployment, decisions
     ├── guide-utilisateur.md  # user guide in French, with screenshots
     └── demo-script.md        # step-by-step scenario for the presentation
 ```
@@ -105,6 +106,13 @@ smartstock/
 - When a step is done, summarize briefly: what was added, how to try it, the commit message.
 - If the spec is ambiguous or two parts of it conflict, ask me instead of guessing,
   then record the decision in the "Decisions log" below.
+- **The Phase 2 design documents are the reference** for names and behaviour:
+  `docs/database/erd.md` (models, fields, constraints), `docs/api/endpoints.md` (paths,
+  bodies, responses, status codes), `docs/uml/` (classes, services, sequences) and
+  `docs/requirements-traceability.md` (the tests each requirement needs). Read the
+  relevant part before building a feature. If the implementation must differ, update the
+  document (and re-render its Mermaid diagrams with `npx -y @mermaid-js/mermaid-cli`) in
+  the same commit.
 - Use the libraries listed in `backend/CLAUDE.md` and `frontend/CLAUDE.md`. Ask before
   adding one that isn't listed.
 - Use Context7 for up-to-date docs (Next.js, DRF, SimpleJWT, Celery, shadcn/ui, TanStack)
@@ -155,7 +163,8 @@ docker compose exec backend pytest --cov
 # frontend checks
 cd frontend && npm run lint && npm run typecheck && npm run test && npm run test:e2e
 
-# after any API change
+# after any API change: export the OpenAPI schema, then regenerate the frontend types
+docker compose exec -T backend python manage.py spectacular --format openapi --validate > docs/api/openapi.yaml
 cd frontend && npm run gen:api
 
 # full stack in Docker (teacher / demo)
@@ -222,3 +231,40 @@ Add one line per important decision: `YYYY-MM-DD — decision — why`.
 - Demand = stock exits with reason `SALE` or `INTERNAL_USE`, so losses and returns don't
   distort forecasts.
 - "Supprimer" a product / category / supplier with history = archive, to keep traceability.
+- 2026-12-22 — Phase 2 design documents (`docs/uml/`, `docs/database/`, `docs/api/`,
+  `docs/technical/architecture.md`, `docs/requirements-traceability.md`) are the reference
+  for every later phase — one consistent source for entity, field and endpoint names.
+- 2026-12-22 — A gestionnaire may record `ADJUSTMENT` movements; the comment is required,
+  the movement is audited and watched by anomaly detection — corrections happen on the
+  floor, and traceability is kept.
+- 2026-12-22 — A movement can be backdated by at most 7 days, never dated in the future
+  (5 min tolerance) — late entry is allowed without rewriting old history.
+- 2026-12-22 — Full Playwright E2E suite on Chromium; smoke suite (login, dashboard, record
+  a movement, one report download) on Firefox and WebKit — cahier §7 compatibility at a
+  reasonable CI cost.
+- 2026-12-22 — `@axe-core/playwright` added (dev only); accessibility check on every main
+  page — the accessibility requirement is checked automatically.
+- 2026-12-22 — Purchase orders have several lines: `PurchaseOrder` (one supplier, status
+  `PENDING` / `PARTIALLY_RECEIVED` / `RECEIVED` / `CANCELLED` derived from its lines) +
+  `PurchaseOrderLine` (product, quantity, quantity_received, unit_cost, optional
+  recommendation). Every product on an order has the order's supplier as main supplier.
+  Reception takes a quantity per line. « Créer les commandes » on Réapprovisionnement
+  creates one order per supplier with one line per selected recommendation. Lead time is
+  still measured `ordered_at → received_at` — that is how real suppliers are ordered from.
+- 2026-12-22 — One main supplier per product (`Product.supplier`) — cahier §5.2
+  "fournisseur associé" is singular.
+- 2026-12-22 — Alerts are in-app only (bell, badge, dashboard), no email or SMS — no
+  external messaging service to run.
+- 2026-12-22 — Forgotten passwords are reset by an admin (`users/{id}/set-password/`); the
+  login page says « Mot de passe oublié ? Contactez votre administrateur. » — no email flow.
+- 2026-12-22 — Product performance report = demand (qty, value), turnover, days of cover,
+  stock-out days, ABC/XYZ classes and forecast accuracy per product, default 90 days.
+- 2026-12-22 — Time zone `Africa/Nouakchott`; working days (default Monday–Friday) and
+  working hours (default 08:00–18:00) are `SystemSettings` fields used by the `OFF_HOURS`
+  anomaly rule — they vary between businesses.
+- 2026-12-22 — Deleting a category that still has active products is refused (409) with
+  the number of products concerned — no silent mass archiving.
+- 2026-12-22 — Analytics run every night at 02:00 (switch in `SystemSettings`) plus manual
+  runs by an admin — not on every movement.
+- 2026-12-22 — `AuditLog.actor` uses `on_delete=PROTECT` (not `SET NULL`): the audit table
+  is immutable (trigger), so a user who appears in it is deactivated, never deleted.

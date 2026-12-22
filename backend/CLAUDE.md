@@ -96,16 +96,19 @@ Architecture rules:
 
 ### Endpoints
 
+Full specification (bodies, responses, status codes, filters, permission matrix):
+`docs/api/endpoints.md` — follow it exactly.
+
 | Area       | Endpoints |
 |------------|-----------|
 | Auth       | `POST auth/login/`, `POST auth/refresh/`, `POST auth/logout/` (blacklists refresh), `GET/PATCH auth/me/`, `POST auth/change-password/` |
-| Users      | `users/` CRUD (admin only; "delete" = deactivate) |
-| Catalog    | `categories/` (+ product count, `{id}/products/`), `suppliers/` (+ `{id}/supply-history/`, `{id}/lead-time-stats/`), `products/` (filters: category, supplier, `stock_status=ok\|low\|out`, abc_class, xyz_class, is_active; search name/reference; `{id}/movements/`, `{id}/insights/` = stock, forecast, classification, recommendation, open anomalies in one call) |
-| Inventory  | `movements/` (filters: type, reason, product, user, date range), `purchase-orders/` (+ `{id}/receive/`, `{id}/cancel/`), `alerts/` (filters: open/resolved, type, product) |
+| Users      | `users/` CRUD (admin only; "delete" = deactivate), `users/{id}/set-password/` (forgotten passwords are reset by an admin) |
+| Catalog    | `categories/` (+ product count, `{id}/products/`), `suppliers/` (+ `{id}/supply-history/`, `{id}/lead-time-stats/`), `products/` (filters: category, supplier, `stock_status=ok\|low\|out`, abc_class, xyz_class, is_active; search name/reference; `{id}/movements/`, `{id}/insights/` = stock, forecast, classification, recommendation, open anomalies in one call, `{id}/stock-history/`) |
+| Inventory  | `movements/` (filters: type, reason, product, user, purchase order, date range), `purchase-orders/` with nested `lines` (+ `{id}/receive/` with a quantity per line, `{id}/cancel/`), `alerts/` (filters: open/resolved, type, product; + `{id}/resolve/` for `CLASS_CHANGE` only) |
 | Dashboard  | `dashboard/summary/`, `dashboard/movements-chart/?period=`, `dashboard/top-products/?order=most\|least&days=30` |
-| Analytics  | `analytics/runs/` (POST = trigger a module or `ALL`, GET = history and status), `analytics/forecasts/`, `analytics/recommendations/` (+ `{id}/create-order/`, `{id}/dismiss/`), `analytics/anomalies/` (+ `{id}/review/`), `analytics/classifications/` (+ `matrix/`, `pareto/`) |
+| Analytics  | `analytics/runs/` (POST = trigger a module or `ALL`, GET = history and status), `analytics/forecasts/` (+ `overview/`, `by-product/{product_id}/`), `analytics/recommendations/` (+ `summary/`, `create-orders/` = selected recommendations → one order per supplier, `{id}/dismiss/`), `analytics/anomalies/` (+ `{id}/review/`), `analytics/classifications/` (+ `matrix/`, `pareto/`) |
 | Reports    | `reports/stock-state/`, `reports/product-performance/`, `reports/movements/` — each with `?format=json\|pdf\|xlsx` and period filters |
-| System     | `settings/` (GET / PATCH, admin), `audit-logs/` (admin), `notifications/summary/` (open alerts + new high-risk anomalies, for the header bell) |
+| System     | `settings/` (GET / PATCH, admin), `settings/public/` (company name, currency, time zone, working days / hours — all roles), `audit-logs/` (admin), `notifications/summary/` (open alerts + new high-risk anomalies, for the header bell), `health/` (public: database + Redis) |
 
 ---
 
@@ -114,7 +117,8 @@ Architecture rules:
 Custom user from the very first migration: `AUTH_USER_MODEL = "accounts.User"`
 (subclass of `AbstractUser`, email as login, `role` = `ADMIN` | `MANAGER`).
 
-Entities from spec §9, plus additions (➕) that spec §6 and §7 need:
+Entities from spec §9, plus additions (➕) that spec §6 and §7 need. Every column, type,
+default, constraint and index is in `docs/database/erd.md` — follow it exactly.
 
 - **User** — email (unique, login), first/last name, phone, role, is_active.
 - **Category** — name (unique), description, is_active.
@@ -125,31 +129,53 @@ Entities from spec §9, plus additions (➕) that spec §6 and §7 need:
 - **StockMovement** — product, `movement_type` (`IN`, `OUT`, `ADJUSTMENT`), ➕`reason`
   for OUT (`SALE`, `INTERNAL_USE`, `LOSS`, `RETURN_TO_SUPPLIER`), quantity (for
   ADJUSTMENT: signed delta), quantity_after, `occurred_at`, supplier (IN only),
-  purchase_order (optional), `created_by`, comment, `created_at`.
-- ➕**PurchaseOrder** — number (e.g. `CMD-2026-0042`), supplier, product, quantity,
-  unit_cost, ordered_at, expected_at, received_at, status (`PENDING`, `RECEIVED`,
-  `CANCELLED`), recommendation (optional), created_by.
-- **Alert** — product, type (`LOW_STOCK`, `OUT_OF_STOCK`), message, created_at, resolved_at.
-- ➕**AnalyticsRun** — module (`ABC_XYZ`, `FORECAST`, `REPLENISHMENT`, `ANOMALIES`,
-  `ALL`), status (`QUEUED`, `RUNNING`, `SUCCESS`, `FAILED`), triggered_by (null = schedule),
-  started_at, finished_at, parameters (JSON), summary (JSON), error.
+  ➕`purchase_order_line` (optional, IN only), `created_by`, comment, `created_at`.
+  `occurred_at` may be at most 7 days in the past and never in the future (5 min tolerance).
+- ➕**PurchaseOrder** — number (e.g. `CMD-2026-0042`), supplier, status (`PENDING`,
+  `PARTIALLY_RECEIVED`, `RECEIVED`, `CANCELLED` — **derived from its lines**, never typed),
+  ordered_at, expected_at, received_at (set when the last line is complete), cancelled_at,
+  created_by, notes, timestamps.
+- ➕**PurchaseOrderLine** — order, product, quantity, quantity_received, unit_cost,
+  recommendation (optional, unique). One line per product per order; every product on an
+  order has the order's supplier as its main supplier (checked by the service → 400).
+- **Alert** — product, type (`LOW_STOCK`, `OUT_OF_STOCK`, ➕`CLASS_CHANGE`), message,
+  context (JSON), created_at, resolved_at, resolved_by (null = automatic).
+- ➕**AnalyticsRun** — parent (steps of an `ALL` chain), module (`ABC_XYZ`, `FORECAST`,
+  `REPLENISHMENT`, `ANOMALIES`, `ALL`), status (`QUEUED`, `RUNNING`, `SUCCESS`, `FAILED`),
+  triggered_by (null = schedule / CLI), celery_task_id, created_at, started_at,
+  finished_at, parameters (JSON), summary (JSON), error.
 - **Forecast** — run, product, model_name, model_params (JSON), period_start, horizon,
   predicted_qty, lower, upper, actual_qty (nullable, filled later), metrics (JSON),
-  feature_importances (JSON, nullable).
-- **Recommendation** — run, product, safety_stock, reorder_point, eoq, suggested_qty,
-  suggested_date, priority, estimated_cost, simulation (JSON), rationale (French),
-  status (`OPEN`, `ORDERED`, `DISMISSED`).
-- **Anomaly** — run, product, movement (nullable), kind, score, risk_level (`LOW`,
-  `MEDIUM`, `HIGH`), explanation, contributing_factors (JSON), status (`NEW`,
-  `CONFIRMED`, `JUSTIFIED`, `FALSE_POSITIVE`), review_comment, reviewed_by, reviewed_at.
+  feature_importances (JSON, nullable), is_low_confidence, explanation (French).
+- **Recommendation** — run, product, the inputs used (avg_daily_demand, demand_std_daily,
+  lead_time_mean_days, lead_time_std_days, service_level, on_hand, pending_qty,
+  inventory_position, days_of_cover), safety_stock, reorder_point, eoq, suggested_qty,
+  suggested_date, priority, estimated_cost, within_budget, budget_note, simulation (JSON),
+  rationale (French), status (`OPEN`, `ORDERED`, `DISMISSED`), decided_by, decided_at,
+  dismiss_reason.
+- **Anomaly** — run, product, movement (nullable), ➕user (who made the movements),
+  ➕related_movements (M2M, for bursts / variations), kind (`LARGE_OUT`, `BURST`,
+  `SUDDEN_VARIATION`, `STOCK_INCONSISTENCY`, `LARGE_ADJUSTMENT`, `FREQUENT_ADJUSTMENTS`,
+  `LOSS_SPIKE`, `OFF_HOURS`, `ML_OUTLIER`), score, risk_level (`LOW`, `MEDIUM`, `HIGH`),
+  explanation, contributing_factors (JSON), ➕fingerprint (unique: the same anomaly is
+  never flagged twice), occurred_at, detected_at, status (`NEW`, `CONFIRMED`,
+  `JUSTIFIED`, `FALSE_POSITIVE`), review_comment, reviewed_by, reviewed_at.
 - **ProductClassification** — run, product, abc_class, xyz_class, demand_profile,
-  consumption_value, cumulative_share, cv, adi, cv2, period_start, period_end.
+  demand_qty, consumption_value, value_share, cumulative_share, cv, adi, cv2,
+  previous_abc_class, previous_xyz_class, period_start, period_end.
 - ➕**SystemSettings** (singleton) — company name, currency (default `MRU`), ABC cut-offs
   (80 % / 95 %), XYZ cut-offs (CV 0.5 / 1.0), service level per ABC class, ordering cost,
-  holding cost rate, purchase budget (optional), forecast horizon, anomaly thresholds and
-  ensemble weights, IsolationForest contamination, nightly analytics on/off.
-- ➕**AuditLog** — actor, action (`CREATE`, `UPDATE`, `ARCHIVE`, `LOGIN`, `REVIEW`,
-  `SETTINGS_CHANGE`, ...), target type + id, changes (JSON before/after), ip, created_at.
+  holding cost rate, purchase budget (optional), forecast horizon, simulation months,
+  anomaly thresholds and ensemble weights, IsolationForest contamination, ➕working days
+  (default Monday–Friday) and working hours (default 08:00–18:00, used by the `OFF_HOURS`
+  rule), nightly analytics on/off.
+- ➕**AuditLog** — actor (`on_delete=PROTECT`, null = system), action (`CREATE`, `UPDATE`,
+  `ARCHIVE`, `DELETE`, `LOGIN`, `LOGIN_FAILED`, `LOGOUT`, `PASSWORD_CHANGE`,
+  `STOCK_MOVEMENT`, `PO_RECEIVE`, `PO_CANCEL`, `RECOMMENDATION_ORDER`,
+  `RECOMMENDATION_DISMISS`, `ANOMALY_REVIEW`, `ALERT_RESOLVE`, `ANALYTICS_RUN`,
+  `SETTINGS_CHANGE`), target type + id + repr, changes (JSON before/after), ip, created_at.
+
+`TIME_ZONE = "Africa/Nouakchott"`; timestamps stored in UTC.
 
 Field and database rules:
 - Money: `DecimalField(max_digits=12, decimal_places=2)` — never float in the database.
@@ -160,6 +186,13 @@ Field and database rules:
 - Indexes on StockMovement `(product, occurred_at)`, `(movement_type, occurred_at)`,
   `(created_by, occurred_at)`.
 - Movement foreign keys use `on_delete=PROTECT`.
+- Partial `UniqueConstraint` on AnalyticsRun `(module)` where status is `QUEUED` or
+  `RUNNING` (one active run per module); `UniqueConstraint` on PurchaseOrderLine
+  `(order, product)` and on `recommendation`; per-type `CheckConstraint`s on
+  StockMovement (IN needs a supplier, OUT a reason, ADJUSTMENT a comment).
+- PostgreSQL triggers (in a migration) refuse `UPDATE` / `DELETE` on `StockMovement` and
+  `AuditLog`. `pg_trgm` extension + GIN trigram indexes on product name and reference for
+  `?search=`. The full list is in `docs/database/erd.md` § 3; a test checks they exist.
 
 **Demand** = OUT movements with reason `SALE` or `INTERNAL_USE`. `LOSS` and
 `RETURN_TO_SUPPLIER` are not demand, but anomaly detection uses them.
@@ -177,11 +210,17 @@ Stock integrity:
    re-evaluates alerts and writes the audit log.
 3. Movements are immutable. A mistake is corrected with an `ADJUSTMENT` that has a
    mandatory comment.
-4. Receiving a purchase order (`receive_purchase_order`) creates the IN movement through
-   `record_movement`, sets `received_at` and status in the same transaction. Partial
-   receptions are allowed and tracked.
+4. Receiving a purchase order (`receive_purchase_order`) takes a quantity per line
+   (partial allowed), creates one IN movement per received line through
+   `record_movement`, increments `quantity_received`, then recomputes the order status
+   from its lines (`PARTIALLY_RECEIVED`, or `RECEIVED` + `received_at` when every line is
+   complete) — all in one transaction. Cancelling a partially received order cancels the
+   remaining quantities; received stock stays.
 5. "Delete" a product, category, supplier or user that has history = archive
-   (`is_active=False`). Hard delete only when nothing references it.
+   (`is_active=False`). Hard delete only when nothing references it. A category that
+   still has active products cannot be deleted: 409 with the number of products
+   concerned (« Impossible de supprimer cette catégorie : 3 produits actifs y sont
+   rattachés. »).
 
 Alerts:
 - `LOW_STOCK` when `0 < quantity <= min_threshold`; `OUT_OF_STOCK` when `quantity == 0`.
@@ -194,7 +233,7 @@ Roles — enforced with DRF permission classes on every endpoint
 |--------------------------------------------------------------|:-----:|:------------:|
 | Manage users, system settings, view audit log                |  ✅   |      ❌      |
 | Create / edit / archive products, categories, suppliers     |  ✅   |  read only   |
-| Record IN / OUT movements, create and receive purchase orders|  ✅   |      ✅      |
+| Record IN / OUT / ADJUSTMENT movements (adjustment: comment required), create and receive purchase orders |  ✅   |      ✅      |
 | Dashboard, alerts, forecasts, recommendations, ABC/XYZ       |  ✅   |      ✅      |
 | Review anomalies, act on recommendations                     |  ✅   |      ✅      |
 | Trigger an analytics run                                     |  ✅   |      ❌      |
@@ -232,8 +271,8 @@ Execution:
   No demand at all → Z, flagged "aucune demande".
 - Demand profile (Syntetos–Boylan): ADI and CV² → smooth / erratic / intermittent / lumpy.
   Used by forecasting to choose candidate models.
-- Stored per run, so the UI can show class history and transitions; an alert is raised
-  when an A product changes class.
+- Stored per run, so the UI can show class history and transitions; a `CLASS_CHANGE`
+  alert is raised when an A product changes class (closed by hand: `alerts/{id}/resolve/`).
 - Each matrix cell has management advice (AX: regular orders, tight control; AZ: higher
   safety stock, close watch; CZ: order on demand, reduce stock), and the ABC class sets
   the service level used by replenishment.
@@ -266,7 +305,8 @@ With d = forecast average daily demand, σ = std of daily demand, L = mean lead 
 - L and σ_L per supplier from purchase-order history (`ordered_at` → `received_at`);
   fallback to `lead_time_days` when history is too short.
 - Safety stock `SS = z × √(L × σ² + d² × σ_L²)`; reorder point `ROP = d × L + SS`.
-- Inventory position = on-hand + quantities in `PENDING` purchase orders.
+- Inventory position = on-hand + remaining quantities (`quantity − quantity_received`) of
+  purchase-order lines whose order is `PENDING` or `PARTIALLY_RECEIVED`.
 - `EOQ = √(2 × D × S / H)` (D annual demand, S ordering cost, H = unit_price × holding rate).
 - If position ≤ ROP: suggested quantity = max(EOQ, ROP − position).
 - Suggested order date = today + max(0, (position − ROP) / d) days.
@@ -277,7 +317,10 @@ With d = forecast average daily demand, σ = std of daily demand, L = mean lead 
 - Policy simulation: replay the last N months day by day, recommended (ROP, Q) vs the
   current static `min_threshold` — stock-out days, fill rate, average stock value,
   holding + ordering cost. Stored in `Recommendation.simulation`.
-- `create-order` action turns a recommendation into a `PENDING` purchase order.
+- `create-orders` action: the user selects recommendations; the service groups them by
+  the product's main supplier and creates **one `PENDING` order per supplier, one line per
+  recommendation**, marks them `ORDERED` — all or nothing in one transaction.
+- L and σ_L use `ordered_at → received_at` of fully received orders.
 
 ### 4. Anomaly detection — `anomalies/`
 Rule detectors (explainable):
@@ -285,7 +328,8 @@ Rule detectors (explainable):
 - Bursts: ≥ 5 movements on the same product by the same user within 60 minutes.
 - Sudden variation: daily net change far outside the product's usual range.
 - Inconsistency: stock recomputed from movements ≠ `Product.quantity`; large or frequent
-  adjustments; loss spikes; movements outside working hours.
+  adjustments; loss spikes; movements outside working days / hours (from SystemSettings,
+  evaluated in `Africa/Nouakchott` time).
 
 ML detectors on movement features (quantity / product median, hour, weekday, minutes
 since previous movement on the product, reason, user's share of movements, deviation
@@ -345,10 +389,15 @@ from the user's usual behaviour): `IsolationForest` and `LocalOutlierFactor`
 
 ## Testing
 
+The tests each requirement needs are listed in `docs/requirements-traceability.md`.
+
 - pytest + pytest-django + factory-boy; `time-machine` for time-dependent logic.
 - **Services**: OUT larger than stock is rejected and nothing is saved; quantity always
   equals the sum of movements; alert boundaries (`quantity == min_threshold` → LOW_STOCK,
-  0 → OUT_OF_STOCK) and auto-resolution; purchase order reception.
+  0 → OUT_OF_STOCK) and auto-resolution; purchase orders: products of another supplier
+  refused, reception per line, partial → `PARTIALLY_RECEIVED`, last line → `RECEIVED` +
+  `received_at`, cancel after partial reception; `create-orders` makes one order per
+  supplier and rolls back entirely if one recommendation is not `OPEN`.
 - **API**: every endpoint × every role (allowed / 403 / 401), validation errors in the
   standard format, 405 on movement update/delete, query counts on list endpoints.
 - **Analytics**: tiny hand-made DataFrames with known answers (ABC on 5 products, CV and

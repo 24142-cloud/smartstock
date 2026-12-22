@@ -19,7 +19,7 @@ definition of done, Git rules). This file covers frontend rules only.
 | API types        | openapi-typescript + openapi-fetch, generated from the Django schema |
 | Dates            | date-fns with the `fr` locale                                    |
 | Toasts / command | sonner, shadcn `Command` (cmdk) for the ⌘K palette               |
-| Tests            | Vitest + Testing Library + MSW; Playwright for E2E               |
+| Tests            | Vitest + Testing Library + MSW; Playwright for E2E; `@axe-core/playwright` (accessibility) |
 | Quality          | ESLint, Prettier (+ prettier-plugin-tailwindcss)                 |
 
 Scripts in `package.json`: `dev`, `build`, `start`, `lint`, `typecheck` (`tsc --noEmit`),
@@ -27,6 +27,11 @@ Scripts in `package.json`: `dev`, `build`, `start`, `lint`, `typecheck` (`tsc --
 
 Use Context7 for current Next.js 16 conventions: route protection lives in
 `src/proxy.ts` (not `middleware.ts`).
+
+---
+
+The API contract is `docs/api/endpoints.md` (types generated from the OpenAPI schema);
+the tests each page needs are in `docs/requirements-traceability.md`.
 
 ---
 
@@ -129,7 +134,9 @@ lead nowhere (e.g. no "Mot de passe oublié ?" link without a real flow — writ
   ring-{color}-600/20`, dark `bg-{color}-500/10 text-{color}-400 ring-{color}-500/20`.
   One mapping everywhere: En stock = emerald, Stock faible = amber, Rupture = red,
   Risque élevé / moyen / faible = red / amber / zinc, Priorité haute / moyenne / basse =
-  red / amber / zinc, ABC/XYZ classes = neutral zinc badge with mono text (`AX`).
+  red / amber / zinc, ABC/XYZ classes = neutral zinc badge with mono text (`AX`),
+  commande En attente / Partiellement reçue / Reçue / Annulée = sky / amber / emerald /
+  zinc.
 - Charts: main series teal-600, comparison / baseline zinc-400, actual values zinc-900
   (zinc-100 in dark), forecast teal-600 dashed, 80 % interval teal-600 at 12 % opacity,
   seuil minimal amber-500 dashed line, point de commande teal-600 dotted line.
@@ -157,7 +164,8 @@ semibold. Favicon from the same mark. Browser titles like « Produits · SmartSt
 
 ### Formatting (fr-FR)
 Numbers `12 345`, money `12 345,50 MRU` (currency from SystemSettings) with
-`Intl.NumberFormat`, dates `21/12/2026`, date-time `21/12/2026 14:05`, relative times
+`Intl.NumberFormat`, dates and times shown in the `Africa/Nouakchott` time zone
+(`settings/public/`), dates `21/12/2026`, date-time `21/12/2026 14:05`, relative times
 « il y a 2 h ». Never show raw values like `12.3333333` or ISO dates.
 
 ### States and feedback
@@ -236,15 +244,29 @@ columns on desktop, helper text under non-obvious fields, sticky footer « Annul
 (header button, product page, ⌘K): segmented control Entrée / Sortie / Ajustement,
 product combobox showing current stock, quantity with live « Disponible : 42 » and
 « Stock après opération : 30 », reason (sortie), supplier (entrée), date-time (default
-now), comment.
+now, at most 7 days in the past, never in the future), comment (required for an
+ajustement, which both roles can record, with a confirmation dialog).
 
 **Réapprovisionnement**: summary bar (orders to place, total estimated cost, budget
-progress bar if a budget is set); table with priority badge, product, stock / position,
-couverture bar (days of cover vs lead time), suggested quantity, suggested date, cost,
-« Créer la commande » / « Ignorer ». Row → side sheet: the French rationale, the values
+progress bar if a budget is set); table with a selection checkbox per row, priority badge,
+product, supplier, stock / position, couverture bar (days of cover vs lead time), suggested
+quantity, suggested date, cost, row menu « Ignorer ». Primary action « Créer les
+commandes » (enabled when rows are selected) opens a review dialog **grouped by
+supplier** (editable quantity and unit cost per line, total per order); confirming creates
+one order per supplier with one line per recommendation, then a toast lists the order
+numbers with links. Row → side sheet: the French rationale, the values
 used (demande moyenne, délai, stock de sécurité, point de commande, EOQ) with tooltips,
 and the simulation chart (recommended policy vs current threshold) with its numbers
 (jours de rupture, taux de service, coût).
+
+**Commandes**: list with number (mono), supplier, status badge, lines count, received /
+ordered quantity, total, expected date (overdue in red), filters status / supplier /
+product / overdue. Detail: header with number, supplier, status, actions « Réceptionner »
+(primary), « Modifier » (only while En attente), « Annuler la commande » (confirmation
+dialog, reason required); lines table (product, ordered, received, remaining, unit cost,
+total, recommendation link); receptions history. « Réceptionner » opens a side sheet with
+one quantity input per line, prefilled with the remaining quantity, and the reception
+date. New order form: supplier first, then lines limited to that supplier's products.
 
 **Prévisions (product)**: chart with history (solid), forecast (dashed), 80 % band,
 actual values over past forecasts; side panel « Modèle retenu » with the reason in plain
@@ -307,10 +329,10 @@ Use the frontend-design skill when designing a new page, within these rules.
 | `/fournisseurs`, `/fournisseurs/[id]` | List, form, products supplied, supply history, measured lead time (§5.4) | admin edits, all view |
 | `/mouvements` | History with filters by period, type, reason, product, user (§5.5, §5.8) | all |
 | `/mouvements/nouveau` | Entry / exit / adjustment form with live availability (§5.5) | all |
-| `/commandes`, `/commandes/[id]` | Purchase orders: pending / received / cancelled, receive (partial), cancel | all |
+| `/commandes`, `/commandes/nouveau`, `/commandes/[id]` | Purchase orders with several lines (one supplier per order): pending / partially received / received / cancelled; create, edit while pending, receive with a quantity per line (partial), cancel (§5.5, §6.2) | all |
 | `/alertes` | Open alerts + history, link to the product and to "Créer la commande" (§5.6) | all |
 | `/previsions`, `/previsions/[productId]` | Forecast overview (accuracy per product, chosen model) and per-product chart with interval, forecast vs actual, metrics, explanation (§6.1) | all |
-| `/reapprovisionnement` | Recommendations sorted by priority: suggested quantity, date, cost, rationale; budget view; simulation results; create order / dismiss (§6.2) | all |
+| `/reapprovisionnement` | Recommendations sorted by priority: suggested quantity, date, cost, rationale; budget view; simulation results; select recommendations → « Créer les commandes » (one order per supplier); dismiss (§6.2) | all |
 | `/anomalies`, `/anomalies/[id]` | List by risk level and status; detail with the movement, the product's recent movements, contributing factors, review form (§6.3) | all |
 | `/classification` | ABC/XYZ 3×3 matrix (click a cell → products), Pareto chart, table, advice per class, class changes (§6.4) | all |
 | `/rapports` | Stock state, product performance, movement history; period filters; download PDF / Excel (§5.8) | all |
@@ -329,7 +351,13 @@ Use the frontend-design skill when designing a new page, within these rules.
 - Playwright E2E against the real backend with seeded data:
   log in as admin and as gestionnaire; gestionnaire cannot reach admin pages;
   create a product; record an entry; an exit larger than stock is refused with a clear
-  message; receive a purchase order; trigger an analytics run and see results;
-  review an anomaly; create an order from a recommendation; download a PDF and an Excel
-  report. Each test checks there are no console errors.
+  message; receive a two-line purchase order partially then completely; trigger an
+  analytics run and see results; review an anomaly; select recommendations and create
+  the orders (one per supplier); download a PDF and an Excel report. Each test checks
+  there are no console errors.
+- Browsers: the full E2E suite runs on **Chromium**; a smoke suite (`e2e/smoke.spec.ts`:
+  login, dashboard, record a movement, download one report) also runs on **Firefox** and
+  **WebKit** (Playwright projects).
+- Accessibility: `e2e/a11y.spec.ts` runs `@axe-core/playwright` on every main page, light
+  and dark, as admin; no WCAG 2.1 AA violation is allowed.
 - `npm run lint`, `npm run typecheck`, `npm run test` pass before every commit.
