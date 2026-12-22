@@ -98,20 +98,26 @@ classDiagram
     class PurchaseOrder {
         +int id
         +str number
-        +int quantity
-        +int quantity_received
-        +Decimal unit_cost
+        +PurchaseOrderStatus status
         +datetime ordered_at
         +date expected_at
         +datetime received_at
         +datetime cancelled_at
-        +PurchaseOrderStatus status
         +str notes
         +datetime created_at
         +datetime updated_at
-        +remaining_qty() int
-        +is_overdue() bool
         +total_cost() Decimal
+        +is_overdue() bool
+        +derive_status() PurchaseOrderStatus
+    }
+    class PurchaseOrderLine {
+        +int id
+        +int quantity
+        +int quantity_received
+        +Decimal unit_cost
+        +remaining_qty() int
+        +line_total() Decimal
+        +is_fully_received() bool
     }
     class Alert {
         +int id
@@ -233,6 +239,7 @@ classDiagram
         +Decimal anomaly_zscore_threshold
         +int anomaly_burst_count
         +int anomaly_burst_window_minutes
+        +list~int~ working_days
         +time working_hours_start
         +time working_hours_end
         +Decimal anomaly_medium_threshold
@@ -261,12 +268,13 @@ classDiagram
     Supplier "1" --> "0..*" Product : fournit
     Product "1" --> "0..*" StockMovement : subit
     Supplier "0..1" --> "0..*" StockMovement : livre
-    PurchaseOrder "0..1" --> "0..*" StockMovement : réceptionnée par
+    PurchaseOrderLine "0..1" --> "0..*" StockMovement : réceptionnée par
     User "1" --> "0..*" StockMovement : created_by
     Supplier "1" --> "0..*" PurchaseOrder : reçoit
-    Product "1" --> "0..*" PurchaseOrder : commandé
+    PurchaseOrder "1" *-- "1..*" PurchaseOrderLine : lines
+    Product "1" --> "0..*" PurchaseOrderLine : commandé
     User "1" --> "0..*" PurchaseOrder : created_by
-    Recommendation "0..1" --> "0..1" PurchaseOrder : devient
+    Recommendation "0..1" --> "0..1" PurchaseOrderLine : devient
     Product "1" --> "0..*" Alert : déclenche
     User "0..1" --> "0..*" Alert : resolved_by
     AnalyticsRun "0..1" *-- "0..4" AnalyticsRun : parent
@@ -294,6 +302,9 @@ Règles portées par le modèle (détaillées dans `backend/CLAUDE.md`) :
 - `Product.stock_status()` : `OUT` si `quantity == 0`, `LOW` si `0 < quantity <= min_threshold`, sinon `OK`. Valeur **calculée**, jamais stockée, sérialisée en minuscules (`ok`, `low`, `out`) comme le filtre `?stock_status=` de l'API.
 - `ProductClassification.needs_attention()` : vrai pour les cellules `AY`, `AZ` et `BZ` (forte valeur, demande peu prévisible) — cahier §6.4 « produits nécessitant une surveillance particulière ».
 - `Anomaly.user` : utilisateur à l'origine du ou des mouvements suspects (`NULL` pour une incohérence de stock sans auteur identifiable).
+- `PurchaseOrder` porte plusieurs lignes ; **tous les produits d'une commande ont pour fournisseur principal celui de la commande** (`line.product.supplier == order.supplier`, contrôlé par le service → 400).
+- `PurchaseOrder.derive_status()` : `CANCELLED` si annulée ; sinon `RECEIVED` si toutes les lignes sont entièrement reçues ; `PARTIALLY_RECEIVED` si au moins une unité est reçue ; sinon `PENDING`. Le statut stocké est recalculé par le service à chaque réception — jamais saisi.
+- `received_at` = date de la réception qui complète la commande ; le délai fournisseur mesuré est `ordered_at → received_at`.
 - `StockMovement.is_demand()` : `movement_type == OUT` et `reason in {SALE, INTERNAL_USE}`.
 
 ---
@@ -331,6 +342,7 @@ classDiagram
     class PurchaseOrderStatus {
         <<enumeration>>
         PENDING
+        PARTIALLY_RECEIVED
         RECEIVED
         CANCELLED
     }
@@ -442,7 +454,7 @@ Libellés français affichés par l'interface (fournis par l'API dans les champs
 | `StockStatus` | En stock, Stock faible, Rupture |
 | `MovementType` | Entrée, Sortie, Ajustement |
 | `OutReason` | Vente, Usage interne, Perte / casse, Retour fournisseur |
-| `PurchaseOrderStatus` | En attente, Reçue, Annulée |
+| `PurchaseOrderStatus` | En attente, Partiellement reçue, Reçue, Annulée |
 | `AlertType` | Stock faible, Rupture de stock, Changement de classe |
 | `RunStatus` | En file d'attente, En cours, Réussie, Échouée |
 | `Priority` | Haute, Moyenne, Basse |
@@ -467,8 +479,9 @@ classDiagram
     class InventoryService {
         <<service>>
         +record_movement(product_id, movement_type, quantity, user, **details) StockMovement
-        +create_purchase_order(product, supplier, quantity, unit_cost, user, **details) PurchaseOrder
-        +receive_purchase_order(order_id, quantity, received_at, user) StockMovement
+        +create_purchase_order(supplier, lines, user, **details) PurchaseOrder
+        +receive_purchase_order(order_id, line_quantities, received_at, user) list~StockMovement~
+        +refresh_order_status(order) PurchaseOrderStatus
         +cancel_purchase_order(order_id, user, reason) PurchaseOrder
         +recompute_quantity(product) int
     }
@@ -515,7 +528,7 @@ classDiagram
     }
     class RecommendationService {
         <<service>>
-        +create_order_from_recommendation(rec_id, user, quantity, unit_cost) PurchaseOrder
+        +create_orders_from_recommendations(items, user, expected_at, notes) list~PurchaseOrder~
         +dismiss(rec_id, user, reason) Recommendation
     }
     class AnomalyService {
@@ -564,12 +577,14 @@ classDiagram
     AnalyticsRunService ..> AuditService
 ```
 
-Signatures complètes des deux services centraux (arguments nommés) :
+Signatures complètes des services centraux (arguments nommés) :
 
 | Service | Paramètres |
 |---|---|
-| `record_movement` | `product_id: int`, `movement_type: MovementType`, `quantity: int`, `user: User`, `occurred_at: datetime`, `reason: OutReason \| None`, `supplier_id: int \| None`, `purchase_order: PurchaseOrder \| None`, `comment: str = ""` → `StockMovement` |
-| `create_purchase_order` | `product: Product`, `supplier: Supplier`, `quantity: int`, `unit_cost: Decimal`, `user: User`, `expected_at: date \| None`, `recommendation: Recommendation \| None`, `notes: str = ""` → `PurchaseOrder` |
+| `record_movement` | `product_id: int`, `movement_type: MovementType`, `quantity: int`, `user: User`, `occurred_at: datetime`, `reason: OutReason \| None`, `supplier_id: int \| None`, `purchase_order_line: PurchaseOrderLine \| None`, `comment: str = ""` → `StockMovement` |
+| `create_purchase_order` | `supplier: Supplier`, `lines: list[OrderLineInput]` (chacune `product`, `quantity`, `unit_cost`, `recommendation \| None`), `user: User`, `expected_at: date \| None`, `notes: str = ""` → `PurchaseOrder` ; refuse (400) un produit dont le fournisseur principal n'est pas `supplier` ou un produit présent deux fois |
+| `receive_purchase_order` | `order_id: int`, `line_quantities: dict[int, int]` (ligne → quantité reçue, partielle autorisée), `received_at: datetime`, `user: User`, `comment: str = ""` → `list[StockMovement]` ; un mouvement `IN` par ligne reçue, puis `refresh_order_status` |
+| `create_orders_from_recommendations` | `items: list[RecommendationOrderItem]` (chacun `recommendation_id`, `quantity \| None`, `unit_cost \| None`), `user: User`, `expected_at: date \| None`, `notes: str = ""` → `list[PurchaseOrder]` ; regroupe par fournisseur principal du produit : **une commande par fournisseur, une ligne par recommandation**, recommandations passées à `ORDERED`, le tout dans une transaction |
 
 Le gestionnaire d'exceptions DRF convertit `DomainError` en réponse au format d'erreur
 standard : `InsufficientStockError`, `InvalidStateError`, `RunAlreadyActiveError` et
@@ -779,6 +794,7 @@ classDiagram
     }
     class OffHoursDetector {
         +kind = OFF_HOURS
+        +set~int~ working_days
         +time start
         +time end
     }

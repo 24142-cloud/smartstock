@@ -9,10 +9,10 @@
 |--:|---|---|---|
 | 1 | Connexion, appel authentifié et rafraîchissement sur 401 | UC-01, UC-02 | [`img/seq-login.svg`](img/seq-login.svg) |
 | 2 | Sortie de stock (verrou, stock insuffisant, alerte, audit) | UC-14, UC-35 | [`img/seq-stock-exit.svg`](img/seq-stock-exit.svg) |
-| 3 | Réception d'une commande fournisseur (partielle ou complète) | UC-18 | [`img/seq-receive-po.svg`](img/seq-receive-po.svg) |
+| 3 | Réception d'une commande fournisseur, quantité par ligne (partielle ou complète) | UC-18 | [`img/seq-receive-po.svg`](img/seq-receive-po.svg) |
 | 4 | Exécution d'une analyse (déclenchement, chaîne Celery, résultats, suivi) | UC-31, UC-36 | [`img/seq-analytics-run.svg`](img/seq-analytics-run.svg) |
 | 5 | Vérification d'une anomalie | UC-27, UC-28 | [`img/seq-anomaly-review.svg`](img/seq-anomaly-review.svg) |
-| 6 | Création d'une commande depuis une recommandation | UC-25 | [`img/seq-order-from-recommendation.svg`](img/seq-order-from-recommendation.svg) |
+| 6 | Création des commandes depuis des recommandations (une par fournisseur) | UC-25 | [`img/seq-order-from-recommendation.svg`](img/seq-order-from-recommendation.svg) |
 
 Participants communs :
 
@@ -171,8 +171,10 @@ le trigger `stockmovement_immutable` interdit toute modification ultérieure du 
 
 ## 3. Réception d'une commande fournisseur
 
-Service `receive_purchase_order` : la réception passe par `record_movement` (même
-verrou, mêmes alertes) et met à jour la commande dans la **même transaction**.
+Service `receive_purchase_order` : une quantité par ligne (réception partielle autorisée) ;
+chaque ligne reçue passe par `record_movement` (même verrou, mêmes alertes) ; le statut de
+la commande est **dérivé des lignes** dans la **même transaction**. Exemple : commande
+`CMD-2026-0311` à deux lignes (riz 200, huile 60), réception de 120 riz seulement.
 
 <!-- diagram: seq-receive-po -->
 ```mermaid
@@ -186,39 +188,43 @@ sequenceDiagram
     participant RM as record_movement
     participant DB as PostgreSQL
 
-    G->>B: /commandes/311, « Réceptionner », quantité 120 sur 200, date
-    B->>N: POST /api/backend/purchase-orders/311/receive/ {quantity 120, received_at}
+    G->>B: /commandes/311, « Réceptionner », saisit 120 sur la ligne riz, 0 sur la ligne huile
+    B->>N: POST /api/backend/purchase-orders/311/receive/ {received_at, lines: [{line 902, quantity 120}]}
     N->>V: POST purchase-orders/311/receive/
-    V->>V: ReceiveSerializer (quantité > 0, date non future)
-    V->>S: receive_purchase_order(311, 120, received_at, user)
-    S->>DB: BEGIN, SELECT purchase_order FOR UPDATE
-    alt status différent de PENDING
+    V->>V: ReceiveSerializer (au moins une quantité > 0, date non future)
+    V->>S: receive_purchase_order(311, {902: 120}, received_at, user)
+    S->>DB: BEGIN, SELECT purchase_order FOR UPDATE, SELECT lignes FOR UPDATE
+    alt Commande RECEIVED ou CANCELLED
         S->>DB: ROLLBACK
         S-->>V: InvalidStateError
         V-->>N: 409 « Cette commande est déjà réceptionnée ou annulée. »
-    else quantity > reste à recevoir (200 - quantity_received)
+    else Ligne d'une autre commande, ou quantité > reste de la ligne
         S->>DB: ROLLBACK
         S-->>V: ValidationError
-        V-->>N: 400 {errors: {quantity: ["Reste à recevoir : 80 unités."]}}
+        V-->>N: 400 {errors: {lines: {"0": {quantity: ["Reste à recevoir : 200 unités."]}}}}
     else Réception valide
-        S->>RM: record_movement(product, IN, 120, user, supplier, purchase_order, occurred_at = received_at)
-        RM->>DB: SELECT product FOR UPDATE, UPDATE quantity, INSERT movement IN
-        RM->>DB: Réévalue les alertes (résout LOW_STOCK / OUT_OF_STOCK si le stock remonte)
-        RM->>DB: INSERT AuditLog (STOCK_MOVEMENT)
-        S->>DB: UPDATE quantity_received = quantity_received + 120
-        alt Réception partielle (quantity_received < quantity)
-            S->>DB: status reste PENDING, received_at reste NULL
-            Note over S,DB: Le reste (80) compte toujours dans la position de stock du réapprovisionnement
-        else Réception complète (quantity_received == quantity)
-            S->>DB: status = RECEIVED, received_at = date de la dernière réception
+        loop Pour chaque ligne avec une quantité > 0
+            S->>RM: record_movement(product, IN, 120, user, supplier, purchase_order_line 902, occurred_at = received_at)
+            RM->>DB: SELECT product FOR UPDATE, UPDATE quantity, INSERT movement IN
+            RM->>DB: Réévalue les alertes (résout LOW_STOCK / OUT_OF_STOCK si le stock remonte)
+            RM->>DB: INSERT AuditLog (STOCK_MOVEMENT)
+            S->>DB: UPDATE ligne SET quantity_received = quantity_received + 120
+        end
+        S->>S: refresh_order_status : statut dérivé des lignes
+        alt Au moins une ligne incomplète et au moins une unité reçue
+            S->>DB: status = PARTIALLY_RECEIVED, received_at reste NULL
+            Note over S,DB: Les restes (80 riz, 60 huile) comptent toujours dans la position de stock du réapprovisionnement
+        else Toutes les lignes complètes
+            S->>DB: status = RECEIVED, received_at = date de cette réception
             Note over S,DB: ordered_at vers received_at alimente le délai mesuré du fournisseur
         end
-        S->>DB: INSERT AuditLog (PO_RECEIVE, avant / après)
+        S->>DB: INSERT AuditLog (PO_RECEIVE, quantités par ligne, statut avant / après)
         S->>DB: COMMIT
         S-->>V: PurchaseOrder
-        V-->>N: 200 PurchaseOrderDetail (receptions = mouvements IN liés)
+        V-->>N: 200 PurchaseOrderDetail (lines, receptions)
         N-->>B: 200
-        B-->>G: Toast « 120 unités reçues. Reste à recevoir : 80. »
+        B->>B: Invalide commande, produits concernés, mouvements, alertes, dashboard
+        B-->>G: Toast « Réception enregistrée : 120 unités. Commande partiellement reçue. »
     end
 ```
 
@@ -350,7 +356,12 @@ sequenceDiagram
 
 ---
 
-## 6. Création d'une commande depuis une recommandation
+## 6. Création des commandes depuis des recommandations
+
+Sur `/reapprovisionnement`, l'utilisateur sélectionne des recommandations puis clique
+« Créer les commandes » : le service crée **une commande par fournisseur**, avec **une
+ligne par recommandation**, dans une seule transaction. Exemple : 3 recommandations, dont 2
+pour des produits du fournisseur n° 3 et 1 pour le fournisseur n° 7 → 2 commandes.
 
 <!-- diagram: seq-order-from-recommendation -->
 ```mermaid
@@ -364,17 +375,18 @@ sequenceDiagram
     participant IS as InventoryService
     participant DB as PostgreSQL
 
-    G->>B: /reapprovisionnement, ligne « Riz parfumé 5 kg », « Créer la commande »
-    B-->>G: Dialogue pré-rempli : 180 unités, 410,00 MRU, livraison prévue le 30/12/2026
-    G->>B: Confirme (quantité modifiable)
-    B->>N: POST /api/backend/analytics/recommendations/1204/create-order/ {quantity 180}
-    N->>V: POST analytics/recommendations/1204/create-order/
-    V->>RS: create_order_from_recommendation(1204, user, quantity, unit_cost)
-    RS->>DB: BEGIN, SELECT recommendation FOR UPDATE
-    alt status différent de OPEN, ou exécution plus récente disponible
+    G->>B: /reapprovisionnement, coche 3 recommandations, « Créer les commandes »
+    B-->>G: Dialogue récapitulatif groupé par fournisseur (quantités et coûts modifiables, total)
+    G->>B: Confirme
+    B->>N: POST /api/backend/analytics/recommendations/create-orders/ {items: [{recommendation 1204}, {recommendation 1207, quantity 90}, {recommendation 1213}]}
+    N->>V: POST analytics/recommendations/create-orders/
+    V->>V: CreateOrdersSerializer (liste non vide, pas de doublon, quantités > 0)
+    V->>RS: create_orders_from_recommendations(items, user, expected_at, notes)
+    RS->>DB: BEGIN, SELECT recommendations FOR UPDATE (ordre des id)
+    alt Une recommandation n'est pas OPEN, ou une exécution plus récente existe
         RS->>DB: ROLLBACK
         RS-->>V: InvalidStateError
-        V-->>N: 409 « Cette recommandation a déjà été traitée ou n'est plus à jour. »
+        V-->>N: 409 « La recommandation PRD-00015 a déjà été traitée ou n'est plus à jour. Aucune commande créée. »
         N-->>B: 409
         B-->>G: Message et rechargement de la liste
     else Produit ou fournisseur archivé
@@ -382,17 +394,21 @@ sequenceDiagram
         RS-->>V: ArchivedObjectError
         V-->>N: 409
     else Valide
-        RS->>IS: create_purchase_order(product, supplier, 180, unit_cost, user, expected_at, recommendation)
-        IS->>DB: Numéro suivant CMD-2026-NNNN, INSERT PurchaseOrder PENDING (recommendation_id unique)
-        IS->>DB: INSERT AuditLog (CREATE purchase order)
-        RS->>DB: UPDATE recommendation status ORDERED, decided_by, decided_at
-        RS->>DB: INSERT AuditLog (RECOMMENDATION_ORDER)
+        RS->>RS: Regroupe par fournisseur principal du produit
+        loop Pour chaque fournisseur (n° 3 puis n° 7)
+            RS->>IS: create_purchase_order(supplier, lines = une par recommandation, user, expected_at)
+            IS->>DB: Numéro suivant CMD-2026-NNNN, INSERT PurchaseOrder PENDING
+            IS->>DB: INSERT PurchaseOrderLine (recommendation_id unique) pour chaque ligne
+            IS->>DB: INSERT AuditLog (CREATE purchase order)
+        end
+        RS->>DB: UPDATE recommendations status ORDERED, decided_by, decided_at
+        RS->>DB: INSERT AuditLog (RECOMMENDATION_ORDER) par recommandation
         RS->>DB: COMMIT
-        RS-->>V: PurchaseOrder
-        V-->>N: 201 PurchaseOrder
+        RS-->>V: 2 PurchaseOrder
+        V-->>N: 201 {orders: [CMD-2026-0312, CMD-2026-0313]}
         N-->>B: 201
-        B->>B: Invalide recommandations, commandes, produit, dashboard
-        B-->>G: Toast « Commande CMD-2026-0312 créée. » avec lien vers la commande
+        B->>B: Invalide recommandations, commandes, produits, dashboard
+        B-->>G: Toast « 2 commandes créées : CMD-2026-0312, CMD-2026-0313. » avec liens
     end
-    Note over IS,DB: La quantité commandée entre dans pending_qty, donc dans la position de stock du prochain calcul
+    Note over IS,DB: Les quantités commandées entrent dans pending_qty, donc dans la position de stock du prochain calcul
 ```

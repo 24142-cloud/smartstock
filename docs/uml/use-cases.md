@@ -51,8 +51,8 @@ flowchart LR
         UC14(["UC-14 Enregistrer une sortie"]):::uc
         UC15(["UC-15 Enregistrer un ajustement"]):::uc
         UC16(["UC-16 Consulter l'historique des mouvements"]):::uc
-        UC17(["UC-17 Créer ou annuler une commande fournisseur"]):::uc
-        UC18(["UC-18 Réceptionner une commande"]):::uc
+        UC17(["UC-17 Créer, modifier ou annuler une commande fournisseur (plusieurs lignes)"]):::uc
+        UC18(["UC-18 Réceptionner une commande, quantité par ligne"]):::uc
         INC1(["Vérifier la disponibilité"]):::inc
         INC2(["Mettre à jour le stock et les alertes"]):::inc
         EXT1(["Réception partielle"]):::inc
@@ -70,7 +70,7 @@ flowchart LR
     subgraph S5["Analyses intelligentes — §6"]
         UC23(["UC-23 Consulter les prévisions de demande"]):::uc
         UC24(["UC-24 Consulter les recommandations"]):::uc
-        UC25(["UC-25 Créer une commande depuis une recommandation"]):::uc
+        UC25(["UC-25 Créer les commandes depuis des recommandations"]):::uc
         UC26(["UC-26 Ignorer une recommandation"]):::uc
         UC27(["UC-27 Consulter les anomalies"]):::uc
         UC28(["UC-28 Vérifier une anomalie"]):::uc
@@ -203,15 +203,15 @@ Acteurs : **G** = Gestionnaire (et donc aussi Administrateur), **A** = Administr
 | UC-14 | Enregistrer une sortie (quantité, motif, date, responsable) après vérification de la disponibilité | G | §5.5 | `POST movements/` (`OUT`) | `/mouvements/nouveau`, panneau latéral |
 | UC-15 | Enregistrer un ajustement commenté (correction d'erreur) | G | §5.5, §7 | `POST movements/` (`ADJUSTMENT`) | `/mouvements/nouveau` |
 | UC-16 | Consulter l'historique des mouvements, filtrer par période, type, motif, produit, utilisateur | G | §4, §5.5, §5.8 | `GET movements/` | `/mouvements` |
-| UC-17 | Créer, modifier, annuler une commande fournisseur | G | §6.2 | `purchase-orders/`, `purchase-orders/{id}/cancel/` | `/commandes` |
-| UC-18 | Réceptionner une commande, totalement ou partiellement | G | §5.5, §6.2 | `POST purchase-orders/{id}/receive/` | `/commandes/[id]` |
+| UC-17 | Créer, modifier, annuler une commande fournisseur à plusieurs lignes (produits du même fournisseur) | G | §6.2 | `purchase-orders/`, `purchase-orders/{id}/`, `purchase-orders/{id}/cancel/` | `/commandes`, `/commandes/[id]` |
+| UC-18 | Réceptionner une commande : une quantité par ligne, totalement ou partiellement | G | §5.5, §6.2 | `POST purchase-orders/{id}/receive/` | `/commandes/[id]` |
 | UC-19 | Consulter les alertes ouvertes et leur historique | G | §4, §5.6 | `GET alerts/` | `/alertes` |
 | UC-20 | Clôturer une alerte de changement de classe | G | §5.6, §6.4 | `POST alerts/{id}/resolve/` | `/alertes` |
 | UC-21 | Consulter le tableau de bord (KPI, graphiques, dernières opérations, plus / moins demandés, résumé intelligent) | G | §4, §5.7, §6.2 | `dashboard/summary/`, `dashboard/movements-chart/`, `dashboard/top-products/` | `/tableau-de-bord` |
 | UC-22 | Générer un rapport (état du stock, performance, mouvements) et l'exporter en PDF ou Excel | G | §4, §5.8 | `reports/*?format=json\|pdf\|xlsx` | `/rapports` |
 | UC-23 | Consulter les prévisions de demande (graphique, intervalle, prévision vs réel, modèle, tendance) | G | §4, §6.1 | `analytics/forecasts/`, `…/overview/`, `…/by-product/{id}/` | `/previsions`, `/previsions/[productId]` |
 | UC-24 | Consulter les recommandations de réapprovisionnement (priorité, quantité, date, coût, simulation) | G | §4, §6.2 | `analytics/recommendations/`, `…/summary/`, `…/{id}/` | `/reapprovisionnement` |
-| UC-25 | Créer une commande depuis une recommandation | G | §6.2 | `POST analytics/recommendations/{id}/create-order/` | `/reapprovisionnement`, `/produits/[id]`, `/alertes` |
+| UC-25 | Créer les commandes depuis une sélection de recommandations (une commande par fournisseur, une ligne par recommandation) | G | §6.2 | `POST analytics/recommendations/create-orders/` | `/reapprovisionnement` (sélection), `/produits/[id]` et `/alertes` (une seule) |
 | UC-26 | Ignorer une recommandation (avec motif) | G | §6.2, §7 | `POST analytics/recommendations/{id}/dismiss/` | `/reapprovisionnement` |
 | UC-27 | Consulter les anomalies (par risque, statut, type) et leur détail | G | §4, §6.3 | `GET analytics/anomalies/`, `…/{id}/` | `/anomalies`, `/anomalies/[id]` |
 | UC-28 | Vérifier une anomalie : confirmée, justifiée, fausse alerte, avec commentaire | G | §4, §6.3 | `POST analytics/anomalies/{id}/review/` | `/anomalies/[id]` |
@@ -236,14 +236,14 @@ Acteurs : **G** = Gestionnaire (et donc aussi Administrateur), **A** = Administr
 - Postconditions : `Product.quantity` = somme des mouvements ; alerte ouverte si `quantity <= min_threshold`.
 
 **UC-18 Réceptionner une commande** (`sequences.md` § 3)
-- Préconditions : commande `PENDING`.
-- Nominal : saisie de la quantité reçue (par défaut le reste) et de la date ; mouvement `IN` lié, `quantity_received` incrémentée ; si tout est reçu, statut `RECEIVED` et `received_at`.
-- Alternative : quantité > reste → 400 ; commande déjà reçue ou annulée → 409.
+- Préconditions : commande `PENDING` ou `PARTIALLY_RECEIVED`.
+- Nominal : pour chaque ligne, saisie de la quantité reçue (préremplie avec le reste) et de la date ; un mouvement `IN` par ligne reçue, `quantity_received` incrémentée ; statut recalculé à partir des lignes : `PARTIALLY_RECEIVED`, ou `RECEIVED` avec `received_at` quand toutes les lignes sont complètes.
+- Alternative : quantité > reste d'une ligne → 400 ; commande déjà reçue ou annulée → 409.
 
-**UC-25 Créer une commande depuis une recommandation** (`sequences.md` § 6)
-- Préconditions : recommandation `OPEN` de la dernière exécution réussie.
-- Nominal : « Créer la commande » pré-remplit quantité, coût et date ; la commande `PENDING` est créée et la recommandation passe à `ORDERED` dans la même transaction.
-- Alternative : recommandation déjà traitée ou périmée → 409.
+**UC-25 Créer les commandes depuis des recommandations** (`sequences.md` § 6)
+- Préconditions : recommandations `OPEN` de la dernière exécution réussie.
+- Nominal : l'utilisateur coche des recommandations et clique « Créer les commandes » ; un récapitulatif groupé par fournisseur permet d'ajuster quantités et coûts ; une commande `PENDING` est créée par fournisseur, avec une ligne par recommandation, et les recommandations passent à `ORDERED`, le tout dans une transaction.
+- Alternative : une recommandation déjà traitée ou périmée → 409, aucune commande créée.
 
 **UC-28 Vérifier une anomalie** (`sequences.md` § 5)
 - Nominal : lecture de l'explication, des facteurs et du mouvement ; choix du statut et commentaire (obligatoire pour « Justifiée » et « Fausse alerte ») ; journalisation ; ces mouvements sont exclus de l'entraînement suivant.
