@@ -50,7 +50,13 @@ def test_an_audited_user_cannot_be_deleted(admin_user: User) -> None:
 
 @pytest.mark.parametrize(
     ("forwarded", "expected"),
-    [("41.188.10.2", "41.188.10.2"), ("pas-une-ip", "127.0.0.1"), ("", "127.0.0.1")],
+    [
+        ("41.188.10.2", "41.188.10.2"),
+        ("2001:db8::1", "2001:db8::1"),
+        ("pas-une-ip", "127.0.0.1"),
+        ("fe80::1%x", "127.0.0.1"),
+        ("", "127.0.0.1"),
+    ],
 )
 def test_audit_ip_is_always_a_valid_address(
     admin_user: User, settings: Any, forwarded: str, expected: str

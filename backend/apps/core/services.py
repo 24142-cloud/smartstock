@@ -26,9 +26,12 @@ def client_ip(request: Request | None) -> str | None:
 
     for candidate in (BaseThrottle().get_ident(request), request.META.get("REMOTE_ADDR")):
         try:
-            return str(ipaddress.ip_address(str(candidate).strip()))
+            address = ipaddress.ip_address(str(candidate).strip())
         except ValueError:
             continue
+        # PostgreSQL's inet type has no IPv6 zone (``fe80::1%eth0``).
+        if getattr(address, "scope_id", None) is None:
+            return str(address)
     return None
 
 
