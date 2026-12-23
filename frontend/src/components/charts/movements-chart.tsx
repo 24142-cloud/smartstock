@@ -26,12 +26,13 @@ export function MovementsChart({
   const theme = useChartTheme();
   if (!theme) return <ChartFrame ready={false} summary={summary} height={height} />;
 
-  const bar = { borderRadius: 3, maxBarThickness: 16, categoryPercentage: 0.7, barPercentage: 0.9 };
+  // Thin pill bars: lime entries, lavender exits.
+  const bar = { maxBarThickness: 10, categoryPercentage: 0.6, barPercentage: 0.8 };
   const data: ChartData<"bar", number[], string> = {
     labels,
     datasets: [
-      { label: "Entrées", data: entries, backgroundColor: theme.primary, ...bar },
-      { label: "Sorties", data: exits, backgroundColor: theme.baseline, ...bar },
+      { label: "Entrées", data: entries, backgroundColor: theme.lime, ...bar },
+      { label: "Sorties", data: exits, backgroundColor: theme.primary, ...bar },
     ],
   };
 

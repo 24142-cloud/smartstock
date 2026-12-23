@@ -58,9 +58,7 @@ export function ParetoChart({
         yAxisID: "share",
         borderColor: theme.actual,
         backgroundColor: theme.actual,
-        borderWidth: 1.75,
-        pointRadius: 0,
-        tension: 0.2,
+        pointHoverBorderColor: theme.actual,
         order: 0,
       },
       guide(80, "Seuil A (80 %)"),
@@ -70,10 +68,14 @@ export function ParetoChart({
         label: "Valeur consommée",
         data: sorted.map((item) => item.value),
         yAxisID: "y",
-        backgroundColor: theme.primary,
-        borderRadius: 2,
-        categoryPercentage: 0.9,
-        barPercentage: 0.9,
+        // Bars by class: A lavender, B lime, C pale lavender (the guides mark the limits).
+        backgroundColor: cumulative.map((share, index) => {
+          const before = index === 0 ? 0 : (cumulative[index - 1] ?? 0);
+          if (before < 80) return theme.primary;
+          return before < 95 ? theme.lime : theme.baseline;
+        }),
+        categoryPercentage: 0.8,
+        barPercentage: 0.7,
         order: 1,
       },
     ],

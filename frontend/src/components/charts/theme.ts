@@ -14,6 +14,7 @@ import {
   Tooltip,
   type ChartOptions,
   type ChartType,
+  type Plugin,
   type TooltipItem,
 } from "chart.js";
 import { useTheme } from "next-themes";
@@ -21,8 +22,34 @@ import { useEffect, useState } from "react";
 
 import { forCanvas, formatNumber } from "@/lib/format";
 
+/**
+ * A soft vertical glow behind the hovered column: a lavender band fading upwards, so the
+ * highlighted point and its pill tooltip stand out. Off with `plugins.hoverGlow: false`.
+ */
+const hoverGlow: Plugin = {
+  id: "hoverGlow",
+  beforeDatasetsDraw(chart, _args, options: { color?: string; disabled?: boolean }) {
+    const active = chart.tooltip?.getActiveElements() ?? [];
+    const first = active[0];
+    if (options.disabled || !options.color || !first) return;
+    const { ctx, chartArea } = chart;
+    const x = first.element.x;
+    const width = 28;
+    const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+    gradient.addColorStop(0, withAlpha(options.color, 0));
+    gradient.addColorStop(1, withAlpha(options.color, 0.22));
+    ctx.save();
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.roundRect(x - width / 2, chartArea.top, width, chartArea.bottom - chartArea.top, 14);
+    ctx.fill();
+    ctx.restore();
+  },
+};
+
 // Registered once for the whole app (tree-shaken Chart.js: only what the charts use).
 Chart.register(
+  hoverGlow,
   BarController,
   BarElement,
   CategoryScale,
@@ -37,14 +64,21 @@ Chart.register(
 
 /** Chart colors, read from the design tokens of the active theme (globals.css). */
 export type ChartTheme = {
-  /** Main series, forecast, 80 % interval (teal). */
+  /** Main series, forecast, 80 % interval (lavender). */
   primary: string;
-  /** Comparison / baseline (zinc). */
+  /** Second series (lime: deep lime in light mode so it keeps 3:1 on white). */
+  lime: string;
+  /** Comparison / baseline / least important bars (pale lavender). */
   baseline: string;
-  /** Actual values (zinc-900 / zinc-100). */
+  /** Actual values (plum / near white). */
   actual: string;
-  /** Seuil minimal (amber-500). */
+  /** Seuil minimal (amber). */
   threshold: string;
+  /** The hover glow (lavender). */
+  glow: string;
+  /** Pill tooltip: plum with white text (light lavender with plum text in dark). */
+  tooltip: string;
+  tooltipText: string;
   grid: string;
   text: string;
   surface: string;
@@ -58,7 +92,11 @@ function readTheme(): ChartTheme {
   const token = (name: string) => style.getPropertyValue(name).trim();
   return {
     primary: token("--chart-1"),
+    lime: token("--chart-lime"),
     baseline: token("--chart-2"),
+    glow: token("--lavender"),
+    tooltip: token("--primary"),
+    tooltipText: token("--primary-foreground"),
     actual: token("--chart-3"),
     threshold: token("--chart-4"),
     grid: token("--chart-5"),
@@ -128,10 +166,23 @@ export function baseOptions<T extends ChartType>(
     responsive: true,
     maintainAspectRatio: false,
     locale: "fr-FR",
-    animation: { duration: 200 },
+    animation: { duration: 250, easing: "easeOutQuad" },
     interaction: { mode: "index", intersect: false },
+    // Smooth lines without dots; the hovered point is a ringed dot; thin rounded bars.
+    elements: {
+      line: { tension: 0.4, borderWidth: 2.5, borderCapStyle: "round", borderJoinStyle: "round" },
+      point: {
+        radius: 0,
+        hoverRadius: 6,
+        hoverBorderWidth: 3,
+        hoverBackgroundColor: theme.surface,
+        hitRadius: 8,
+      },
+      bar: { borderRadius: 999, borderSkipped: false },
+    },
     layout: { padding: { top: 4 } },
     plugins: {
+      hoverGlow: { color: theme.glow },
       legend: {
         position: "top",
         align: "start",
@@ -140,21 +191,22 @@ export function baseOptions<T extends ChartType>(
           boxWidth: 8,
           boxHeight: 8,
           usePointStyle: true,
-          pointStyle: "rectRounded",
+          pointStyle: "circle",
           padding: 16,
           font: { size: 12 },
         },
       },
       tooltip: {
-        backgroundColor: theme.surface,
-        borderColor: theme.border,
-        borderWidth: 1,
-        titleColor: theme.foreground,
-        bodyColor: theme.foreground,
-        titleFont: { size: 12, weight: 600 },
-        bodyFont: { size: 12 },
-        padding: 10,
-        cornerRadius: 6,
+        // A rounded pill: plum with white text (contrast 15:1).
+        backgroundColor: theme.tooltip,
+        borderWidth: 0,
+        titleColor: theme.tooltipText,
+        bodyColor: theme.tooltipText,
+        titleFont: { size: 12, weight: 700 },
+        bodyFont: { size: 12, weight: 500 },
+        padding: { x: 14, y: 10 },
+        cornerRadius: 16,
+        caretSize: 6,
         boxWidth: 8,
         boxHeight: 8,
         boxPadding: 4,
@@ -165,7 +217,7 @@ export function baseOptions<T extends ChartType>(
     scales: {
       x: {
         grid: { display: false },
-        border: { color: theme.border },
+        border: { display: false },
         ticks: { color: theme.text, font: { size: 12 }, maxRotation: 0, autoSkipPadding: 12 },
         title: axisTitle(theme, titles.x),
       },
