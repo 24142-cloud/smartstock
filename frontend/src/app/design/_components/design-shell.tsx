@@ -64,6 +64,7 @@ export function DesignShell({ children }: { children: React.ReactNode }) {
         ]}
         onLogout={() => toast.info("Exemple : la déconnexion ramène à la page de connexion.")}
         activeHref={pathname === "/design/exemple" ? "/produits" : undefined}
+        previewNav
       >
         {children}
       </AppShell>

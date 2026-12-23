@@ -1,6 +1,6 @@
 "use client";
 
-import type { LucideIcon } from "lucide-react";
+import { UserRound, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import {
@@ -13,7 +13,7 @@ import {
   CommandSeparator,
 } from "@/components/ui/command";
 
-import { navGroupsFor, type Role } from "./nav";
+import { ACCOUNT_PATH, navGroupsFor, type Role } from "./nav";
 
 export type PaletteProduct = { id: string; name: string; reference: string; meta?: string };
 export type PaletteAction = { id: string; label: string; icon: LucideIcon; onSelect: () => void };
@@ -25,12 +25,15 @@ export function CommandPalette({
   role,
   products,
   actions,
+  includeUnbuilt = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   role: Role;
   products: PaletteProduct[];
   actions: PaletteAction[];
+  /** Lists the pages of later phases too (the /design preview only). */
+  includeUnbuilt?: boolean;
 }) {
   const router = useRouter();
   const run = (callback: () => void) => {
@@ -59,7 +62,7 @@ export function CommandPalette({
         ) : null}
         <CommandSeparator />
         <CommandGroup heading="Pages">
-          {navGroupsFor(role).flatMap((group) =>
+          {navGroupsFor(role, { includeUnbuilt }).flatMap((group) =>
             group.items.map((item) => (
               <CommandItem
                 key={item.href}
@@ -72,6 +75,13 @@ export function CommandPalette({
               </CommandItem>
             )),
           )}
+          <CommandItem
+            value="Mon compte profil mot de passe"
+            onSelect={() => run(() => router.push(ACCOUNT_PATH))}
+          >
+            <UserRound strokeWidth={1.5} aria-hidden />
+            Mon compte
+          </CommandItem>
         </CommandGroup>
         {products.length > 0 ? (
           <>

@@ -31,6 +31,11 @@ export type NavItem = {
   icon: LucideIcon;
   /** Shows the open-alert count next to the item. */
   showAlertCount?: boolean;
+  /**
+   * The page exists. Pages of later phases stay in the plan (so the order is fixed once)
+   * but are not shown anywhere until they are built: no dead link.
+   */
+  built?: boolean;
 };
 
 export type NavGroup = { title: string; items: NavItem[]; adminOnly?: boolean };
@@ -74,16 +79,46 @@ export const NAV_GROUPS: NavGroup[] = [
     title: "Administration",
     adminOnly: true,
     items: [
-      { title: "Utilisateurs", href: "/utilisateurs", icon: Users },
+      { title: "Utilisateurs", href: "/utilisateurs", icon: Users, built: true },
       { title: "Paramètres", href: "/parametres", icon: Settings },
       { title: "Journal", href: "/journal", icon: ScrollText },
     ],
   },
 ];
 
-/** Groups the role may see (the API enforces the same rule). */
-export function navGroupsFor(role: Role): NavGroup[] {
-  return NAV_GROUPS.filter((group) => !group.adminOnly || role === "ADMIN");
+/** The account page: every role, reached from the user menu and ⌘K (not the sidebar). */
+export const ACCOUNT_PATH = "/compte";
+
+type NavOptions = {
+  /** Also list the pages of later phases (only for the development-only /design preview). */
+  includeUnbuilt?: boolean;
+};
+
+/**
+ * The single source of the sidebar and ⌘K pages: the groups the role may see (the API
+ * enforces the same rule), with only the pages that exist.
+ */
+export function navGroupsFor(role: Role, { includeUnbuilt = false }: NavOptions = {}): NavGroup[] {
+  return NAV_GROUPS.filter((group) => !group.adminOnly || role === "ADMIN")
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => includeUnbuilt || item.built),
+    }))
+    .filter((group) => group.items.length > 0);
+}
+
+/** Where a user lands after signing in: their first page in the navigation, else Mon compte. */
+export function landingPath(role: Role): string {
+  return navGroupsFor(role)[0]?.items[0]?.href ?? ACCOUNT_PATH;
+}
+
+const ADMIN_ONLY_HREFS = NAV_GROUPS.filter((group) => group.adminOnly).flatMap((group) =>
+  group.items.map((item) => item.href),
+);
+
+/** Pages reserved to administrators (`proxy.ts` sends a gestionnaire elsewhere). */
+export function isAdminOnly(pathname: string): boolean {
+  return ADMIN_ONLY_HREFS.some((href) => isActive(href, pathname));
 }
 
 /** True when `pathname` is the item's page or one of its sub-pages. */

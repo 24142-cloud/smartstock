@@ -28,17 +28,20 @@ export function SidebarNav({
   pathname,
   alertCount,
   collapsed = false,
+  includeUnbuilt = false,
   onNavigate,
 }: {
   role: Role;
   pathname: string;
   alertCount: number;
   collapsed?: boolean;
+  /** Lists the pages of later phases too (the /design preview only). */
+  includeUnbuilt?: boolean;
   onNavigate?: () => void;
 }) {
   return (
     <nav aria-label="Navigation principale" className="flex flex-col gap-5 px-3 py-2">
-      {navGroupsFor(role).map((group) => (
+      {navGroupsFor(role, { includeUnbuilt }).map((group) => (
         <div key={group.title} className="flex flex-col gap-0.5">
           {collapsed ? (
             <div className="mx-2 mb-1 h-px bg-border first:hidden" aria-hidden />
@@ -135,12 +138,14 @@ export function AppSidebar({
   pathname,
   alertCount,
   collapsed,
+  includeUnbuilt = false,
   onCollapsedChange,
 }: {
   user: ShellUser;
   pathname: string;
   alertCount: number;
   collapsed: boolean;
+  includeUnbuilt?: boolean;
   onCollapsedChange: (collapsed: boolean) => void;
 }) {
   return (
@@ -153,9 +158,9 @@ export function AppSidebar({
     >
       <div className={cn("flex h-topbar items-center px-4", collapsed && "justify-center px-0")}>
         <Link
-          href="/tableau-de-bord"
+          href="/"
           className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label="SmartStock — Tableau de bord"
+          aria-label="SmartStock — Accueil"
         >
           <SmartStockWordmark collapsed={collapsed} />
         </Link>
@@ -166,6 +171,7 @@ export function AppSidebar({
           pathname={pathname}
           alertCount={alertCount}
           collapsed={collapsed}
+          includeUnbuilt={includeUnbuilt}
         />
       </div>
       <div

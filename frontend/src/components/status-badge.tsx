@@ -52,6 +52,12 @@ export const ORDER_STATUS: Record<OrderStatus, StatusEntry> = {
   CANCELLED: { label: "Annulée", tone: "neutral" },
 };
 
+/** User account status (`is_active`). */
+export const ACCOUNT_STATUS: Record<"active" | "inactive", StatusEntry> = {
+  active: { label: "Actif", tone: "success" },
+  inactive: { label: "Désactivé", tone: "neutral" },
+};
+
 /** Stock status of a quantity against its minimum threshold (same rule as the API). */
 export function stockStatusOf(quantity: number, minThreshold: number): StockStatus {
   if (quantity <= 0) return "out";
@@ -109,6 +115,12 @@ export function OrderStatusBadge({
   className?: string;
 }) {
   return <MappedBadge entry={ORDER_STATUS[status]} className={className} />;
+}
+
+export function AccountStatusBadge({ active, className }: { active: boolean; className?: string }) {
+  return (
+    <MappedBadge entry={ACCOUNT_STATUS[active ? "active" : "inactive"]} className={className} />
+  );
 }
 
 /** ABC/XYZ class: neutral badge with mono text, e.g. « AX ». */

@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+
+import { isAdminOnly, landingPath, NAV_GROUPS, navGroupsFor } from "./nav";
+
+const titles = (role: "ADMIN" | "MANAGER", includeUnbuilt = false) =>
+  navGroupsFor(role, { includeUnbuilt }).flatMap((group) => group.items.map((item) => item.title));
+
+describe("navigation by role", () => {
+  it("hides the Administration group from a gestionnaire", () => {
+    expect(
+      navGroupsFor("MANAGER", { includeUnbuilt: true }).map((group) => group.title),
+    ).not.toContain("Administration");
+    expect(navGroupsFor("ADMIN", { includeUnbuilt: true }).map((group) => group.title)).toContain(
+      "Administration",
+    );
+  });
+
+  it("lists only the pages that exist (no dead link)", () => {
+    expect(titles("ADMIN")).toEqual(["Utilisateurs"]);
+    expect(titles("MANAGER")).toEqual([]);
+    for (const group of navGroupsFor("ADMIN")) expect(group.items.length).toBeGreaterThan(0);
+  });
+
+  it("keeps every planned page for the /design preview", () => {
+    const planned = NAV_GROUPS.flatMap((group) => group.items).length;
+    expect(titles("ADMIN", true)).toHaveLength(planned);
+  });
+
+  it("lands each role on its first available page", () => {
+    expect(landingPath("ADMIN")).toBe("/utilisateurs");
+    expect(landingPath("MANAGER")).toBe("/compte");
+  });
+
+  it("knows the administrator pages and their sub-pages", () => {
+    expect(isAdminOnly("/utilisateurs")).toBe(true);
+    expect(isAdminOnly("/utilisateurs/4/modifier")).toBe(true);
+    expect(isAdminOnly("/parametres")).toBe(true);
+    expect(isAdminOnly("/compte")).toBe(false);
+    expect(isAdminOnly("/utilisateurs-archives")).toBe(false);
+  });
+});

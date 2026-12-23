@@ -28,16 +28,20 @@ export function AppShell({
   actions,
   onLogout,
   activeHref,
+  previewNav = false,
   children,
 }: {
   user: ShellUser;
   alertCount: number;
-  notifications: Notification[];
+  /** The bell is shown only when there is a real list to show (`undefined`: hidden). */
+  notifications?: Notification[];
   products: PaletteProduct[];
   actions: PaletteAction[];
   onLogout: () => void;
   /** Overrides the route used to highlight the navigation (examples on /design). */
   activeHref?: string;
+  /** Shows the pages of later phases in the sidebar and ⌘K (the /design preview only). */
+  previewNav?: boolean;
   children: React.ReactNode;
 }) {
   const routePath = usePathname();
@@ -82,6 +86,7 @@ export function AppShell({
         pathname={pathname}
         alertCount={alertCount}
         collapsed={collapsed}
+        includeUnbuilt={previewNav}
         onCollapsedChange={changeCollapsed}
       />
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -95,6 +100,7 @@ export function AppShell({
               role={user.role}
               pathname={pathname}
               alertCount={alertCount}
+              includeUnbuilt={previewNav}
               onNavigate={() => setMobileOpen(false)}
             />
           </div>
@@ -125,7 +131,7 @@ export function AppShell({
             </kbd>
           </button>
           <div className="ml-auto flex items-center gap-2">
-            <NotificationsBell notifications={notifications} />
+            {notifications ? <NotificationsBell notifications={notifications} /> : null}
             <ThemeToggle />
             <UserMenu user={user} onLogout={onLogout} />
           </div>
@@ -144,6 +150,7 @@ export function AppShell({
         role={user.role}
         products={products}
         actions={actions}
+        includeUnbuilt={previewNav}
       />
     </div>
   );
