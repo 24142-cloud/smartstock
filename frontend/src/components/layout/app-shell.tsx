@@ -29,6 +29,7 @@ export function AppShell({
   onLogout,
   activeHref,
   previewNav = false,
+  onProductSearch,
   children,
 }: {
   user: ShellUser;
@@ -42,6 +43,8 @@ export function AppShell({
   activeHref?: string;
   /** Shows the pages of later phases in the sidebar and ⌘K (the /design preview only). */
   previewNav?: boolean;
+  /** The text typed in ⌘K, to search the products on the server. */
+  onProductSearch?: (search: string) => void;
   children: React.ReactNode;
 }) {
   const routePath = usePathname();
@@ -151,6 +154,7 @@ export function AppShell({
         products={products}
         actions={actions}
         includeUnbuilt={previewNav}
+        onSearchChange={onProductSearch}
       />
     </div>
   );

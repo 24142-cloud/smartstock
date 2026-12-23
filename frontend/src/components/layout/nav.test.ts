@@ -16,8 +16,8 @@ describe("navigation by role", () => {
   });
 
   it("lists only the pages that exist (no dead link)", () => {
-    expect(titles("ADMIN")).toEqual(["Utilisateurs"]);
-    expect(titles("MANAGER")).toEqual([]);
+    expect(titles("ADMIN")).toEqual(["Produits", "Catégories", "Fournisseurs", "Utilisateurs"]);
+    expect(titles("MANAGER")).toEqual(["Produits", "Catégories", "Fournisseurs"]);
     for (const group of navGroupsFor("ADMIN")) expect(group.items.length).toBeGreaterThan(0);
   });
 
@@ -27,8 +27,8 @@ describe("navigation by role", () => {
   });
 
   it("lands each role on its first available page", () => {
-    expect(landingPath("ADMIN")).toBe("/utilisateurs");
-    expect(landingPath("MANAGER")).toBe("/compte");
+    expect(landingPath("ADMIN")).toBe("/produits");
+    expect(landingPath("MANAGER")).toBe("/produits");
   });
 
   it("knows the administrator pages and their sub-pages", () => {
@@ -36,6 +36,12 @@ describe("navigation by role", () => {
     expect(isAdminOnly("/utilisateurs/4/modifier")).toBe(true);
     expect(isAdminOnly("/parametres")).toBe(true);
     expect(isAdminOnly("/compte")).toBe(false);
+    expect(isAdminOnly("/produits/nouveau")).toBe(true);
+    expect(isAdminOnly("/produits/12/modifier")).toBe(true);
+    expect(isAdminOnly("/fournisseurs/3/modifier")).toBe(true);
+    expect(isAdminOnly("/produits")).toBe(false);
+    expect(isAdminOnly("/produits/12")).toBe(false);
+    expect(isAdminOnly("/fournisseurs/3")).toBe(false);
     expect(isAdminOnly("/utilisateurs-archives")).toBe(false);
   });
 });

@@ -26,6 +26,7 @@ export function CommandPalette({
   products,
   actions,
   includeUnbuilt = false,
+  onSearchChange,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -34,6 +35,8 @@ export function CommandPalette({
   actions: PaletteAction[];
   /** Lists the pages of later phases too (the /design preview only). */
   includeUnbuilt?: boolean;
+  /** Called with the typed text, to search the products on the server. */
+  onSearchChange?: (search: string) => void;
 }) {
   const router = useRouter();
   const run = (callback: () => void) => {
@@ -43,7 +46,10 @@ export function CommandPalette({
 
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange} className="sm:max-w-xl">
-      <CommandInput placeholder="Rechercher une page, un produit ou une action…" />
+      <CommandInput
+        placeholder="Rechercher une page, un produit ou une action…"
+        onValueChange={onSearchChange}
+      />
       <CommandList className="max-h-96">
         <CommandEmpty>Aucun résultat.</CommandEmpty>
         {actions.length > 0 ? (

@@ -39,3 +39,9 @@ Each item: what to change, where, and why it matters to the user.
 
 - [ ] **`/design/exemple` opens in dev** — confirm the full-page example still opens with
   `npm run dev` (direct URL and the link from `/design`), in both themes.
+
+## Catalogue
+
+- [ ] **Phone numbers grouped everywhere** — the supplier pages show « +222 45 25 77 10 »
+  (`formatPhone`); use it in the users table and on the account page too, so a number
+  reads the same on every screen.

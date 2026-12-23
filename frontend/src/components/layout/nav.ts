@@ -52,8 +52,8 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: "Stock",
     items: [
-      { title: "Produits", href: "/produits", icon: Package },
-      { title: "Catégories", href: "/categories", icon: Tags },
+      { title: "Produits", href: "/produits", icon: Package, built: true },
+      { title: "Catégories", href: "/categories", icon: Tags, built: true },
       { title: "Mouvements", href: "/mouvements", icon: ArrowLeftRight },
       { title: "Alertes", href: "/alertes", icon: BellRing, showAlertCount: true },
     ],
@@ -61,7 +61,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: "Achats",
     items: [
-      { title: "Fournisseurs", href: "/fournisseurs", icon: Truck },
+      { title: "Fournisseurs", href: "/fournisseurs", icon: Truck, built: true },
       { title: "Commandes", href: "/commandes", icon: ClipboardList },
       { title: "Réapprovisionnement", href: "/reapprovisionnement", icon: PackagePlus },
     ],
@@ -116,9 +116,14 @@ const ADMIN_ONLY_HREFS = NAV_GROUPS.filter((group) => group.adminOnly).flatMap((
   group.items.map((item) => item.href),
 );
 
+/** Create and edit pages of pages every role reads (`/produits/nouveau`, `/produits/12/modifier`). */
+const ADMIN_ONLY_PAGES = /^\/(produits|fournisseurs)\/(nouveau|\d+\/modifier)\/?$/;
+
 /** Pages reserved to administrators (`proxy.ts` sends a gestionnaire elsewhere). */
 export function isAdminOnly(pathname: string): boolean {
-  return ADMIN_ONLY_HREFS.some((href) => isActive(href, pathname));
+  return (
+    ADMIN_ONLY_HREFS.some((href) => isActive(href, pathname)) || ADMIN_ONLY_PAGES.test(pathname)
+  );
 }
 
 /** True when `pathname` is the item's page or one of its sub-pages. */
