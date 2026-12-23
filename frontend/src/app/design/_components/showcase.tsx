@@ -73,9 +73,11 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import {
   formatCompactCurrency,
   formatCurrency,
+  formatNumber,
   formatPercent,
   formatWholeCurrency,
   formatQuantity,
+  NBSP,
 } from "@/lib/format";
 
 import { FORECAST, MOVEMENTS, PARETO, PRODUCTS, SUPPLIERS } from "../_data/sample";
@@ -101,6 +103,7 @@ const COLORS = [
   { name: "Fond de l'application", token: "--background", light: "#c9c8f0", dark: "#14111c" },
   { name: "Surface", token: "--card", light: "#ffffff", dark: "#1f1a2b" },
   { name: "Puce, segment inactif", token: "--muted", light: "#e6e5fa", dark: "#2f2940" },
+  { name: "Séparateurs", token: "--border", light: "prune 8 %", dark: "blanc 8 %" },
   { name: "Texte", token: "--foreground", light: "#241d35", dark: "#f3f1fa" },
   { name: "Texte secondaire", token: "--muted-foreground", light: "#4b4462", dark: "#ada6c2" },
   { name: "Principale (prune)", token: "--primary", light: "#2b2140", dark: "#b4b1f4" },
@@ -184,9 +187,9 @@ export function DesignShowcase() {
       <Section
         id="couleurs"
         title="Couleurs"
-        description="Un monde lavande clair, des cartes blanches, une couleur principale prune et un accent citron vert. Les états ont leurs propres couleurs : le citron vert n'est jamais un état."
+        description="Un fond lavande où ressortent les cartes blanches, une couleur principale prune et un accent citron vert. Les états ont leurs propres couleurs : le citron vert n'est jamais un état."
       >
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
           {COLORS.map((color) => (
             <li key={color.token} className="overflow-hidden rounded-xl bg-card shadow-card">
               <div
@@ -402,7 +405,10 @@ export function DesignShowcase() {
               <StockStatusBadge status="low" />
             </GroupedListItem>
             <GroupedListItem label="Délai mesuré">
-              <ValuePill>9,4 jours</ValuePill>
+              <ValuePill>
+                {formatNumber(9.4)}
+                {NBSP}jours
+              </ValuePill>
             </GroupedListItem>
             <GroupedListItem label="Classe ABC/XYZ">
               <ClassBadge value="AX" />
@@ -483,7 +489,7 @@ export function DesignShowcase() {
         title="États"
         description="Indicateurs, chargement, vide et erreur, progression, info-bulles sur les termes techniques."
       >
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
           <KpiTile
             label="Produits actifs"
             value={formatQuantity(PRODUCTS.length)}
@@ -672,9 +678,9 @@ export function DesignShowcase() {
                 </p>
               </PopoverContent>
             </Popover>
-            <div className="ml-auto flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button
-                variant="ghost"
+                variant="outline"
                 onClick={() =>
                   toast.success("Commande CMD-2026-0413 créée", {
                     description: "Sahel Distribution · 3 lignes",
@@ -684,13 +690,13 @@ export function DesignShowcase() {
                 Toast de succès
               </Button>
               <Button
-                variant="ghost"
+                variant="outline"
                 onClick={() => toast.error("Stock insuffisant : 42 unités disponibles.")}
               >
                 Toast d&apos;erreur
               </Button>
               <Button
-                variant="ghost"
+                variant="outline"
                 onClick={() =>
                   toast.info("Analyse lancée. Les résultats arriveront dans quelques minutes.")
                 }
@@ -723,8 +729,8 @@ export function DesignShowcase() {
         title="Graphiques"
         description="Un thème Chart.js commun : courbes lissées lavande et citron vert, barres fines et arrondies, point survolé mis en valeur avec une info-bulle en pilule et un halo vertical, textes en français. La carte mise en avant (prune) sert au graphique principal, une seule par page."
       >
-        <div className="grid gap-4 xl:grid-cols-3">
-          <Card variant="featured" className="xl:col-span-2">
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Card variant="featured">
             <CardHeader>
               <CardTitle>Prévision de la demande</CardTitle>
               <CardDescription>Riz parfumé 25 kg, unités par semaine</CardDescription>
@@ -754,7 +760,7 @@ export function DesignShowcase() {
               />
             </CardContent>
           </Card>
-          <Card className="xl:col-span-3">
+          <Card className="lg:col-span-2">
             <CardHeader>
               <CardTitle>Analyse de Pareto</CardTitle>
               <CardDescription>

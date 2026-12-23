@@ -97,6 +97,15 @@ for (const width of FIT_WIDTHS) {
   });
 }
 
+for (const url of ["/design", "/design/exemple"]) {
+  test(`${url} shows no narrow no-break space`, async ({ page }) => {
+    // Plus Jakarta Sans has no glyph for U+202F: "1 800" would render "1800".
+    await open(page, url, "light");
+    const text = await page.evaluate(() => document.body.innerText);
+    expect(text.includes("\u202f")).toBe(false);
+  });
+}
+
 test.describe("keyboard", () => {
   test("skip link, then ⌘K palette opens the movement sheet", async ({ page }) => {
     await open(page, "/design", "light");
