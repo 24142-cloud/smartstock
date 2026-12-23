@@ -98,14 +98,15 @@ const SECTIONS = [
 ] as const;
 
 const COLORS = [
-  { name: "Fond de l'application", token: "--background", light: "#ecebfa", dark: "#14111c" },
+  { name: "Fond de l'application", token: "--background", light: "#c9c8f0", dark: "#14111c" },
   { name: "Surface", token: "--card", light: "#ffffff", dark: "#1f1a2b" },
   { name: "Puce, segment inactif", token: "--muted", light: "#e6e5fa", dark: "#2f2940" },
   { name: "Texte", token: "--foreground", light: "#241d35", dark: "#f3f1fa" },
-  { name: "Texte secondaire", token: "--muted-foreground", light: "#5e5775", dark: "#ada6c2" },
+  { name: "Texte secondaire", token: "--muted-foreground", light: "#4b4462", dark: "#ada6c2" },
   { name: "Principale (prune)", token: "--primary", light: "#2b2140", dark: "#b4b1f4" },
   { name: "Lavande", token: "--lavender", light: "#8f8dd6", dark: "#a9a7f0" },
   { name: "Citron vert", token: "--lime", light: "#d7f36b", dark: "#d7f36b" },
+  { name: "Carte mise en avant", token: "--featured", light: "#2b2140", dark: "#3a2d5c" },
   { name: "En stock", token: "--system-green", light: "#1f9d6a", dark: "#2bb57d" },
   { name: "Stock faible", token: "--system-orange", light: "#e8930c", dark: "#f0a030" },
   { name: "Rupture", token: "--system-red", light: "#e5534b", dark: "#f0645c" },
@@ -720,16 +721,17 @@ export function DesignShowcase() {
       <Section
         id="graphiques"
         title="Graphiques"
-        description="Un thème Chart.js commun : courbes lissées lavande et citron vert, barres fines et arrondies, point survolé mis en valeur avec une info-bulle en pilule et un halo vertical, textes en français."
+        description="Un thème Chart.js commun : courbes lissées lavande et citron vert, barres fines et arrondies, point survolé mis en valeur avec une info-bulle en pilule et un halo vertical, textes en français. La carte mise en avant (prune) sert au graphique principal, une seule par page."
       >
         <div className="grid gap-4 xl:grid-cols-3">
-          <Card className="xl:col-span-2">
+          <Card variant="featured" className="xl:col-span-2">
             <CardHeader>
               <CardTitle>Prévision de la demande</CardTitle>
               <CardDescription>Riz parfumé 25 kg, unités par semaine</CardDescription>
             </CardHeader>
             <CardContent>
               <ForecastChart
+                surface="featured"
                 points={FORECAST}
                 summary="Demande hebdomadaire du riz parfumé 25 kg : 12 semaines d'historique entre 198 et 270 unités, prévision de 266 à 284 unités pour les 4 prochaines semaines avec un intervalle à 80 %."
               />
