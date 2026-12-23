@@ -3,21 +3,18 @@ import { cn } from "@/lib/utils";
 
 /**
  * Status badges — one mapping everywhere (frontend/CLAUDE.md « Status badges »).
- * Subtle style: tinted background, darker text and a 1 px inset ring of the same hue.
+ * Soft tinted pills: the status color at 14 % behind darker text (WCAG AA). Status colors
+ * are green / amber / coral / lavender-blue / gray; the lime accent is never a status.
  */
 
 export type BadgeTone = "success" | "warning" | "danger" | "info" | "neutral";
 
 export const TONE_CLASSES: Record<BadgeTone, string> = {
-  success:
-    "bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-500/20",
-  warning:
-    "bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-400 dark:ring-amber-500/20",
-  danger:
-    "bg-red-50 text-red-700 ring-red-600/20 dark:bg-red-500/10 dark:text-red-400 dark:ring-red-500/20",
-  info: "bg-sky-50 text-sky-700 ring-sky-600/20 dark:bg-sky-500/10 dark:text-sky-400 dark:ring-sky-500/20",
-  neutral:
-    "bg-zinc-50 text-zinc-700 ring-zinc-600/20 dark:bg-zinc-500/10 dark:text-zinc-400 dark:ring-zinc-500/20",
+  success: "bg-system-green/14 text-success dark:bg-system-green/18",
+  warning: "bg-system-orange/14 text-warning dark:bg-system-orange/18",
+  danger: "bg-system-red/14 text-destructive dark:bg-system-red/18",
+  info: "bg-system-blue/14 text-info dark:bg-system-blue/18",
+  neutral: "bg-system-gray/14 text-muted-foreground dark:bg-system-gray/18",
 };
 
 type StatusEntry = { label: string; tone: BadgeTone };
@@ -72,7 +69,7 @@ export function StatusBadge({
   children: React.ReactNode;
 }) {
   return (
-    <Badge data-tone={tone} className={cn("ring-1 ring-inset", TONE_CLASSES[tone], className)}>
+    <Badge data-tone={tone} className={cn(TONE_CLASSES[tone], className)}>
       {children}
     </Badge>
   );
@@ -120,5 +117,29 @@ export function ClassBadge({ value, className }: { value: string; className?: st
     <StatusBadge tone="neutral" className={cn("font-mono tracking-wide", className)}>
       {value}
     </StatusBadge>
+  );
+}
+
+/**
+ * A soft pale-lavender pill for a value in a table or a list (« 12 j », « 9,4 jours »),
+ * like a duration chip. Not a status: it carries no color meaning.
+ */
+export function ValuePill({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <span
+      data-numeric
+      className={cn(
+        "inline-flex h-6 items-center rounded-full bg-muted px-2.5 text-xs font-semibold whitespace-nowrap text-foreground tabular-nums",
+        className,
+      )}
+    >
+      {children}
+    </span>
   );
 }

@@ -43,7 +43,7 @@ export function DatePicker({
           )}
           {...control}
         >
-          <CalendarDays className="text-muted-foreground" strokeWidth={1.75} aria-hidden />
+          <CalendarDays className="text-muted-foreground" strokeWidth={1.5} aria-hidden />
           {value ? formatDate(value) : placeholder}
         </Button>
       </PopoverTrigger>

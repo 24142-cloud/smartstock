@@ -23,8 +23,8 @@ export function ErrorState({
         className,
       )}
     >
-      <span className="flex size-10 items-center justify-center rounded-lg border border-destructive/20 bg-destructive/10 text-destructive">
-        <CircleAlert className="size-5" strokeWidth={1.75} aria-hidden />
+      <span className="flex size-10 items-center justify-center rounded-full bg-system-red/12 text-destructive">
+        <CircleAlert className="size-5" strokeWidth={1.5} aria-hidden />
       </span>
       <div className="max-w-sm space-y-1">
         <p className="text-sm font-medium">{title}</p>
@@ -32,7 +32,7 @@ export function ErrorState({
       </div>
       {onRetry ? (
         <Button variant="outline" onClick={onRetry} className="mt-1">
-          <RotateCw strokeWidth={1.75} aria-hidden />
+          <RotateCw strokeWidth={1.5} aria-hidden />
           Réessayer
         </Button>
       ) : null}

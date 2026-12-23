@@ -32,18 +32,16 @@ export function SegmentedControl<T extends string>({
         if (next) onValueChange(next as T);
       }}
       aria-label={label}
-      className={cn(
-        "inline-flex h-9 items-center gap-0.5 rounded-md border border-border bg-muted p-0.5",
-        className,
-      )}
+      className={cn("inline-flex h-9 items-center gap-0.5 rounded-full bg-muted p-1", className)}
     >
       {options.map((option) => (
         <ToggleGroupPrimitive.Item
           key={option.value}
           value={option.value}
           className={cn(
-            "inline-flex h-full flex-1 items-center justify-center rounded-[5px] px-3 text-[0.8125rem] font-medium whitespace-nowrap text-foreground/70 transition-colors duration-150 ease-out outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
-            "data-[state=on]:bg-card data-[state=on]:text-foreground data-[state=on]:ring-1 data-[state=on]:ring-border",
+            "inline-flex h-full flex-1 items-center justify-center rounded-full px-3.5 text-[0.8125rem] font-semibold whitespace-nowrap text-muted-foreground transition-colors duration-200 ease-out outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+            // Pill segments: the selected one is a plum pill with white text.
+            "data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:shadow-thumb",
           )}
         >
           {option.label}

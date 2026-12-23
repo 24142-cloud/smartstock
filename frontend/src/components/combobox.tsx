@@ -64,7 +64,7 @@ export function Combobox({
           {...control}
         >
           <span className="truncate">{selected ? selected.label : placeholder}</span>
-          <ChevronsUpDown className="text-muted-foreground" strokeWidth={1.75} aria-hidden />
+          <ChevronsUpDown className="text-muted-foreground" strokeWidth={1.5} aria-hidden />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-(--radix-popover-trigger-width) min-w-64 p-0" align="start">
