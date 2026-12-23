@@ -499,8 +499,8 @@ Attributs exigés par le cahier §5.2 : identifiant, nom, référence, descripti
 | Colonne | Type | Null | Défaut | Contrainte / index | Description |
 |---|---|:-:|---|---|---|
 | id | bigint | non | identity | PK | Identifiant |
-| name | varchar(200) | non | — | IX GIN trigramme `product_name_trgm` | Nom du produit |
-| reference | varchar(50) | non | — | UQ `product_reference_ci_unique` sur `upper(reference)` ; IX GIN trigramme `product_reference_trgm` | Référence (ex. `PRD-00123`) |
+| name | varchar(200) | non | — | IX GIN trigramme `product_name_trgm` sur `upper(name)` | Nom du produit |
+| reference | varchar(50) | non | — | UQ `product_reference_ci_unique` sur `upper(reference)` ; IX GIN trigramme `product_reference_trgm` sur `upper(reference)` | Référence (ex. `PRD-00123`) |
 | description | text | non | `''` | — | Description |
 | category_id | bigint | non | — | FK→`catalog_category` (PROTECT) | Catégorie |
 | supplier_id | bigint | non | — | FK→`catalog_supplier` (PROTECT) | Fournisseur associé |
@@ -512,7 +512,7 @@ Attributs exigés par le cahier §5.2 : identifiant, nom, référence, descripti
 | created_at | timestamptz | non | `now()` | — | Création |
 | updated_at | timestamptz | non | `now()` | — | Dernière modification |
 
-Les index GIN trigrammes (extension `pg_trgm`, activée par migration `TrigramExtension`) accélèrent la recherche `?search=` (`ILIKE '%…%'`) sur le nom et la référence.
+Les index GIN trigrammes (extension `pg_trgm`, activée par migration `TrigramExtension`) accélèrent la recherche `?search=` sur le nom et la référence. Ils portent sur `upper(…)` car Django traduit la recherche insensible à la casse (`icontains`) en `UPPER(col) LIKE UPPER('%…%')` : un index sur la colonne brute ne serait pas utilisé. La référence est enregistrée en majuscules.
 
 ### 2.5 `StockMovement` — table `inventory_stockmovement`
 
@@ -855,8 +855,8 @@ Singleton (une seule ligne, `id = 1`, CK `settings_singleton` : `id = 1`).
 | accounts_user | `user_active_ix` | `(is_active)` | Liste des comptes actifs |
 | catalog_category | `category_active_ix` | `(is_active)` | Listes |
 | catalog_supplier | `supplier_active_ix` | `(is_active)` | Listes |
-| catalog_product | `product_name_trgm` | GIN `(name gin_trgm_ops)` | Recherche par nom |
-| catalog_product | `product_reference_trgm` | GIN `(reference gin_trgm_ops)` | Recherche par référence |
+| catalog_product | `product_name_trgm` | GIN `(upper(name) gin_trgm_ops)` | Recherche par nom |
+| catalog_product | `product_reference_trgm` | GIN `(upper(reference) gin_trgm_ops)` | Recherche par référence |
 | catalog_product | `product_active_category_ix` | `(is_active, category_id)` | Filtre catégorie |
 | inventory_stockmovement | `movement_product_occurred_ix` | `(product_id, occurred_at)` | Historique d'un produit, séries de demande |
 | inventory_stockmovement | `movement_type_occurred_ix` | `(movement_type, occurred_at)` | Graphiques, rapports par période |

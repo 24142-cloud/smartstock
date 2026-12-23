@@ -66,11 +66,12 @@ def diff(instance: models.Model, data: dict[str, Any]) -> dict[str, list[Any]]:
     for field, value in data.items():
         before = getattr(instance, field)
         if before != value:
-            changes[field] = [_jsonable(before), _jsonable(value)]
+            changes[field] = [jsonable(before), jsonable(value)]
     return changes
 
 
-def _jsonable(value: Any) -> Any:
+def jsonable(value: Any) -> Any:
+    """A value as stored in ``AuditLog.changes`` (JSON scalars; anything else as text)."""
     if value is None or isinstance(value, bool | int | float | str):
         return value
     return str(value)

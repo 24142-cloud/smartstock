@@ -1,1 +1,218 @@
-"""Write services (every write goes through a service) of the catalog app."""
+"""Write services of the catalog: every create / update / archive / delete is audited in
+the same transaction (``endpoints.md`` § 1.7).
+
+Deletion rule (``endpoints.md`` § 4): an object nothing references is deleted (``DELETE``
+in the audit log); one with history is archived (``is_active = False``, ``ARCHIVE``). The
+database decides what « referenced » means: every foreign key to the catalog is
+``PROTECT``, so a ``ProtectedError`` means history exists.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+from django.db import models, transaction
+from django.db.models import ProtectedError
+from rest_framework.request import Request
+
+from apps.catalog.models import Category, Product, Supplier
+from apps.core.exceptions import DomainError
+from apps.core.models import AuditAction
+from apps.core.services import diff, jsonable, record_audit
+
+
+@dataclass(frozen=True)
+class DeleteResult:
+    """``archived`` is ``False`` when the object was deleted for good."""
+
+    archived: bool
+    obj: models.Model
+
+
+def _plural(count: int, singular: str, plural: str) -> str:
+    return f"{count} {singular if count == 1 else plural}"
+
+
+# ─── Guards ───────────────────────────────────────────────────────────
+
+
+def _active_products(obj: Category | Supplier) -> int:
+    return obj.products.filter(is_active=True).count()  # pyright: ignore[reportAttributeAccessIssue]
+
+
+def _check_category_can_leave(category: Category, verb: str) -> None:
+    count = _active_products(category)
+    if count:
+        attached = (
+            "1 produit actif y est rattaché"
+            if count == 1
+            else f"{count} produits actifs y sont rattachés"
+        )
+        raise DomainError(
+            f"Impossible {verb} cette catégorie : {attached}. "
+            "Archivez-les ou changez-les de catégorie."
+        )
+
+
+def _check_supplier_can_leave(supplier: Supplier, verb: str) -> None:
+    count = _active_products(supplier)
+    if count:
+        attached = (
+            "1 produit actif lui est associé"
+            if count == 1
+            else f"{count} produits actifs lui sont associés"
+        )
+        raise DomainError(
+            f"Impossible {verb} ce fournisseur : {attached}. "
+            "Archivez-les ou associez-les à un autre fournisseur."
+        )
+
+
+def _check_product_can_leave(product: Product, verb: str) -> None:
+    if product.quantity > 0:
+        raise DomainError(
+            f"Impossible {verb} ce produit : il reste "
+            f"{_plural(product.quantity, 'unité', 'unités')} en stock. "
+            "Enregistrez une sortie ou un ajustement d'abord."
+        )
+
+
+_GUARDS = {
+    Category: _check_category_can_leave,
+    Supplier: _check_supplier_can_leave,
+    Product: _check_product_can_leave,
+}
+
+
+def _guard(obj: models.Model, verb: str) -> None:
+    _GUARDS[type(obj)](obj, verb)  # pyright: ignore[reportArgumentType]
+
+
+# ─── Shared create / update / delete ──────────────────────────────────
+
+
+def _create[CatalogObject: (Category, Supplier, Product)](
+    model: type[CatalogObject], *, actor: Any, data: dict[str, Any], request: Request
+) -> CatalogObject:
+    with transaction.atomic():
+        obj = model.objects.create(**data)
+        record_audit(
+            actor=actor,
+            action=AuditAction.CREATE,
+            target=obj,
+            changes={field: [None, jsonable(value)] for field, value in data.items()},
+            request=request,
+        )
+    return obj
+
+
+def _update[CatalogObject: (Category, Supplier, Product)](
+    obj: CatalogObject, *, actor: Any, data: dict[str, Any], request: Request
+) -> CatalogObject:
+    """Apply ``data``; a change of ``is_active`` is logged as ``ARCHIVE`` / ``UPDATE``.
+
+    Archiving through ``PATCH {"is_active": false}`` follows the same rules as ``DELETE``.
+    """
+    with transaction.atomic():
+        obj = type(obj).objects.select_for_update().get(pk=obj.pk)
+        changes = diff(obj, data)
+        if not changes:
+            return obj
+        if changes.get("is_active") == [True, False]:
+            _guard(obj, "d'archiver")
+        for field, value in data.items():
+            setattr(obj, field, value)
+        obj.save(update_fields=[*changes, "updated_at"])
+        archived = changes.get("is_active") == [True, False]
+        record_audit(
+            actor=actor,
+            action=AuditAction.ARCHIVE if archived and len(changes) == 1 else AuditAction.UPDATE,
+            target=obj,
+            changes=changes,
+            request=request,
+        )
+    return obj
+
+
+def _delete(obj: models.Model, *, actor: Any, request: Request) -> DeleteResult:
+    """Delete when nothing references ``obj``, otherwise archive it."""
+    with transaction.atomic():
+        obj = type(obj).objects.select_for_update().get(pk=obj.pk)  # pyright: ignore[reportAttributeAccessIssue]
+        _guard(obj, "de supprimer")
+        try:
+            with transaction.atomic():
+                # Logged first: the entry needs the id, and it is rolled back with the
+                # delete if the database refuses it.
+                record_audit(actor=actor, action=AuditAction.DELETE, target=obj, request=request)
+                obj.delete()
+        except ProtectedError:
+            pass
+        else:
+            return DeleteResult(archived=False, obj=obj)
+
+        if obj.is_active:  # pyright: ignore[reportAttributeAccessIssue]
+            obj.is_active = False  # pyright: ignore[reportAttributeAccessIssue]
+            obj.save(update_fields=["is_active", "updated_at"])
+            record_audit(
+                actor=actor,
+                action=AuditAction.ARCHIVE,
+                target=obj,
+                changes={"is_active": [True, False]},
+                request=request,
+            )
+    return DeleteResult(archived=True, obj=obj)
+
+
+# ─── Categories ───────────────────────────────────────────────────────
+
+
+def create_category(*, actor: Any, data: dict[str, Any], request: Request) -> Category:
+    return _create(Category, actor=actor, data=data, request=request)
+
+
+def update_category(
+    *, actor: Any, category: Category, data: dict[str, Any], request: Request
+) -> Category:
+    return _update(category, actor=actor, data=data, request=request)
+
+
+def delete_category(*, actor: Any, category: Category, request: Request) -> DeleteResult:
+    """409 while active products are attached; archived when archived products remain."""
+    return _delete(category, actor=actor, request=request)
+
+
+# ─── Suppliers ────────────────────────────────────────────────────────
+
+
+def create_supplier(*, actor: Any, data: dict[str, Any], request: Request) -> Supplier:
+    return _create(Supplier, actor=actor, data=data, request=request)
+
+
+def update_supplier(
+    *, actor: Any, supplier: Supplier, data: dict[str, Any], request: Request
+) -> Supplier:
+    return _update(supplier, actor=actor, data=data, request=request)
+
+
+def delete_supplier(*, actor: Any, supplier: Supplier, request: Request) -> DeleteResult:
+    return _delete(supplier, actor=actor, request=request)
+
+
+# ─── Products ─────────────────────────────────────────────────────────
+
+
+def create_product(*, actor: Any, data: dict[str, Any], request: Request) -> Product:
+    """A new product starts with no stock: quantities change only through movements."""
+    return _create(Product, actor=actor, data=data, request=request)
+
+
+def update_product(
+    *, actor: Any, product: Product, data: dict[str, Any], request: Request
+) -> Product:
+    return _update(product, actor=actor, data=data, request=request)
+
+
+def delete_product(*, actor: Any, product: Product, request: Request) -> DeleteResult:
+    """409 while stock remains; archived once movements or orders reference it."""
+    return _delete(product, actor=actor, request=request)

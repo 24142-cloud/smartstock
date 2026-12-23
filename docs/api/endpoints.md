@@ -174,9 +174,9 @@ Cahier §5.3, §5.2 (« Classer les produits par catégorie »).
 | DELETE | `categories/{id}/` | Admin | — | voir ci-dessous | 204 supprimée ; 200 archivée ; 403 ; 404 ; 409 contient des produits actifs (« Impossible de supprimer cette catégorie : 3 produits actifs y sont rattachés. Archivez-les ou changez-les de catégorie. ») |
 | GET | `categories/{id}/products/` | Tous | mêmes filtres que `products/` | paginée `ProductListItem` | 200 ; 404 |
 
-`Category` : `{id, name, description, is_active, product_count, created_at, updated_at}` (`product_count` = produits actifs, annoté en SQL).
+`Category` : `{id, name, description, is_active, product_count, created_at, updated_at}` (`product_count` = produits actifs, annoté en SQL). Noms uniques sans tenir compte de la casse (400 « Une catégorie porte déjà ce nom. »).
 
-Suppression (règle commune catégories, fournisseurs, produits) : si rien ne référence l'objet → suppression physique, **204** ; si un historique existe → archivage (`is_active = false`), **200** avec `{"result": "archived", "object": {…}}` ; restauration par `PATCH {"is_active": true}`.
+Suppression (règle commune catégories, fournisseurs, produits) : si rien ne référence l'objet → suppression physique, **204** ; si un historique existe → archivage (`is_active = false`), **200** avec `{"result": "archived", "object": {…}}` ; restauration par `PATCH {"is_active": true}`. `PATCH {"is_active": false}` archive avec les mêmes refus (409) que `DELETE`. La présence d'un historique est décidée par la base : toutes les clés étrangères vers le catalogue sont `PROTECT`. Les listes ignorent les objets archivés sauf `is_active=false` ; le détail `{id}/` répond toujours.
 
 ---
 
@@ -194,7 +194,7 @@ Cahier §5.4.
 | GET | `suppliers/{id}/supply-history/` | Tous | `date_from`, `date_to` (sur `occurred_at`), `product` ; `ordering` (`occurred_at`) | paginée `SupplyEntry` | 200 ; 400 dates incohérentes ; 404 |
 | GET | `suppliers/{id}/lead-time-stats/` | Tous | `months` (défaut 12) | `LeadTimeStats` | 200 ; 404 |
 
-`Supplier` : `{id, name, contact_person, phone, email, address, lead_time_days, is_active, product_count, pending_orders_count, created_at, updated_at}`.
+`Supplier` : `{id, name, contact_person, phone, email, address, lead_time_days, is_active, product_count, pending_orders_count, created_at, updated_at}` — `pending_orders_count` arrive avec les commandes (Phase 5, partie B). `phone` au format `+222` suivi de 8 chiffres ; `lead_time_days` de 1 à 365.
 
 `SupplyEntry` (une entrée de stock venant de ce fournisseur) :
 
@@ -241,6 +241,10 @@ Cahier §5.2, §4 (« Consulter les quantités disponibles »), §6.4 (« Identi
 | GET | `products/{id}/movements/` | Tous | `movement_type`, `reason`, `date_from`, `date_to` ; `ordering` | paginée `Movement` | 200 ; 404 |
 | GET | `products/{id}/insights/` | Tous | — | `ProductInsights` | 200 ; 404 |
 | GET | `products/{id}/stock-history/` | Tous | `days` (défaut 180, max 730) | `StockHistory` | 200 ; 400 ; 404 |
+
+Les objets liés en lecture portent aussi `is_active` (`"category": {"id": 1, "name": "Alimentation", "is_active": true}`). La référence est enregistrée en majuscules et unique sans tenir compte de la casse. Une catégorie ou un fournisseur archivé est refusé (400 sur le champ) à la création, et à la restauration d'un produit. `effective_lead_time_days` = délai du produit, sinon délai déclaré du fournisseur.
+
+Champs livrés par phase : `abc_class`, `xyz_class`, `days_of_cover` (et leurs filtres / tri) avec les analyses (Phase 7) ; `initial_quantity`, `open_alerts` et le refus 409 « ligne dans une commande en cours » avec les mouvements et commandes (Phase 5, partie B) ; `movements/`, `insights/`, `stock-history/` de même. D'ici là ces champs sont absents de la réponse, jamais simulés.
 
 `initial_quantity` (facultatif, > 0) crée dans la même transaction un mouvement `ADJUSTMENT` commenté « Stock initial à la création du produit » — `quantity` n'est jamais écrit directement.
 

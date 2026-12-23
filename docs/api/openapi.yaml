@@ -206,6 +206,331 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: Non authentifié.
+  /api/v1/categories/:
+    get:
+      operationId: categories_list
+      description: 'Catégories actives par défaut (`is_active=false` : archivées),
+        avec le nombre de produits actifs.'
+      summary: Lister les catégories
+      parameters:
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+        description: '`true` (par défaut) : objets actifs ; `false` : objets archivés.'
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - Catégories
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCategoryList'
+          description: ''
+    post:
+      operationId: categories_create
+      description: |-
+        Shared behaviour: list filters only apply to lists (a detail URL always answers,
+        archived or not); writes go through ``create_service`` / ``update_service`` /
+        ``delete_service``.
+      summary: Créer une catégorie
+      tags:
+      - Catégories
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Données invalides.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Réservé aux administrateurs.
+  /api/v1/categories/{id}/:
+    get:
+      operationId: categories_retrieve
+      description: |-
+        Shared behaviour: list filters only apply to lists (a detail URL always answers,
+        archived or not); writes go through ``create_service`` / ``update_service`` /
+        ``delete_service``.
+      summary: Détail d'une catégorie
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un(une) valeur entière unique identifiant ce(cette) catégorie.
+        required: true
+      tags:
+      - Catégories
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Introuvable.
+    patch:
+      operationId: categories_partial_update
+      description: '`is_active: false` archive (mêmes règles que la suppression),
+        `is_active: true` restaure.'
+      summary: Modifier, archiver ou restaurer une catégorie
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un(une) valeur entière unique identifiant ce(cette) catégorie.
+        required: true
+      tags:
+      - Catégories
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCategoryUpdateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Données invalides.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Réservé aux administrateurs.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Introuvable.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: des produits actifs y sont rattachés (le message donne leur
+            nombre).
+    delete:
+      operationId: categories_destroy
+      description: 'Supprimé (204) si rien ne le référence, sinon archivé (200) pour
+        garder l''historique. 409 : des produits actifs y sont rattachés (le message
+        donne leur nombre).'
+      summary: Supprimer une catégorie
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un(une) valeur entière unique identifiant ce(cette) catégorie.
+        required: true
+      tags:
+      - Catégories
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryArchived'
+          description: ''
+        '204':
+          description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Réservé aux administrateurs.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Introuvable.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: des produits actifs y sont rattachés (le message donne leur
+            nombre).
+  /api/v1/categories/{id}/products/:
+    get:
+      operationId: categories_products_list
+      description: Mêmes filtres, recherche et tri que `products/`.
+      summary: Produits d'une catégorie
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Identifiants de catégories, séparés par des virgules.
+        explode: false
+        style: form
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un(une) valeur entière unique identifiant ce(cette) produit.
+        required: true
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+        description: '`true` (par défaut) : objets actifs ; `false` : objets archivés.'
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      - in: query
+        name: stock_status
+        schema:
+          type: string
+        description: 'État du stock : `ok`, `low`, `out` (plusieurs séparés par des
+          virgules).'
+      - in: query
+        name: supplier
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Identifiants de fournisseurs, séparés par des virgules.
+        explode: false
+        style: form
+      tags:
+      - Catégories
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedProductListList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Introuvable.
   /api/v1/health/:
     get:
       operationId: health_check
@@ -230,6 +555,265 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ''
+  /api/v1/products/:
+    get:
+      operationId: products_list
+      description: 'Produits actifs par défaut (`is_active=false` : archivés). Recherche
+        insensible à la casse sur le nom et la référence. `stock_status` : `ok` (au-dessus
+        du seuil), `low` (entre 1 et le seuil), `out` (0).'
+      summary: Lister les produits
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Identifiants de catégories, séparés par des virgules.
+        explode: false
+        style: form
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+        description: '`true` (par défaut) : objets actifs ; `false` : objets archivés.'
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      - in: query
+        name: stock_status
+        schema:
+          type: string
+        description: 'État du stock : `ok`, `low`, `out` (plusieurs séparés par des
+          virgules).'
+      - in: query
+        name: supplier
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Identifiants de fournisseurs, séparés par des virgules.
+        explode: false
+        style: form
+      tags:
+      - Produits
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedProductListList'
+          description: ''
+    post:
+      operationId: products_create
+      description: |-
+        Shared behaviour: list filters only apply to lists (a detail URL always answers,
+        archived or not); writes go through ``create_service`` / ``update_service`` /
+        ``delete_service``.
+      summary: Créer un produit
+      tags:
+      - Produits
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Données invalides.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Réservé aux administrateurs.
+  /api/v1/products/{id}/:
+    get:
+      operationId: products_retrieve
+      description: |-
+        Shared behaviour: list filters only apply to lists (a detail URL always answers,
+        archived or not); writes go through ``create_service`` / ``update_service`` /
+        ``delete_service``.
+      summary: Détail d'un produit
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un(une) valeur entière unique identifiant ce(cette) produit.
+        required: true
+      tags:
+      - Produits
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Introuvable.
+    patch:
+      operationId: products_partial_update
+      description: '`is_active: false` archive (mêmes règles que la suppression),
+        `is_active: true` restaure.'
+      summary: Modifier, archiver ou restaurer un produit
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un(une) valeur entière unique identifiant ce(cette) produit.
+        required: true
+      tags:
+      - Produits
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProductUpdateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Données invalides.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Réservé aux administrateurs.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Introuvable.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: il reste du stock.
+    delete:
+      operationId: products_destroy
+      description: 'Supprimé (204) si rien ne le référence, sinon archivé (200) pour
+        garder l''historique. 409 : il reste du stock.'
+      summary: Supprimer un produit
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un(une) valeur entière unique identifiant ce(cette) produit.
+        required: true
+      tags:
+      - Produits
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductArchived'
+          description: ''
+        '204':
+          description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Réservé aux administrateurs.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Introuvable.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: il reste du stock.
   /api/v1/settings/:
     get:
       operationId: settings_retrieve
@@ -320,6 +904,244 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ''
+  /api/v1/suppliers/:
+    get:
+      operationId: suppliers_list
+      description: 'Fournisseurs actifs par défaut (`is_active=false` : archivés),
+        avec le nombre de produits actifs fournis. Recherche : nom, interlocuteur,
+        téléphone, email.'
+      summary: Lister les fournisseurs
+      parameters:
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+        description: '`true` (par défaut) : objets actifs ; `false` : objets archivés.'
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - Fournisseurs
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSupplierList'
+          description: ''
+    post:
+      operationId: suppliers_create
+      description: |-
+        Shared behaviour: list filters only apply to lists (a detail URL always answers,
+        archived or not); writes go through ``create_service`` / ``update_service`` /
+        ``delete_service``.
+      summary: Créer un fournisseur
+      tags:
+      - Fournisseurs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Données invalides.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Réservé aux administrateurs.
+  /api/v1/suppliers/{id}/:
+    get:
+      operationId: suppliers_retrieve
+      description: |-
+        Shared behaviour: list filters only apply to lists (a detail URL always answers,
+        archived or not); writes go through ``create_service`` / ``update_service`` /
+        ``delete_service``.
+      summary: Détail d'un fournisseur
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un(une) valeur entière unique identifiant ce(cette) fournisseur.
+        required: true
+      tags:
+      - Fournisseurs
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Introuvable.
+    patch:
+      operationId: suppliers_partial_update
+      description: '`is_active: false` archive (mêmes règles que la suppression),
+        `is_active: true` restaure.'
+      summary: Modifier, archiver ou restaurer un fournisseur
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un(une) valeur entière unique identifiant ce(cette) fournisseur.
+        required: true
+      tags:
+      - Fournisseurs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSupplierUpdateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Données invalides.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Réservé aux administrateurs.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Introuvable.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: des produits actifs lui sont associés (le message donne leur
+            nombre).
+    delete:
+      operationId: suppliers_destroy
+      description: 'Supprimé (204) si rien ne le référence, sinon archivé (200) pour
+        garder l''historique. 409 : des produits actifs lui sont associés (le message
+        donne leur nombre).'
+      summary: Supprimer un fournisseur
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un(une) valeur entière unique identifiant ce(cette) fournisseur.
+        required: true
+      tags:
+      - Fournisseurs
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierArchived'
+          description: ''
+        '204':
+          description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Réservé aux administrateurs.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Introuvable.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: des produits actifs lui sont associés (le message donne leur
+            nombre).
   /api/v1/users/:
     get:
       operationId: users_list
@@ -623,6 +1445,87 @@ paths:
           description: Utilisateur introuvable.
 components:
   schemas:
+    Category:
+      type: object
+      description: Catégorie (``Category``) ; ``product_count`` = produits actifs.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+          title: Nom
+        description:
+          type: string
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+          title: Active
+        product_count:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Créé le
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Modifié le
+      required:
+      - created_at
+      - description
+      - id
+      - is_active
+      - name
+      - product_count
+      - updated_at
+    CategoryArchived:
+      type: object
+      description: Catégorie archivée au lieu d'être supprimée.
+      properties:
+        result:
+          $ref: '#/components/schemas/ResultEnum'
+        object:
+          $ref: '#/components/schemas/Category'
+      required:
+      - object
+      - result
+    CategoryCreateRequest:
+      type: object
+      description: Création d'une catégorie.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Nom
+          maxLength: 100
+        description:
+          type: string
+      required:
+      - name
+    CategoryRef:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+          title: Nom
+        is_active:
+          type: boolean
+          readOnly: true
+          title: Active
+      required:
+      - id
+      - is_active
+      - name
     ChangePasswordRequest:
       type: object
       properties:
@@ -694,6 +1597,75 @@ components:
       - access
       - refresh
       - user
+    PaginatedCategoryList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+    PaginatedProductListList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductList'
+    PaginatedSupplierList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Supplier'
     PaginatedUserList:
       type: object
       required:
@@ -717,6 +1689,21 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/User'
+    PatchedCategoryUpdateRequest:
+      type: object
+      description: 'Modification, archivage (``is_active: false``) ou restauration
+        d''une catégorie.'
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Nom
+          maxLength: 100
+        description:
+          type: string
+        is_active:
+          type: boolean
+          title: Active
     PatchedMeUpdateRequest:
       type: object
       description: Prénom, nom et téléphone ; l'email, le rôle et le statut sont refusés
@@ -737,6 +1724,86 @@ components:
             maxLength: 20
           - type: string
             maxLength: 0
+    PatchedProductUpdateRequest:
+      type: object
+      description: |-
+        Modification, archivage (``is_active: false``) ou restauration d'un produit.
+        ``quantity`` est refusé : le stock ne change que par un mouvement.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Nom
+          maxLength: 200
+        reference:
+          type: string
+          minLength: 1
+          title: Référence
+          maxLength: 50
+        description:
+          type: string
+        category:
+          type: integer
+        supplier:
+          type: integer
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          description: Prix unitaire en MRU.
+        min_threshold:
+          type: integer
+          minimum: 0
+          description: 'Seuil minimal : à ce niveau ou en dessous, le stock est «
+            faible ».'
+        lead_time_days:
+          type: integer
+          maximum: 365
+          minimum: 1
+          nullable: true
+          description: Délai propre au produit ; vide = délai du fournisseur.
+        is_active:
+          type: boolean
+          title: Actif
+    PatchedSupplierUpdateRequest:
+      type: object
+      description: 'Modification, archivage (``is_active: false``) ou restauration
+        d''un fournisseur.'
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Raison sociale
+          maxLength: 200
+        contact_person:
+          type: string
+          title: Interlocuteur
+          maxLength: 150
+        phone:
+          oneOf:
+          - type: string
+            pattern: ^\+222\d{8}$
+            maxLength: 20
+          - type: string
+            maxLength: 0
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        address:
+          type: string
+          title: Adresse
+        lead_time_days:
+          type: integer
+          maximum: 365
+          minimum: 1
+          description: Délai de livraison déclaré, en jours (1 à 365).
+        is_active:
+          type: boolean
+          title: Actif
     PatchedSystemSettingsRequest:
       type: object
       description: |-
@@ -907,6 +1974,224 @@ components:
           $ref: '#/components/schemas/RoleEnum'
         is_active:
           type: boolean
+    ProductArchived:
+      type: object
+      description: Produit archivé au lieu d'être supprimé.
+      properties:
+        result:
+          $ref: '#/components/schemas/ResultEnum'
+        object:
+          $ref: '#/components/schemas/ProductDetail'
+      required:
+      - object
+      - result
+    ProductCreateRequest:
+      type: object
+      description: |-
+        Création d'un produit : il commence sans stock (les entrées passent par un
+        mouvement).
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Nom
+          maxLength: 200
+        reference:
+          type: string
+          minLength: 1
+          title: Référence
+          maxLength: 50
+        description:
+          type: string
+        category:
+          type: integer
+        supplier:
+          type: integer
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          description: Prix unitaire en MRU.
+        min_threshold:
+          type: integer
+          minimum: 0
+          description: 'Seuil minimal : à ce niveau ou en dessous, le stock est «
+            faible ».'
+        lead_time_days:
+          type: integer
+          maximum: 365
+          minimum: 1
+          nullable: true
+          description: Délai propre au produit ; vide = délai du fournisseur.
+      required:
+      - category
+      - min_threshold
+      - name
+      - reference
+      - supplier
+      - unit_price
+    ProductDetail:
+      type: object
+      description: Fiche produit (``ProductDetail``).
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+          title: Référence
+        name:
+          type: string
+          readOnly: true
+          title: Nom
+        category:
+          allOf:
+          - $ref: '#/components/schemas/CategoryRef'
+          readOnly: true
+        supplier:
+          allOf:
+          - $ref: '#/components/schemas/SupplierRef'
+          readOnly: true
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Prix unitaire
+        quantity:
+          type: integer
+          readOnly: true
+          title: Quantité disponible
+        min_threshold:
+          type: integer
+          readOnly: true
+          title: Seuil minimal
+        stock_status:
+          allOf:
+          - $ref: '#/components/schemas/StockStatusEnum'
+          readOnly: true
+        stock_status_display:
+          type: string
+          readOnly: true
+        stock_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          description: 'Valeur du stock : quantité multipliée par le prix unitaire.'
+        is_active:
+          type: boolean
+          readOnly: true
+          title: Actif
+        description:
+          type: string
+          readOnly: true
+        lead_time_days:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Délai propre (jours)
+        effective_lead_time_days:
+          type: integer
+          readOnly: true
+          description: Délai propre au produit, sinon délai déclaré du fournisseur
+            (jours).
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Créé le
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Modifié le
+      required:
+      - category
+      - created_at
+      - description
+      - effective_lead_time_days
+      - id
+      - is_active
+      - lead_time_days
+      - min_threshold
+      - name
+      - quantity
+      - reference
+      - stock_status
+      - stock_status_display
+      - stock_value
+      - supplier
+      - unit_price
+      - updated_at
+    ProductList:
+      type: object
+      description: Produit dans une liste (``ProductListItem``).
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+          title: Référence
+        name:
+          type: string
+          readOnly: true
+          title: Nom
+        category:
+          allOf:
+          - $ref: '#/components/schemas/CategoryRef'
+          readOnly: true
+        supplier:
+          allOf:
+          - $ref: '#/components/schemas/SupplierRef'
+          readOnly: true
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Prix unitaire
+        quantity:
+          type: integer
+          readOnly: true
+          title: Quantité disponible
+        min_threshold:
+          type: integer
+          readOnly: true
+          title: Seuil minimal
+        stock_status:
+          allOf:
+          - $ref: '#/components/schemas/StockStatusEnum'
+          readOnly: true
+        stock_status_display:
+          type: string
+          readOnly: true
+        stock_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          description: 'Valeur du stock : quantité multipliée par le prix unitaire.'
+        is_active:
+          type: boolean
+          readOnly: true
+          title: Actif
+      required:
+      - category
+      - id
+      - is_active
+      - min_threshold
+      - name
+      - quantity
+      - reference
+      - stock_status
+      - stock_status_display
+      - stock_value
+      - supplier
+      - unit_price
     PublicSettings:
       type: object
       properties:
@@ -944,6 +2229,11 @@ components:
           minLength: 1
       required:
       - refresh
+    ResultEnum:
+      enum:
+      - archived
+      type: string
+      description: '* `archived` - Archivé'
     RoleEnum:
       enum:
       - ADMIN
@@ -960,6 +2250,144 @@ components:
           minLength: 1
       required:
       - new_password
+    StockStatusEnum:
+      enum:
+      - ok
+      - low
+      - out
+      type: string
+      description: |-
+        * `ok` - En stock
+        * `low` - Stock faible
+        * `out` - Rupture
+    Supplier:
+      type: object
+      description: Fournisseur (``Supplier``) ; ``product_count`` = produits actifs
+        fournis.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+          title: Raison sociale
+        contact_person:
+          type: string
+          readOnly: true
+          title: Interlocuteur
+        phone:
+          type: string
+          readOnly: true
+          title: Téléphone
+        email:
+          type: string
+          format: email
+          readOnly: true
+        address:
+          type: string
+          readOnly: true
+          title: Adresse
+        lead_time_days:
+          type: integer
+          readOnly: true
+          title: Délai de livraison (jours)
+        is_active:
+          type: boolean
+          readOnly: true
+          title: Actif
+        product_count:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Créé le
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Modifié le
+      required:
+      - address
+      - contact_person
+      - created_at
+      - email
+      - id
+      - is_active
+      - lead_time_days
+      - name
+      - phone
+      - product_count
+      - updated_at
+    SupplierArchived:
+      type: object
+      description: Fournisseur archivé au lieu d'être supprimé.
+      properties:
+        result:
+          $ref: '#/components/schemas/ResultEnum'
+        object:
+          $ref: '#/components/schemas/Supplier'
+      required:
+      - object
+      - result
+    SupplierCreateRequest:
+      type: object
+      description: Création d'un fournisseur.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Raison sociale
+          maxLength: 200
+        contact_person:
+          type: string
+          title: Interlocuteur
+          maxLength: 150
+        phone:
+          oneOf:
+          - type: string
+            pattern: ^\+222\d{8}$
+            maxLength: 20
+          - type: string
+            maxLength: 0
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        address:
+          type: string
+          title: Adresse
+        lead_time_days:
+          type: integer
+          maximum: 365
+          minimum: 1
+          description: Délai de livraison déclaré, en jours (1 à 365).
+      required:
+      - lead_time_days
+      - name
+    SupplierRef:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+          title: Raison sociale
+        is_active:
+          type: boolean
+          readOnly: true
+          title: Actif
+      required:
+      - id
+      - is_active
+      - name
     SystemSettings:
       type: object
       description: |-

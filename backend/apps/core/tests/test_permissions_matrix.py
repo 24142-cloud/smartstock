@@ -10,13 +10,16 @@ from rest_framework.test import APIClient
 
 from apps.accounts.models import Role, User
 from apps.accounts.tests.factories import UserFactory
+from apps.catalog.tests.factories import CategoryFactory, ProductFactory, SupplierFactory
 
 pytestmark = pytest.mark.django_db
 
 ALL = {"ADMIN", "MANAGER"}
 ADMIN = {"ADMIN"}
 
-# (method, path, body, roles allowed). ``{target}`` is a manager account to act on.
+# (method, path, body, roles allowed). Placeholders: ``{target}`` a manager account,
+# ``{category}`` / ``{supplier}`` / ``{product}`` catalog objects, ``{empty_category}`` /
+# ``{empty_supplier}`` ones nothing references (deleted for good: 204).
 ENDPOINTS: list[tuple[str, str, dict[str, Any], set[str]]] = [
     ("get", "/api/v1/auth/me/", {}, ALL),
     ("patch", "/api/v1/auth/me/", {"first_name": "Nouveau"}, ALL),
@@ -45,6 +48,34 @@ ENDPOINTS: list[tuple[str, str, dict[str, Any], set[str]]] = [
         {"new_password": "Mot-de-passe-solide-2027"},
         ADMIN,
     ),
+    ("get", "/api/v1/categories/", {}, ALL),
+    ("post", "/api/v1/categories/", {"name": "Boissons"}, ADMIN),
+    ("get", "/api/v1/categories/{category}/", {}, ALL),
+    ("patch", "/api/v1/categories/{category}/", {"description": "Rayon sec"}, ADMIN),
+    ("delete", "/api/v1/categories/{empty_category}/", {}, ADMIN),
+    ("get", "/api/v1/categories/{category}/products/", {}, ALL),
+    ("get", "/api/v1/suppliers/", {}, ALL),
+    ("post", "/api/v1/suppliers/", {"name": "Sahel Distribution", "lead_time_days": 5}, ADMIN),
+    ("get", "/api/v1/suppliers/{supplier}/", {}, ALL),
+    ("patch", "/api/v1/suppliers/{supplier}/", {"lead_time_days": 10}, ADMIN),
+    ("delete", "/api/v1/suppliers/{empty_supplier}/", {}, ADMIN),
+    ("get", "/api/v1/products/", {}, ALL),
+    (
+        "post",
+        "/api/v1/products/",
+        {
+            "name": "Lait en poudre 400 g",
+            "reference": "PRD-90001",
+            "category": "{category}",
+            "supplier": "{supplier}",
+            "unit_price": "320.00",
+            "min_threshold": 15,
+        },
+        ADMIN,
+    ),
+    ("get", "/api/v1/products/{product}/", {}, ALL),
+    ("patch", "/api/v1/products/{product}/", {"unit_price": "480.00"}, ADMIN),
+    ("delete", "/api/v1/products/{product}/", {}, ADMIN),
 ]
 SUCCESS = {"get": 200, "patch": 200, "post": 201, "delete": 204}
 
@@ -55,13 +86,24 @@ def test_endpoint_role_matrix(
     method: str, path: str, body: dict[str, Any], allowed: set[str], role: str
 ) -> None:
     cache.clear()
-    target = UserFactory(role=Role.MANAGER)
+    product = ProductFactory()
+    ids = {
+        "target": UserFactory(role=Role.MANAGER).pk,
+        "category": product.category.pk,
+        "supplier": product.supplier.pk,
+        "product": product.pk,
+        "empty_category": CategoryFactory().pk,
+        "empty_supplier": SupplierFactory().pk,
+    }
+    body = {
+        key: value.format(**ids) if isinstance(value, str) else value for key, value in body.items()
+    }
     client = APIClient()
     if role != "anonymous":
         user: User = UserFactory(role=role)
         client.force_authenticate(user)
 
-    response = getattr(client, method)(path.format(target=target.pk), body, format="json")
+    response = getattr(client, method)(path.format(**ids), body, format="json")
 
     if role == "anonymous":
         expected = 401

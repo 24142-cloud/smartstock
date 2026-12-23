@@ -6,14 +6,10 @@ from typing import Any, ClassVar
 
 from django.contrib.auth import password_validation
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.core.validators import RegexValidator
 from rest_framework import serializers
 
 from apps.accounts.models import Role, User
-
-PHONE_VALIDATOR = RegexValidator(
-    r"^\+222\d{8}$", "Saisissez un numéro au format +222 suivi de 8 chiffres."
-)
+from apps.core.validators import PHONE_VALIDATOR
 
 READ_ONLY_ME_FIELDS = ("email", "role", "is_active")
 

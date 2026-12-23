@@ -108,6 +108,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/categories/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les catégories
+         * @description Catégories actives par défaut (`is_active=false` : archivées), avec le nombre de produits actifs.
+         */
+        get: operations["categories_list"];
+        put?: never;
+        /**
+         * Créer une catégorie
+         * @description Shared behaviour: list filters only apply to lists (a detail URL always answers,
+         *     archived or not); writes go through ``create_service`` / ``update_service`` /
+         *     ``delete_service``.
+         */
+        post: operations["categories_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/categories/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Détail d'une catégorie
+         * @description Shared behaviour: list filters only apply to lists (a detail URL always answers,
+         *     archived or not); writes go through ``create_service`` / ``update_service`` /
+         *     ``delete_service``.
+         */
+        get: operations["categories_retrieve"];
+        put?: never;
+        post?: never;
+        /**
+         * Supprimer une catégorie
+         * @description Supprimé (204) si rien ne le référence, sinon archivé (200) pour garder l'historique. 409 : des produits actifs y sont rattachés (le message donne leur nombre).
+         */
+        delete: operations["categories_destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Modifier, archiver ou restaurer une catégorie
+         * @description `is_active: false` archive (mêmes règles que la suppression), `is_active: true` restaure.
+         */
+        patch: operations["categories_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/categories/{id}/products/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Produits d'une catégorie
+         * @description Mêmes filtres, recherche et tri que `products/`.
+         */
+        get: operations["categories_products_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health/": {
         parameters: {
             query?: never;
@@ -126,6 +202,62 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les produits
+         * @description Produits actifs par défaut (`is_active=false` : archivés). Recherche insensible à la casse sur le nom et la référence. `stock_status` : `ok` (au-dessus du seuil), `low` (entre 1 et le seuil), `out` (0).
+         */
+        get: operations["products_list"];
+        put?: never;
+        /**
+         * Créer un produit
+         * @description Shared behaviour: list filters only apply to lists (a detail URL always answers,
+         *     archived or not); writes go through ``create_service`` / ``update_service`` /
+         *     ``delete_service``.
+         */
+        post: operations["products_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Détail d'un produit
+         * @description Shared behaviour: list filters only apply to lists (a detail URL always answers,
+         *     archived or not); writes go through ``create_service`` / ``update_service`` /
+         *     ``delete_service``.
+         */
+        get: operations["products_retrieve"];
+        put?: never;
+        post?: never;
+        /**
+         * Supprimer un produit
+         * @description Supprimé (204) si rien ne le référence, sinon archivé (200) pour garder l'historique. 409 : il reste du stock.
+         */
+        delete: operations["products_destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Modifier, archiver ou restaurer un produit
+         * @description `is_active: false` archive (mêmes règles que la suppression), `is_active: true` restaure.
+         */
+        patch: operations["products_partial_update"];
         trace?: never;
     };
     "/api/v1/settings/": {
@@ -170,6 +302,62 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les fournisseurs
+         * @description Fournisseurs actifs par défaut (`is_active=false` : archivés), avec le nombre de produits actifs fournis. Recherche : nom, interlocuteur, téléphone, email.
+         */
+        get: operations["suppliers_list"];
+        put?: never;
+        /**
+         * Créer un fournisseur
+         * @description Shared behaviour: list filters only apply to lists (a detail URL always answers,
+         *     archived or not); writes go through ``create_service`` / ``update_service`` /
+         *     ``delete_service``.
+         */
+        post: operations["suppliers_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Détail d'un fournisseur
+         * @description Shared behaviour: list filters only apply to lists (a detail URL always answers,
+         *     archived or not); writes go through ``create_service`` / ``update_service`` /
+         *     ``delete_service``.
+         */
+        get: operations["suppliers_retrieve"];
+        put?: never;
+        post?: never;
+        /**
+         * Supprimer un fournisseur
+         * @description Supprimé (204) si rien ne le référence, sinon archivé (200) pour garder l'historique. 409 : des produits actifs lui sont associés (le message donne leur nombre).
+         */
+        delete: operations["suppliers_destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Modifier, archiver ou restaurer un fournisseur
+         * @description `is_active: false` archive (mêmes règles que la suppression), `is_active: true` restaure.
+         */
+        patch: operations["suppliers_partial_update"];
         trace?: never;
     };
     "/api/v1/users/": {
@@ -248,6 +436,44 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description Catégorie (``Category``) ; ``product_count`` = produits actifs. */
+        Category: {
+            readonly id: number;
+            /** Nom */
+            readonly name: string;
+            readonly description: string;
+            /** Active */
+            readonly is_active: boolean;
+            readonly product_count: number;
+            /**
+             * Créé le
+             * Format: date-time
+             */
+            readonly created_at: string;
+            /**
+             * Modifié le
+             * Format: date-time
+             */
+            readonly updated_at: string;
+        };
+        /** @description Catégorie archivée au lieu d'être supprimée. */
+        CategoryArchived: {
+            result: components["schemas"]["ResultEnum"];
+            object: components["schemas"]["Category"];
+        };
+        /** @description Création d'une catégorie. */
+        CategoryCreateRequest: {
+            /** Nom */
+            name: string;
+            description?: string;
+        };
+        CategoryRef: {
+            readonly id: number;
+            /** Nom */
+            readonly name: string;
+            /** Active */
+            readonly is_active: boolean;
+        };
         ChangePasswordRequest: {
             current_password: string;
             new_password: string;
@@ -280,6 +506,51 @@ export interface components {
             refresh: string;
             user: components["schemas"]["UserMe"];
         };
+        PaginatedCategoryList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Category"][];
+        };
+        PaginatedProductListList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["ProductList"][];
+        };
+        PaginatedSupplierList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Supplier"][];
+        };
         PaginatedUserList: {
             /** @example 123 */
             count: number;
@@ -295,11 +566,58 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["User"][];
         };
+        /** @description Modification, archivage (``is_active: false``) ou restauration d'une catégorie. */
+        PatchedCategoryUpdateRequest: {
+            /** Nom */
+            name?: string;
+            description?: string;
+            /** Active */
+            is_active?: boolean;
+        };
         /** @description Prénom, nom et téléphone ; l'email, le rôle et le statut sont refusés (400). */
         PatchedMeUpdateRequest: {
             first_name?: string;
             last_name?: string;
             phone?: string;
+        };
+        /**
+         * @description Modification, archivage (``is_active: false``) ou restauration d'un produit.
+         *     ``quantity`` est refusé : le stock ne change que par un mouvement.
+         */
+        PatchedProductUpdateRequest: {
+            /** Nom */
+            name?: string;
+            /** Référence */
+            reference?: string;
+            description?: string;
+            category?: number;
+            supplier?: number;
+            /**
+             * Format: decimal
+             * @description Prix unitaire en MRU.
+             */
+            unit_price?: string;
+            /** @description Seuil minimal : à ce niveau ou en dessous, le stock est « faible ». */
+            min_threshold?: number;
+            /** @description Délai propre au produit ; vide = délai du fournisseur. */
+            lead_time_days?: number | null;
+            /** Actif */
+            is_active?: boolean;
+        };
+        /** @description Modification, archivage (``is_active: false``) ou restauration d'un fournisseur. */
+        PatchedSupplierUpdateRequest: {
+            /** Raison sociale */
+            name?: string;
+            /** Interlocuteur */
+            contact_person?: string;
+            phone?: string;
+            email?: string;
+            /** Adresse */
+            address?: string;
+            /** @description Délai de livraison déclaré, en jours (1 à 365). */
+            lead_time_days?: number;
+            /** Actif */
+            is_active?: boolean;
         };
         /**
          * @description Paramètres du système (toutes les colonnes du § 2.14 de l'ERD).
@@ -432,6 +750,104 @@ export interface components {
             role?: components["schemas"]["RoleEnum"];
             is_active?: boolean;
         };
+        /** @description Produit archivé au lieu d'être supprimé. */
+        ProductArchived: {
+            result: components["schemas"]["ResultEnum"];
+            object: components["schemas"]["ProductDetail"];
+        };
+        /**
+         * @description Création d'un produit : il commence sans stock (les entrées passent par un
+         *     mouvement).
+         */
+        ProductCreateRequest: {
+            /** Nom */
+            name: string;
+            /** Référence */
+            reference: string;
+            description?: string;
+            category: number;
+            supplier: number;
+            /**
+             * Format: decimal
+             * @description Prix unitaire en MRU.
+             */
+            unit_price: string;
+            /** @description Seuil minimal : à ce niveau ou en dessous, le stock est « faible ». */
+            min_threshold: number;
+            /** @description Délai propre au produit ; vide = délai du fournisseur. */
+            lead_time_days?: number | null;
+        };
+        /** @description Fiche produit (``ProductDetail``). */
+        ProductDetail: {
+            readonly id: number;
+            /** Référence */
+            readonly reference: string;
+            /** Nom */
+            readonly name: string;
+            readonly category: components["schemas"]["CategoryRef"];
+            readonly supplier: components["schemas"]["SupplierRef"];
+            /**
+             * Prix unitaire
+             * Format: decimal
+             */
+            readonly unit_price: string;
+            /** Quantité disponible */
+            readonly quantity: number;
+            /** Seuil minimal */
+            readonly min_threshold: number;
+            readonly stock_status: components["schemas"]["StockStatusEnum"];
+            readonly stock_status_display: string;
+            /**
+             * Format: decimal
+             * @description Valeur du stock : quantité multipliée par le prix unitaire.
+             */
+            readonly stock_value: string;
+            /** Actif */
+            readonly is_active: boolean;
+            readonly description: string;
+            /** Délai propre (jours) */
+            readonly lead_time_days: number | null;
+            /** @description Délai propre au produit, sinon délai déclaré du fournisseur (jours). */
+            readonly effective_lead_time_days: number;
+            /**
+             * Créé le
+             * Format: date-time
+             */
+            readonly created_at: string;
+            /**
+             * Modifié le
+             * Format: date-time
+             */
+            readonly updated_at: string;
+        };
+        /** @description Produit dans une liste (``ProductListItem``). */
+        ProductList: {
+            readonly id: number;
+            /** Référence */
+            readonly reference: string;
+            /** Nom */
+            readonly name: string;
+            readonly category: components["schemas"]["CategoryRef"];
+            readonly supplier: components["schemas"]["SupplierRef"];
+            /**
+             * Prix unitaire
+             * Format: decimal
+             */
+            readonly unit_price: string;
+            /** Quantité disponible */
+            readonly quantity: number;
+            /** Seuil minimal */
+            readonly min_threshold: number;
+            readonly stock_status: components["schemas"]["StockStatusEnum"];
+            readonly stock_status_display: string;
+            /**
+             * Format: decimal
+             * @description Valeur du stock : quantité multipliée par le prix unitaire.
+             */
+            readonly stock_value: string;
+            /** Actif */
+            readonly is_active: boolean;
+        };
         PublicSettings: {
             company_name: string;
             currency: string;
@@ -447,6 +863,11 @@ export interface components {
             refresh: string;
         };
         /**
+         * @description * `archived` - Archivé
+         * @enum {string}
+         */
+        ResultEnum: "archived";
+        /**
          * @description * `ADMIN` - Administrateur
          *     * `MANAGER` - Gestionnaire de stock
          * @enum {string}
@@ -454,6 +875,67 @@ export interface components {
         RoleEnum: "ADMIN" | "MANAGER";
         SetPasswordRequest: {
             new_password: string;
+        };
+        /**
+         * @description * `ok` - En stock
+         *     * `low` - Stock faible
+         *     * `out` - Rupture
+         * @enum {string}
+         */
+        StockStatusEnum: "ok" | "low" | "out";
+        /** @description Fournisseur (``Supplier``) ; ``product_count`` = produits actifs fournis. */
+        Supplier: {
+            readonly id: number;
+            /** Raison sociale */
+            readonly name: string;
+            /** Interlocuteur */
+            readonly contact_person: string;
+            /** Téléphone */
+            readonly phone: string;
+            /** Format: email */
+            readonly email: string;
+            /** Adresse */
+            readonly address: string;
+            /** Délai de livraison (jours) */
+            readonly lead_time_days: number;
+            /** Actif */
+            readonly is_active: boolean;
+            readonly product_count: number;
+            /**
+             * Créé le
+             * Format: date-time
+             */
+            readonly created_at: string;
+            /**
+             * Modifié le
+             * Format: date-time
+             */
+            readonly updated_at: string;
+        };
+        /** @description Fournisseur archivé au lieu d'être supprimé. */
+        SupplierArchived: {
+            result: components["schemas"]["ResultEnum"];
+            object: components["schemas"]["Supplier"];
+        };
+        /** @description Création d'un fournisseur. */
+        SupplierCreateRequest: {
+            /** Raison sociale */
+            name: string;
+            /** Interlocuteur */
+            contact_person?: string;
+            phone?: string;
+            email?: string;
+            /** Adresse */
+            address?: string;
+            /** @description Délai de livraison déclaré, en jours (1 à 365). */
+            lead_time_days: number;
+        };
+        SupplierRef: {
+            readonly id: number;
+            /** Raison sociale */
+            readonly name: string;
+            /** Actif */
+            readonly is_active: boolean;
         };
         /**
          * @description Paramètres du système (toutes les colonnes du § 2.14 de l'ERD).
@@ -905,6 +1387,319 @@ export interface operations {
             };
         };
     };
+    categories_list: {
+        parameters: {
+            query?: {
+                /** @description `true` (par défaut) : objets actifs ; `false` : objets archivés. */
+                is_active?: boolean;
+                /** @description Quel champ utiliser pour classer les résultats. */
+                ordering?: string;
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+                /** @description Nombre de résultats à retourner par page. */
+                page_size?: number;
+                /** @description Un terme de recherche. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedCategoryList"];
+                };
+            };
+        };
+    };
+    categories_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Category"];
+                };
+            };
+            /** @description Données invalides. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Réservé aux administrateurs. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    categories_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) valeur entière unique identifiant ce(cette) catégorie. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Category"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    categories_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) valeur entière unique identifiant ce(cette) catégorie. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryArchived"];
+                };
+            };
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Réservé aux administrateurs. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description des produits actifs y sont rattachés (le message donne leur nombre). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    categories_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) valeur entière unique identifiant ce(cette) catégorie. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedCategoryUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Category"];
+                };
+            };
+            /** @description Données invalides. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Réservé aux administrateurs. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description des produits actifs y sont rattachés (le message donne leur nombre). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    categories_products_list: {
+        parameters: {
+            query?: {
+                /** @description Identifiants de catégories, séparés par des virgules. */
+                category?: number[];
+                /** @description `true` (par défaut) : objets actifs ; `false` : objets archivés. */
+                is_active?: boolean;
+                /** @description Quel champ utiliser pour classer les résultats. */
+                ordering?: string;
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+                /** @description Nombre de résultats à retourner par page. */
+                page_size?: number;
+                /** @description Un terme de recherche. */
+                search?: string;
+                /** @description État du stock : `ok`, `low`, `out` (plusieurs séparés par des virgules). */
+                stock_status?: string;
+                /** @description Identifiants de fournisseurs, séparés par des virgules. */
+                supplier?: number[];
+            };
+            header?: never;
+            path: {
+                /** @description Un(une) valeur entière unique identifiant ce(cette) produit. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedProductListList"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     health_check: {
         parameters: {
             query?: never;
@@ -923,6 +1718,268 @@ export interface operations {
                 };
             };
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    products_list: {
+        parameters: {
+            query?: {
+                /** @description Identifiants de catégories, séparés par des virgules. */
+                category?: number[];
+                /** @description `true` (par défaut) : objets actifs ; `false` : objets archivés. */
+                is_active?: boolean;
+                /** @description Quel champ utiliser pour classer les résultats. */
+                ordering?: string;
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+                /** @description Nombre de résultats à retourner par page. */
+                page_size?: number;
+                /** @description Un terme de recherche. */
+                search?: string;
+                /** @description État du stock : `ok`, `low`, `out` (plusieurs séparés par des virgules). */
+                stock_status?: string;
+                /** @description Identifiants de fournisseurs, séparés par des virgules. */
+                supplier?: number[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedProductListList"];
+                };
+            };
+        };
+    };
+    products_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductDetail"];
+                };
+            };
+            /** @description Données invalides. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Réservé aux administrateurs. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    products_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) valeur entière unique identifiant ce(cette) produit. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductDetail"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    products_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) valeur entière unique identifiant ce(cette) produit. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductArchived"];
+                };
+            };
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Réservé aux administrateurs. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description il reste du stock. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    products_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) valeur entière unique identifiant ce(cette) produit. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedProductUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductDetail"];
+                };
+            };
+            /** @description Données invalides. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Réservé aux administrateurs. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description il reste du stock. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1032,6 +2089,262 @@ export interface operations {
                 };
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    suppliers_list: {
+        parameters: {
+            query?: {
+                /** @description `true` (par défaut) : objets actifs ; `false` : objets archivés. */
+                is_active?: boolean;
+                /** @description Quel champ utiliser pour classer les résultats. */
+                ordering?: string;
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+                /** @description Nombre de résultats à retourner par page. */
+                page_size?: number;
+                /** @description Un terme de recherche. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedSupplierList"];
+                };
+            };
+        };
+    };
+    suppliers_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Supplier"];
+                };
+            };
+            /** @description Données invalides. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Réservé aux administrateurs. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    suppliers_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) valeur entière unique identifiant ce(cette) fournisseur. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Supplier"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    suppliers_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) valeur entière unique identifiant ce(cette) fournisseur. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierArchived"];
+                };
+            };
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Réservé aux administrateurs. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description des produits actifs lui sont associés (le message donne leur nombre). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    suppliers_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) valeur entière unique identifiant ce(cette) fournisseur. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedSupplierUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Supplier"];
+                };
+            };
+            /** @description Données invalides. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Réservé aux administrateurs. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description des produits actifs lui sont associés (le message donne leur nombre). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

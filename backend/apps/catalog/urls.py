@@ -1,6 +1,13 @@
 from django.urls import URLPattern, URLResolver
+from rest_framework.routers import SimpleRouter
+
+from apps.catalog.views import CategoryViewSet, ProductViewSet, SupplierViewSet
 
 app_name = "catalog"
 
-# Endpoints of this app are added with their feature (see docs/api/endpoints.md).
-urlpatterns: list[URLPattern | URLResolver] = []
+router = SimpleRouter()
+router.register("categories", CategoryViewSet, basename="category")
+router.register("suppliers", SupplierViewSet, basename="supplier")
+router.register("products", ProductViewSet, basename="product")
+
+urlpatterns: list[URLPattern | URLResolver] = [*router.urls]
