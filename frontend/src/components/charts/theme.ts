@@ -76,6 +76,8 @@ export type ChartTheme = {
   threshold: string;
   /** The hover glow (lavender). */
   glow: string;
+  /** The 80 % interval band around the forecast. */
+  band: string;
   /** Pill tooltip: plum with white text (light lavender with plum text in dark). */
   tooltip: string;
   tooltipText: string;
@@ -87,14 +89,40 @@ export type ChartTheme = {
   fontFamily: string;
 };
 
-function readTheme(): ChartTheme {
+/** Where the chart sits: a white card, or the plum featured card. */
+export type ChartSurface = "default" | "featured";
+
+function readTheme(surface: ChartSurface): ChartTheme {
   const style = getComputedStyle(document.documentElement);
   const token = (name: string) => style.getPropertyValue(name).trim();
+  const fontFamily = getComputedStyle(document.body).fontFamily;
+  if (surface === "featured") {
+    // Lime and lavender lines on plum; a white pill tooltip with plum text.
+    return {
+      primary: token("--featured-lavender"),
+      lime: token("--lime"),
+      baseline: "rgba(255, 255, 255, 0.32)",
+      actual: token("--featured-foreground"),
+      threshold: token("--chart-4"),
+      // Lime at low opacity turns olive on plum: lavender glow, soft white band.
+      glow: token("--featured-lavender"),
+      band: "rgba(255, 255, 255, 0.1)",
+      tooltip: "#ffffff",
+      tooltipText: "#241d35",
+      grid: "rgba(255, 255, 255, 0.1)",
+      text: token("--featured-muted"),
+      surface: token("--featured"),
+      border: "rgba(255, 255, 255, 0.12)",
+      foreground: token("--featured-foreground"),
+      fontFamily,
+    };
+  }
   return {
     primary: token("--chart-1"),
     lime: token("--chart-lime"),
     baseline: token("--chart-2"),
     glow: token("--lavender"),
+    band: withAlpha(token("--chart-lime"), 0.16),
     tooltip: token("--primary"),
     tooltipText: token("--primary-foreground"),
     actual: token("--chart-3"),
@@ -104,7 +132,7 @@ function readTheme(): ChartTheme {
     surface: token("--popover"),
     border: token("--border"),
     foreground: token("--foreground"),
-    fontFamily: getComputedStyle(document.body).fontFamily,
+    fontFamily,
   };
 }
 
@@ -112,19 +140,19 @@ function readTheme(): ChartTheme {
  * The chart theme of the current light / dark mode. `null` until mounted (the canvas is
  * client-only): render a skeleton of the same height meanwhile.
  */
-export function useChartTheme(): ChartTheme | null {
+export function useChartTheme(surface: ChartSurface = "default"): ChartTheme | null {
   const { resolvedTheme } = useTheme();
   const [theme, setTheme] = useState<ChartTheme | null>(null);
 
   useEffect(() => {
     // Wait one frame so next-themes has applied the class on <html>.
     const frame = requestAnimationFrame(() => {
-      const next = readTheme();
+      const next = readTheme(surface);
       Chart.defaults.font.family = next.fontFamily;
       setTheme(next);
     });
     return () => cancelAnimationFrame(frame);
-  }, [resolvedTheme]);
+  }, [resolvedTheme, surface]);
 
   return theme;
 }

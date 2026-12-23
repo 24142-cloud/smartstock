@@ -6,7 +6,7 @@ import { Line } from "react-chartjs-2";
 import { ChartFrame } from "./chart-frame";
 import { forCanvas, formatNumber } from "@/lib/format";
 
-import { baseOptions, useChartTheme, withAlpha, type AxisTitles } from "./theme";
+import { baseOptions, useChartTheme, type ChartSurface, withAlpha, type AxisTitles } from "./theme";
 
 export type ForecastPoint = {
   /** Axis label of the week (« 16/03 »). */
@@ -25,16 +25,19 @@ export type ForecastPoint = {
 export function ForecastChart({
   points,
   summary,
+  surface = "default",
   height,
   titles = { x: "Semaine du", y: "Unités par semaine" },
 }: {
   points: ForecastPoint[];
   summary: string;
+  /** `featured` inside the plum featured card. */
+  surface?: ChartSurface;
   height?: number;
   /** Axis titles with units; the defaults suit weekly forecasts. */
   titles?: AxisTitles;
 }) {
-  const theme = useChartTheme();
+  const theme = useChartTheme(surface);
   if (!theme) return <ChartFrame ready={false} summary={summary} height={height} />;
 
   // The forecast starts on the last observed week (the anchor), so both lines join.
@@ -64,7 +67,7 @@ export function ForecastChart({
         label: "Intervalle 80 %",
         data: points.map((point) => point.upper),
         borderColor: "transparent",
-        backgroundColor: withAlpha(theme.lime, 0.16),
+        backgroundColor: theme.band,
         pointRadius: 0,
         pointHoverRadius: 0,
         fill: "-1",

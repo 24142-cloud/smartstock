@@ -12,7 +12,7 @@ import {
 } from "@/lib/format";
 
 import { ChartFrame } from "./chart-frame";
-import { axisTitle, baseOptions, useChartTheme } from "./theme";
+import { axisTitle, baseOptions, useChartTheme, type ChartSurface } from "./theme";
 
 export type ParetoItem = { label: string; value: number };
 
@@ -20,13 +20,16 @@ export type ParetoItem = { label: string; value: number };
 export function ParetoChart({
   items,
   summary,
+  surface = "default",
   height,
 }: {
   items: ParetoItem[];
   summary: string;
+  /** `featured` inside the plum featured card. */
+  surface?: ChartSurface;
   height?: number;
 }) {
-  const theme = useChartTheme();
+  const theme = useChartTheme(surface);
   if (!theme) return <ChartFrame ready={false} summary={summary} height={height} />;
 
   const sorted = [...items].sort((a, b) => b.value - a.value);

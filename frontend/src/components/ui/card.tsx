@@ -1,17 +1,29 @@
 import * as React from "react";
 import { cn } from "cn";
 
+// The featured card redefines the text, ring and border tokens for its plum background,
+// so every child (descriptions, legends, focus rings, separators) stays readable.
+const FEATURED_CLASS =
+  "bg-featured text-featured-foreground [--border:rgb(255_255_255/0.12)] [--card-foreground:var(--featured-foreground)] [--foreground:var(--featured-foreground)] [--muted:rgb(255_255_255/0.1)] [--muted-foreground:var(--featured-muted)] [--ring:var(--lime)]";
+
+/**
+ * `variant="featured"`: deep plum with white text and a lime + lavender chart — at most
+ * one per page, for the view's main chart.
+ */
 function Card({
   className,
   size = "default",
+  variant = "default",
   ...props
-}: React.ComponentProps<"div"> & { size?: "default" | "sm" }) {
+}: React.ComponentProps<"div"> & { size?: "default" | "sm"; variant?: "default" | "featured" }) {
   return (
     <div
       data-slot="card"
       data-size={size}
+      data-variant={variant}
       className={cn(
         "group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-xl bg-card py-(--card-spacing) text-sm text-card-foreground shadow-card [--card-spacing:--spacing(5)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl",
+        variant === "featured" && FEATURED_CLASS,
         className,
       )}
       {...props}

@@ -4,7 +4,7 @@ import type { ChartData } from "chart.js";
 import { Bar } from "react-chartjs-2";
 
 import { ChartFrame } from "./chart-frame";
-import { baseOptions, useChartTheme, type AxisTitles } from "./theme";
+import { baseOptions, useChartTheme, type ChartSurface, type AxisTitles } from "./theme";
 
 /** Stock movements per period: entrées (teal) vs sorties (zinc). */
 export function MovementsChart({
@@ -12,6 +12,7 @@ export function MovementsChart({
   entries,
   exits,
   summary,
+  surface = "default",
   height,
   titles = { x: "Semaine", y: "Unités" },
 }: {
@@ -19,11 +20,13 @@ export function MovementsChart({
   entries: number[];
   exits: number[];
   summary: string;
+  /** `featured` inside the plum featured card. */
+  surface?: ChartSurface;
   height?: number;
   /** Axis titles with units; the defaults suit weekly data. */
   titles?: AxisTitles;
 }) {
-  const theme = useChartTheme();
+  const theme = useChartTheme(surface);
   if (!theme) return <ChartFrame ready={false} summary={summary} height={height} />;
 
   // Thin pill bars: lime entries, lavender exits.
