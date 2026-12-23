@@ -198,7 +198,8 @@ actions column, one-row toolbar.
 **Charts** (Chart.js, shared theme in `components/charts/theme.ts`): smooth lines
 (tension 0.4, no dots) in lavender (`--chart-1`, main series) and lime (`--chart-lime`,
 deep lime `#6f9e0a` in light mode so a line keeps 3:1 on white); thin pill bars in lime /
-lavender / pale lavender; light horizontal gridlines only; a very soft area fill under the
+lavender / pale lavender — lime bars are the bright `--lime` with a 1.5 px deep-lime
+outline on white cards (3:1), without outline in dark mode and on the featured card; light horizontal gridlines only; a very soft area fill under the
 main series; the hovered point is a ringed dot with a pill tooltip (plum, white text) and
 a soft vertical lavender glow behind it. Forecast lime dashed inside its 80 % band (lime
 16 %), actual values plum, seuil minimal amber dashed. fr-FR ticks and axis titles with

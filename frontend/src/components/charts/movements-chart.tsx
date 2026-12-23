@@ -34,7 +34,15 @@ export function MovementsChart({
   const data: ChartData<"bar", number[], string> = {
     labels,
     datasets: [
-      { label: "Entrées", data: entries, backgroundColor: theme.lime, ...bar },
+      {
+        label: "Entrées",
+        data: entries,
+        // Bright lime with a deep-lime outline, so the bar keeps 3:1 on a white card.
+        backgroundColor: theme.limeFill,
+        borderColor: theme.lime,
+        borderWidth: theme.limeFill === theme.lime ? 0 : 1.5,
+        ...bar,
+      },
       { label: "Sorties", data: exits, backgroundColor: theme.primary, ...bar },
     ],
   };

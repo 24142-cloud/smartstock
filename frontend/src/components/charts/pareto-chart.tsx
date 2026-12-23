@@ -39,6 +39,11 @@ export function ParetoChart({
     [],
   );
   const cumulative = runningTotals.map((value) => (total === 0 ? 0 : (value / total) * 100));
+  // ABC class of each bar from the cumulative share before it: A up to 80 %, B up to 95 %.
+  const classes = cumulative.map((_, index) => {
+    const before = index === 0 ? 0 : (cumulative[index - 1] ?? 0);
+    return before < 80 ? "A" : before < 95 ? "B" : "C";
+  });
   const guide = (value: number, label: string) => ({
     type: "line" as const,
     label,
@@ -72,11 +77,14 @@ export function ParetoChart({
         data: sorted.map((item) => item.value),
         yAxisID: "y",
         // Bars by class: A lavender, B lime, C pale lavender (the guides mark the limits).
-        backgroundColor: cumulative.map((share, index) => {
-          const before = index === 0 ? 0 : (cumulative[index - 1] ?? 0);
-          if (before < 80) return theme.primary;
-          return before < 95 ? theme.lime : theme.baseline;
-        }),
+        backgroundColor: classes.map((group) =>
+          group === "A" ? theme.primary : group === "B" ? theme.limeFill : theme.baseline,
+        ),
+        // B bars: bright lime with a deep-lime outline (3:1 on a white card).
+        borderColor: classes.map((group) => (group === "B" ? theme.lime : "transparent")),
+        borderWidth: classes.map((group) =>
+          group === "B" && theme.limeFill !== theme.lime ? 1.5 : 0,
+        ),
         categoryPercentage: 0.8,
         barPercentage: 0.7,
         order: 1,

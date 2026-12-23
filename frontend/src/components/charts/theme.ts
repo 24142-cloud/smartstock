@@ -66,8 +66,10 @@ Chart.register(
 export type ChartTheme = {
   /** Main series, forecast, 80 % interval (lavender). */
   primary: string;
-  /** Second series (lime: deep lime in light mode so it keeps 3:1 on white). */
+  /** Lime lines and bar borders (deep lime in light mode: 3:1 on white). */
   lime: string;
+  /** Lime bar fill (always the bright lime; the deep-lime border keeps it visible). */
+  limeFill: string;
   /** Comparison / baseline / least important bars (pale lavender). */
   baseline: string;
   /** Actual values (plum / near white). */
@@ -101,6 +103,7 @@ function readTheme(surface: ChartSurface): ChartTheme {
     return {
       primary: token("--featured-lavender"),
       lime: token("--lime"),
+      limeFill: token("--lime"),
       baseline: "rgba(255, 255, 255, 0.32)",
       actual: token("--featured-foreground"),
       threshold: token("--chart-4"),
@@ -120,6 +123,7 @@ function readTheme(surface: ChartSurface): ChartTheme {
   return {
     primary: token("--chart-1"),
     lime: token("--chart-lime"),
+    limeFill: token("--lime"),
     baseline: token("--chart-2"),
     glow: token("--lavender"),
     band: withAlpha(token("--chart-lime"), 0.16),
