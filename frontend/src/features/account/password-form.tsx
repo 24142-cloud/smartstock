@@ -49,7 +49,13 @@ export function PasswordForm() {
   });
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-3" aria-labelledby="mot-de-passe-titre">
+    <form
+      method="post"
+      onSubmit={submit}
+      noValidate
+      className="space-y-3"
+      aria-labelledby="mot-de-passe-titre"
+    >
       <h2 id="mot-de-passe-titre" className="text-headline font-bold">
         Mot de passe
       </h2>

@@ -139,7 +139,7 @@ export function SetPasswordDialog({ user, onClose }: { user: User | null; onClos
   return (
     <Dialog open={user !== null} onOpenChange={(open) => (open ? null : close())}>
       <DialogContent className="sm:max-w-md">
-        <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+        <form method="post" onSubmit={submit} noValidate className="flex flex-col gap-5">
           <DialogHeader>
             <DialogTitle>Définir le mot de passe</DialogTitle>
             <DialogDescription>

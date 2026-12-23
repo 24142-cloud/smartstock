@@ -24,7 +24,9 @@ export function apiUrl(path: string, search = ""): string {
  * (5 / minute / IP) and the audit log see the real client (Django `API_NUM_PROXIES=1`).
  */
 export function forwardedHeaders(request: Request): Record<string, string> {
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  // The last entry is the one added by the closest proxy (a reverse proxy appends the
+  // address it saw); the entries before it are whatever the client sent.
+  const forwarded = request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
   const realIp = request.headers.get("x-real-ip")?.trim();
   const client = forwarded || realIp;
   return client ? { "X-Forwarded-For": client } : {};

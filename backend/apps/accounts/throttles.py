@@ -6,6 +6,8 @@ from rest_framework.request import Request
 from rest_framework.throttling import SimpleRateThrottle
 from rest_framework.views import APIView
 
+from apps.accounts.models import User
+
 
 class LoginRateThrottle(SimpleRateThrottle):
     """Keyed by IP even for a signed-in caller, so one address cannot try passwords faster
@@ -32,4 +34,8 @@ class LoginEmailRateThrottle(SimpleRateThrottle):
         email = data.get("email") if isinstance(data, Mapping) else None
         if not isinstance(email, str) or not email.strip():
             return None
-        return self.cache_format % {"scope": self.scope, "ident": email.strip().lower()}
+        # Keyed on the account the login would reach (same lookup as authentication), so
+        # spellings that differ only by case share one counter.
+        pk = User.objects.filter(email__iexact=email.strip()).values_list("pk", flat=True).first()
+        ident = f"user-{pk}" if pk is not None else f"email-{email.strip().casefold()}"
+        return self.cache_format % {"scope": self.scope, "ident": ident}

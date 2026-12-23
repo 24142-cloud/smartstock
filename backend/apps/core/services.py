@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 from typing import Any
 
 from django.db import models, transaction
@@ -11,18 +12,24 @@ from apps.core.models import AuditAction, AuditLog, SystemSettings
 
 
 def client_ip(request: Request | None) -> str | None:
-    """The client's IP address, as seen by the throttles.
+    """The client's IP address, as seen by the throttles, or ``None``.
 
     Requests come through the Next.js BFF, which forwards the browser's address in
     ``X-Forwarded-For``; DRF's ``NUM_PROXIES`` setting says how many proxies to trust.
+    A forwarded value that is not an IP address falls back to the connection's address,
+    so the audit row is always written.
     """
     if request is None:
         return None
     # Same rule as DRF's throttles (``BaseThrottle.get_ident``), so audit and limits agree.
     from rest_framework.throttling import BaseThrottle
 
-    ident = BaseThrottle().get_ident(request)
-    return ident or None
+    for candidate in (BaseThrottle().get_ident(request), request.META.get("REMOTE_ADDR")):
+        try:
+            return str(ipaddress.ip_address(str(candidate).strip()))
+        except ValueError:
+            continue
+    return None
 
 
 def record_audit(

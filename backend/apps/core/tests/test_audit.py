@@ -5,6 +5,7 @@ from typing import Any
 
 import pytest
 from django.db import DatabaseError, transaction
+from rest_framework.request import Request
 from rest_framework.test import APIRequestFactory
 
 from apps.accounts import services as accounts
@@ -45,6 +46,22 @@ def test_an_audited_user_cannot_be_deleted(admin_user: User) -> None:
 
     with pytest.raises(DatabaseError), transaction.atomic():
         admin_user.delete()
+
+
+@pytest.mark.parametrize(
+    ("forwarded", "expected"),
+    [("41.188.10.2", "41.188.10.2"), ("pas-une-ip", "127.0.0.1"), ("", "127.0.0.1")],
+)
+def test_audit_ip_is_always_a_valid_address(
+    admin_user: User, settings: Any, forwarded: str, expected: str
+) -> None:
+    settings.REST_FRAMEWORK = {**settings.REST_FRAMEWORK, "NUM_PROXIES": 1}
+    request = Request(APIRequestFactory().post("/", HTTP_X_FORWARDED_FOR=forwarded))
+
+    entry = record_audit(actor=admin_user, action=AuditAction.LOGIN, request=request)
+
+    entry.refresh_from_db()
+    assert entry.ip == expected
 
 
 def test_diff_lists_only_changed_fields(admin_user: User) -> None:

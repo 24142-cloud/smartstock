@@ -6,8 +6,12 @@ from typing import Any
 
 import pytest
 from django.core.cache import cache
+from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.test import APIClient
+from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
+from rest_framework_simplejwt.tokens import RefreshToken
 
+from apps.accounts import services
 from apps.accounts.models import Role, User
 from apps.accounts.tests.factories import UserFactory
 from apps.core.models import AuditAction, AuditLog
@@ -174,6 +178,18 @@ def test_refresh_rotates_and_blacklists_old(api_client: APIClient) -> None:
     assert replay.status_code == 401
     assert replay.json()["detail"] == "Session expirée ou révoquée. Reconnectez-vous."
     assert api_client.post(REFRESH, {"refresh": rotated.json()["refresh"]}).status_code == 200
+
+
+def test_refresh_token_is_single_use_even_without_the_access_check() -> None:
+    """The blacklist entry is created once: a second rotation of the same token fails."""
+    user = UserFactory()
+    raw = str(RefreshToken.for_user(user))
+
+    services.refresh_tokens(raw)
+
+    with pytest.raises(AuthenticationFailed):
+        services.refresh_tokens(raw)
+    assert BlacklistedToken.objects.filter(token__user=user).count() == 1
 
 
 def test_refresh_refuses_garbage_and_deactivated_users(api_client: APIClient) -> None:

@@ -52,7 +52,13 @@ export function ProfileForm({ user }: { user: SessionUser }) {
   });
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-3" aria-labelledby="profil-titre">
+    <form
+      method="post"
+      onSubmit={submit}
+      noValidate
+      className="space-y-3"
+      aria-labelledby="profil-titre"
+    >
       <h2 id="profil-titre" className="text-headline font-bold">
         Profil
       </h2>

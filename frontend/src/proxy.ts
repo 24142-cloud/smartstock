@@ -11,6 +11,7 @@ import {
 } from "@/lib/auth/constants";
 import { clearSession, refreshOnce, setSession, type TokenPair } from "@/lib/auth/django";
 import { isExpired, readClaims } from "@/lib/auth/jwt";
+import { safeNext } from "@/lib/auth/safe-next";
 
 /**
  * Page routing by session (UX only — every API call is checked by Django):
@@ -70,14 +71,6 @@ function withSession(response: NextResponse, session: TokenPair | "clear" | null
   if (session === "clear") clearSession(response);
   else if (session) setSession(response, session);
   return response;
-}
-
-/** Only a path of this app (`/produits?x=1`), never another site (`//evil.com`, `https:`). */
-export function safeNext(next: string | null): string | null {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) {
-    return null;
-  }
-  return next === LOGIN_PATH || next.startsWith(`${LOGIN_PATH}?`) ? null : next;
 }
 
 export const config = {

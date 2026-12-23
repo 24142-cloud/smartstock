@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { applyApiErrors } from "@/lib/api/form-errors";
 import { postBff } from "@/lib/auth/bff";
+import { safeNext } from "@/lib/auth/safe-next";
 import { SESSION_ENDED_PARAM, SESSION_ENDED_VALUE } from "@/lib/auth/constants";
 
 const schema = z.object({
@@ -25,13 +26,6 @@ const schema = z.object({
 });
 
 type LoginValues = z.infer<typeof schema>;
-
-/** Only a page of this app, never another site (`//evil.com`). */
-function safeNext(next: string | undefined): string {
-  return next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\")
-    ? next
-    : "/";
-}
 
 export function LoginForm() {
   const router = useRouter();
@@ -53,7 +47,7 @@ export function LoginForm() {
     try {
       await postBff("/api/auth/login", values);
       // proxy.ts sends `/` to the user's landing page.
-      router.replace(safeNext(next));
+      router.replace(safeNext(next) ?? "/");
       router.refresh();
     } catch (error) {
       setFormError(applyApiErrors(error, setError, { email: "email", password: "password" }));
@@ -61,7 +55,7 @@ export function LoginForm() {
   });
 
   return (
-    <form onSubmit={submit} noValidate className="mt-6 flex flex-col gap-5">
+    <form method="post" onSubmit={submit} noValidate className="mt-6 flex flex-col gap-5">
       <FormAlert message={formError} />
       <FormField label="Adresse email" error={errors.email?.message}>
         {(control) => (

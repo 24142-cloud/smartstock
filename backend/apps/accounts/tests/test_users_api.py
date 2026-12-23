@@ -227,6 +227,25 @@ def test_admin_sets_password(admin_client: APIClient) -> None:
     assert entry.changes == {"by_admin": True}
 
 
+def test_django_superuser_cannot_be_managed_from_the_app(admin_client: APIClient) -> None:
+    technical = User.objects.create_superuser(email="root@smartstock.mr", password=STRONG)
+
+    for response in (
+        admin_client.post(
+            f"{_detail(technical)}set-password/", {"new_password": "Autre-secret-2027"}
+        ),
+        admin_client.patch(_detail(technical), {"role": Role.MANAGER}, format="json"),
+        admin_client.delete(_detail(technical)),
+    ):
+        assert response.status_code == 403
+        assert "administration Django" in response.json()["detail"]
+    technical.refresh_from_db()
+    assert technical.check_password(STRONG)
+    assert technical.is_active
+    assert technical.role == Role.ADMIN
+    assert not AuditLog.objects.filter(target_id=technical.pk).exists()
+
+
 def test_set_password_validates(admin_client: APIClient) -> None:
     user = UserFactory()
 

@@ -140,7 +140,7 @@ Cahier §5.1.
 }
 ```
 
-Les connexions réussies et échouées sont journalisées (`LOGIN`, `LOGIN_FAILED`), sans le mot de passe. L'adresse IP (limite de connexion, journal) est lue dans `X-Forwarded-For` quand `API_NUM_PROXIES` ≥ 1 (le BFF Next.js transmet celle du navigateur) ; comme un client peut forger cet en-tête si l'application est exposée sans proxy inverse, une seconde limite de 10 tentatives / minute s'applique par compte (email). Le jeton de rafraîchissement porte une revendication `role`, utilisée seulement par `proxy.ts` pour l'orientation (l'API revérifie le rôle en base à chaque requête). Après `change-password`, tous les jetons de rafraîchissement existants de l'utilisateur sont révoqués et le BFF reconnecte la session courante.
+Les connexions réussies et échouées sont journalisées (`LOGIN`, `LOGIN_FAILED`), sans le mot de passe. L'adresse IP (limite de connexion, journal) est lue dans `X-Forwarded-For` quand `API_NUM_PROXIES` ≥ 1 (le BFF Next.js transmet celle du navigateur) ; comme un client peut forger cet en-tête si l'application est exposée sans proxy inverse, une seconde limite de 10 tentatives / minute s'applique par compte. En production, Django n'est joignable que par le BFF (port 8000 non publié) et le BFF se trouve derrière un proxy inverse qui ajoute l'adresse du client à `X-Forwarded-For` ; le BFF transmet la dernière adresse de cet en-tête. Un jeton de rafraîchissement ne sert qu'une fois, même pour deux requêtes simultanées (verrou sur l'utilisateur). Le jeton de rafraîchissement porte une revendication `role`, utilisée seulement par `proxy.ts` pour l'orientation (l'API revérifie le rôle en base à chaque requête). Après `change-password`, tous les jetons de rafraîchissement existants de l'utilisateur sont révoqués et le BFF reconnecte la session courante.
 
 ---
 
@@ -157,7 +157,7 @@ Cahier §4 (Administrateur : « Gérer les comptes utilisateurs »), §5.1.
 | DELETE | `users/{id}/` | Admin | — | — (le compte est **désactivé** : `is_active = false`, jetons révoqués) | 204 ; 403 ; 404 ; 409 (soi-même, dernier administrateur actif) |
 | POST | `users/{id}/set-password/` | Admin | `{new_password}` | — | 204 ; 400 ; 403 ; 404 |
 
-`User` = `UserMe` + `is_active`, `date_joined`. `PUT` n'est pas proposé (405).
+`User` = `UserMe` + `is_active`, `date_joined`. `PUT` n'est pas proposé (405). Les comptes techniques de l'administration Django (`is_superuser` ou `is_staff`) ne sont modifiables, désactivables ou réinitialisables que par un super-utilisateur : 403 sinon, pour qu'un administrateur de l'application ne puisse pas prendre la main sur `/admin/`.
 
 ---
 

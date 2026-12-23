@@ -176,7 +176,7 @@ export function CreateUserForm() {
   });
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+    <form method="post" onSubmit={submit} noValidate className="flex flex-col gap-4">
       <FormAlert message={formError} />
       <div className="rounded-xl bg-card shadow-card">
         <FormSection
@@ -275,7 +275,7 @@ export function EditUserForm({ user }: { user: User }) {
   });
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+    <form method="post" onSubmit={submit} noValidate className="flex flex-col gap-4">
       <FormAlert message={formError} />
       <div className="rounded-xl bg-card shadow-card">
         <FormSection

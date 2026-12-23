@@ -8,7 +8,9 @@ import { makeToken } from "@/test/jwt";
 import { setCookies } from "@/test/next-headers";
 import { server } from "@/test/server";
 
-import { proxy, safeNext } from "./proxy";
+import { safeNext } from "@/lib/auth/safe-next";
+
+import { proxy } from "./proxy";
 
 function request(path: string, cookies: Record<string, string> = {}) {
   const headers = new Headers();
@@ -109,7 +111,12 @@ describe("proxy.ts", () => {
 describe("safeNext", () => {
   it.each([
     ["/produits?x=1", "/produits?x=1"],
+    ["/compte#mot-de-passe", "/compte#mot-de-passe"],
     ["//evil.example", null],
+    ["/\t/evil.example", null],
+    ["/\n/evil.example", null],
+    ["/.//evil.example", null],
+    ["/connexion?next=%2F", null],
     ["/\\evil.example", null],
     ["https://evil.example", null],
     ["/connexion", null],

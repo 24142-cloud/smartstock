@@ -12,7 +12,7 @@ from typing import Any
 from django.contrib.auth import authenticate
 from django.db import transaction
 from django.utils import timezone
-from rest_framework.exceptions import AuthenticationFailed
+from rest_framework.exceptions import AuthenticationFailed, PermissionDenied
 from rest_framework.request import Request
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
@@ -70,12 +70,26 @@ def login(*, email: str, password: str, request: Request) -> tuple[User, TokenPa
 def refresh_tokens(raw_refresh: str) -> TokenPair:
     """Rotate a refresh token: the old one is blacklisted, a new pair is returned."""
     try:
-        old = RefreshToken(raw_refresh)  # pyright: ignore[reportArgumentType]
-        user = User.objects.get(pk=old["user_id"], is_active=True)
-    except (TokenError, User.DoesNotExist, KeyError) as error:
+        user_id = RefreshToken(raw_refresh)["user_id"]  # pyright: ignore[reportArgumentType]
+    except (TokenError, KeyError) as error:
         raise AuthenticationFailed(INVALID_REFRESH_MESSAGE) from error
     with transaction.atomic():
-        old.blacklist()
+        # The user row lock serialises rotations, password changes and deactivation:
+        # the same refresh token used twice at once yields one new pair, not two.
+        user = User.objects.select_for_update().filter(pk=user_id, is_active=True).first()
+        try:
+            old = RefreshToken(raw_refresh)  # pyright: ignore[reportArgumentType]
+        except TokenError as error:
+            raise AuthenticationFailed(INVALID_REFRESH_MESSAGE) from error
+        if user is None:
+            raise AuthenticationFailed(INVALID_REFRESH_MESSAGE)
+        # Every refresh token is recorded at issue (``RefreshToken.for_user``).
+        outstanding = OutstandingToken.objects.filter(jti=old["jti"]).first()
+        if outstanding is None:
+            raise AuthenticationFailed(INVALID_REFRESH_MESSAGE)
+        _, created = BlacklistedToken.objects.get_or_create(token=outstanding)
+        if not created:
+            raise AuthenticationFailed(INVALID_REFRESH_MESSAGE)
         return issue_tokens(user)
 
 
@@ -118,6 +132,7 @@ def update_profile(*, user: User, data: dict[str, Any], request: Request) -> Use
 def change_password(*, user: User, new_password: str, request: Request) -> None:
     """Change one's own password; every refresh token is revoked (the BFF signs in again)."""
     with transaction.atomic():
+        user = User.objects.select_for_update().get(pk=user.pk)
         user.set_password(new_password)
         user.save(update_fields=["password"])
         revoke_all_tokens(user)
@@ -132,6 +147,19 @@ def _active_admin_count(excluding: User | None = None) -> int:
     if excluding is not None:
         admins = admins.exclude(pk=excluding.pk)
     return admins.count()
+
+
+def _check_manageable(*, actor: User, user: User) -> None:
+    """Django superusers and staff accounts reach ``/admin/``: only a superuser manages them.
+
+    Otherwise an application administrator could reset their password and take over the
+    Django administration.
+    """
+    if (user.is_superuser or user.is_staff) and not actor.is_superuser:
+        raise PermissionDenied(
+            "Ce compte technique (administration Django) ne peut pas être modifié depuis "
+            "l'application."
+        )
 
 
 def create_user(*, actor: User, data: dict[str, Any], request: Request) -> User:
@@ -157,6 +185,7 @@ def update_user(*, actor: User, user: User, data: dict[str, Any], request: Reque
     is_active = data.pop("is_active", None)
     with transaction.atomic():
         user = User.objects.select_for_update().get(pk=user.pk)
+        _check_manageable(actor=actor, user=user)
         if data.get("role") == Role.MANAGER and user.role == Role.ADMIN:
             _check_keeps_an_admin(actor=actor, user=user, action="retirer le rôle Administrateur")
         changes = diff(user, data)
@@ -194,6 +223,7 @@ def deactivate_user(*, actor: User, user: User, request: Request) -> User:
     """« Supprimer » a user = deactivate (the account stays in the history); sessions end."""
     with transaction.atomic():
         user = User.objects.select_for_update().get(pk=user.pk)
+        _check_manageable(actor=actor, user=user)
         if not user.is_active:
             return user
         _check_keeps_an_admin(actor=actor, user=user, action="désactiver ce compte")
@@ -213,6 +243,7 @@ def deactivate_user(*, actor: User, user: User, request: Request) -> User:
 def reactivate_user(*, actor: User, user: User, request: Request) -> User:
     with transaction.atomic():
         user = User.objects.select_for_update().get(pk=user.pk)
+        _check_manageable(actor=actor, user=user)
         if user.is_active:
             return user
         user.is_active = True
@@ -230,6 +261,8 @@ def reactivate_user(*, actor: User, user: User, request: Request) -> User:
 def set_password(*, actor: User, user: User, new_password: str, request: Request) -> None:
     """An administrator resets a forgotten password; the user's sessions end."""
     with transaction.atomic():
+        user = User.objects.select_for_update().get(pk=user.pk)
+        _check_manageable(actor=actor, user=user)
         user.set_password(new_password)
         user.save(update_fields=["password"])
         revoke_all_tokens(user)
