@@ -39,6 +39,12 @@ const currencyFormat = new Intl.NumberFormat(LOCALE, {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
+const wholeCurrencyFormat = new Intl.NumberFormat(LOCALE, {
+  style: "currency",
+  currency: CURRENCY,
+  currencyDisplay: "code",
+  maximumFractionDigits: 0,
+});
 const compactCurrencyFormat = new Intl.NumberFormat(LOCALE, {
   style: "currency",
   currency: CURRENCY,
@@ -96,6 +102,12 @@ export function formatQuantity(value: NumericInput, unit?: string): string {
 export function formatCurrency(value: NumericInput): string {
   const number = toNumber(value);
   return number === null ? EMPTY : currencyFormat.format(number);
+}
+
+/** Totals where centimes are noise (stock value in tables): 211600.4 → "211 600 MRU". */
+export function formatWholeCurrency(value: NumericInput): string {
+  const number = toNumber(value);
+  return number === null ? EMPTY : wholeCurrencyFormat.format(number);
 }
 
 /** Large amounts for KPI cards: 1250000 → "1,3 M MRU". */

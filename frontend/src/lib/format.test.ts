@@ -4,6 +4,7 @@ import {
   EMPTY,
   formatCompactCurrency,
   formatCurrency,
+  formatWholeCurrency,
   formatDate,
   formatDateTime,
   formatLongDate,
@@ -35,6 +36,8 @@ describe("numbers", () => {
   it("formats money in MRU with two decimals, from numbers or API decimal strings", () => {
     expect(formatCurrency("1234.5")).toBe(`1${THIN}234,50${NBSP}MRU`);
     expect(formatCurrency(0)).toBe(`0,00${NBSP}MRU`);
+    expect(formatWholeCurrency(211600.4)).toBe(`211${THIN}600${NBSP}MRU`);
+    expect(formatWholeCurrency(null)).toBe("—");
     expect(formatCurrency(-12)).toBe(`-12,00${NBSP}MRU`);
   });
 

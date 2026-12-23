@@ -4,6 +4,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "next-themes";
 import { useState, type ReactNode } from "react";
 
+import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+
 /** Creates the TanStack Query client with the app-wide defaults. */
 export function makeQueryClient(): QueryClient {
   return new QueryClient({
@@ -17,7 +20,7 @@ export function makeQueryClient(): QueryClient {
   });
 }
 
-/** Client-side providers shared by every page: data fetching and light / dark theme. */
+/** Client-side providers shared by every page: data fetching, theme, tooltips and toasts. */
 export function Providers({ children }: { children: ReactNode }) {
   // One client per browser session (useState keeps it across re-renders).
   const [queryClient] = useState(makeQueryClient);
@@ -25,7 +28,10 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-        {children}
+        <TooltipProvider delayDuration={300}>
+          {children}
+          <Toaster position="bottom-right" closeButton />
+        </TooltipProvider>
       </ThemeProvider>
     </QueryClientProvider>
   );
