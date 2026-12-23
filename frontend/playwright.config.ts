@@ -10,6 +10,8 @@ const isCI = Boolean(process.env.CI);
  */
 export default defineConfig({
   testDir: "./e2e",
+  // e2e/design needs `next dev` (/design is development-only): see playwright.design.config.ts.
+  testIgnore: "design/**",
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 2 : 0,

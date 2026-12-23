@@ -141,7 +141,12 @@ npm run test                     # Vitest
 npm run build
 npx playwright install           # une seule fois : navigateurs de test
 npm run test:e2e                 # Playwright sur le build de production
+npm run test:design              # /design : accessibilité, clavier, captures d'écran
 ```
+
+Si le conteneur `frontend` tourne déjà sur le port 3000, `npm run test:e2e` le réutilise :
+lancez `PORT=3300 npm run test:e2e` pour tester le build local. Les captures de `/design`
+sont écrites dans `docs/screenshots/design/`.
 
 Tout le dépôt : `pre-commit run --all-files`.
 
