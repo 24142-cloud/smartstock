@@ -31,7 +31,11 @@ from apps.accounts.serializers import (
     UserSerializer,
     UserUpdateSerializer,
 )
-from apps.accounts.throttles import LoginEmailRateThrottle, LoginRateThrottle
+from apps.accounts.throttles import (
+    LoginEmailRateThrottle,
+    LoginRateThrottle,
+    PasswordChangeRateThrottle,
+)
 from apps.core.permissions import IsAdmin
 from apps.core.serializers import ErrorSerializer
 
@@ -40,6 +44,7 @@ USERS_TAG = ["Utilisateurs"]
 
 ERRORS_400 = OpenApiResponse(ErrorSerializer, description="Données invalides.")
 ERRORS_401 = OpenApiResponse(ErrorSerializer, description="Non authentifié.")
+ERRORS_429 = OpenApiResponse(ErrorSerializer, description="Trop de tentatives.")
 ERRORS_403 = OpenApiResponse(ErrorSerializer, description="Réservé aux administrateurs.")
 ERRORS_404 = OpenApiResponse(ErrorSerializer, description="Utilisateur introuvable.")
 ERRORS_409 = OpenApiResponse(
@@ -83,7 +88,7 @@ class LoginView(PublicAuthView):
             200: LoginResponseSerializer,
             400: ERRORS_400,
             401: OpenApiResponse(ErrorSerializer, description="Email ou mot de passe incorrect."),
-            429: OpenApiResponse(ErrorSerializer, description="Trop de tentatives."),
+            429: ERRORS_429,
         },
         examples=[
             OpenApiExample(
@@ -169,6 +174,8 @@ class MeView(APIView):
 
 
 class ChangePasswordView(APIView):
+    throttle_classes = [PasswordChangeRateThrottle]
+
     @extend_schema(
         operation_id="auth_change_password",
         summary="Changer mon mot de passe",
@@ -179,7 +186,7 @@ class ChangePasswordView(APIView):
         ),
         tags=AUTH_TAG,
         request=ChangePasswordSerializer,
-        responses={204: None, 400: ERRORS_400, 401: ERRORS_401},
+        responses={204: None, 400: ERRORS_400, 401: ERRORS_401, 429: ERRORS_429},
     )
     def post(self, request: Request) -> Response:
         serializer = ChangePasswordSerializer(data=request.data, context={"request": request})

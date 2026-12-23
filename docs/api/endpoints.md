@@ -127,7 +127,7 @@ Cahier §5.1.
 | POST | `auth/logout/` | Tous | `{refresh}` | — | 204 ; 400 ; 401 |
 | GET | `auth/me/` | Tous | — | `UserMe` | 200 ; 401 |
 | PATCH | `auth/me/` | Tous | `{first_name?, last_name?, phone?}` | `UserMe` | 200 ; 400 ; 401 — `email`, `role` et `is_active` sont en lecture seule (400 s'ils sont envoyés) |
-| POST | `auth/change-password/` | Tous | `{current_password, new_password}` | — | 204 ; 400 (`current_password` incorrect, validateurs Django sur `new_password`) ; 401 |
+| POST | `auth/change-password/` | Tous | `{current_password, new_password}` | — | 204 ; 400 (`current_password` incorrect, validateurs Django sur `new_password`) ; 401 ; 429 (5 tentatives / minute par compte) |
 
 `UserMe` :
 
@@ -731,7 +731,7 @@ Servies par Next.js (`frontend/src/app/api/…`), appelées par le navigateur. E
 | POST | `/api/auth/login` | Appelle `auth/login/`, pose les cookies `ss_access` et `ss_refresh` (httpOnly, Secure, SameSite=Lax, `Path=/`) | `{user: UserMe}` (sans jeton) | 200 ; 400 ; 401 ; 429 (relais Django) |
 | POST | `/api/auth/logout` | Appelle `auth/logout/`, efface les cookies | — | 204 |
 | POST | `/api/auth/refresh` | Appelle `auth/refresh/`, remplace les cookies | `{ok: true}` | 200 ; 401 (cookies effacés) |
-| POST | `/api/auth/change-password` | Appelle `auth/change-password/` (qui révoque tous les jetons), puis reconnecte la session courante avec le nouveau mot de passe et remplace les cookies | — | 204 ; 400 ; 401 (relais Django) |
+| POST | `/api/auth/change-password` | Appelle `auth/change-password/` (qui révoque tous les jetons), puis reconnecte la session courante avec le nouveau mot de passe et remplace les cookies | — | 204 ; 400 ; 401 ; 429 (relais Django) |
 | * | `/api/backend/[...path]` | Proxy vers `/api/v1/<path>/` avec `Authorization: Bearer <ss_access>` ; un jeton d'accès expiré est d'abord renouvelé ; en cas de 401, rafraîchit une fois puis rejoue la requête. Les chemins `auth/login`, `auth/refresh`, `auth/logout` et `auth/change-password` sont refusés (404) : les jetons ne passent que par les routes `/api/auth/*` | réponse Django relayée (corps, statut, `Content-Type`, `Content-Disposition`, `Retry-After`) | statut Django ; 401 si le rafraîchissement échoue (cookies effacés) ; 403 `permission_denied` si l'en-tête `Origin` d'une requête d'écriture n'est pas celui de l'application ; 503 si l'API ne répond pas |
 
 Toutes les routes `POST` ci-dessus et toute requête d'écriture (`POST`, `PUT`, `PATCH`, `DELETE`) vers `/api/backend/*` exigent un en-tête `Origin` égal à l'origine de l'application (`APP_URL`) : avec les cookies `SameSite=Lax`, c'est la protection CSRF. Plusieurs requêtes simultanées avec un jeton expiré partagent un seul appel à `auth/refresh/` (la rotation met l'ancien jeton en liste noire).

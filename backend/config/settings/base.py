@@ -146,6 +146,7 @@ REST_FRAMEWORK = {
         "user": "120/minute",
         "login": "5/minute",
         "login_email": "10/minute",
+        "password_change": "5/minute",
     },
     # Requests come through the Next.js BFF, which forwards the browser's IP.
     "NUM_PROXIES": env.int("API_NUM_PROXIES", default=0),

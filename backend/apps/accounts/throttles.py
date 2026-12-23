@@ -1,9 +1,13 @@
-"""Rate limit of ``auth/login/``: 5 attempts per minute per client IP (``endpoints.md`` § 2)."""
+"""Rate limits of the endpoints that check a password (``endpoints.md`` § 2).
+
+``auth/login/``: 5 attempts per minute per client IP and 10 per account;
+``auth/change-password/``: 5 per minute per account.
+"""
 
 from collections.abc import Mapping
 
 from rest_framework.request import Request
-from rest_framework.throttling import SimpleRateThrottle
+from rest_framework.throttling import SimpleRateThrottle, UserRateThrottle
 from rest_framework.views import APIView
 
 from apps.accounts.models import User
@@ -39,3 +43,13 @@ class LoginEmailRateThrottle(SimpleRateThrottle):
         pk = User.objects.filter(email__iexact=email.strip()).values_list("pk", flat=True).first()
         ident = f"user-{pk}" if pk is not None else f"email-{email.strip().casefold()}"
         return self.cache_format % {"scope": self.scope, "ident": ident}
+
+
+class PasswordChangeRateThrottle(UserRateThrottle):
+    """5 attempts per minute per account on ``auth/change-password/``.
+
+    The view checks the current password: with a stolen session, the global per-user
+    limit would let a script guess it far faster than the login form allows.
+    """
+
+    scope = "password_change"

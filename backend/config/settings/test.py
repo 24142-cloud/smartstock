@@ -25,6 +25,7 @@ REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {
     "user": None,
     "login": "5/minute",
     "login_email": "10/minute",
+    "password_change": "5/minute",
 }
 
 # Static files are served by runserver / not needed: whitenoise is for production only.

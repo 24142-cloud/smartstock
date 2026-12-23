@@ -333,6 +333,20 @@ def test_change_password_wrong_current_400(api_client: APIClient, manager_user: 
     ]
 
 
+def test_change_password_throttled_after_5_attempts_429(
+    api_client: APIClient, manager_user: User
+) -> None:
+    api_client.force_authenticate(manager_user)
+    attempt = {"current_password": "faux", "new_password": "Nouveau-secret-2027"}
+    for _ in range(5):
+        assert api_client.post(CHANGE_PASSWORD, attempt).status_code == 400
+
+    response = api_client.post(CHANGE_PASSWORD, attempt)
+
+    assert response.status_code == 429
+    assert response.json()["type"] == "throttled"
+
+
 def test_change_password_applies_django_validators(
     api_client: APIClient, manager_user: User
 ) -> None:
