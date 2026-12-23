@@ -4,7 +4,7 @@ import type { ChartData } from "chart.js";
 import { Bar } from "react-chartjs-2";
 
 import { ChartFrame } from "./chart-frame";
-import { baseOptions, useChartTheme } from "./theme";
+import { baseOptions, useChartTheme, type AxisTitles } from "./theme";
 
 /** Stock movements per period: entrées (teal) vs sorties (zinc). */
 export function MovementsChart({
@@ -13,12 +13,15 @@ export function MovementsChart({
   exits,
   summary,
   height,
+  titles = { x: "Semaine", y: "Unités" },
 }: {
   labels: string[];
   entries: number[];
   exits: number[];
   summary: string;
   height?: number;
+  /** Axis titles with units; the defaults suit weekly data. */
+  titles?: AxisTitles;
 }) {
   const theme = useChartTheme();
   if (!theme) return <ChartFrame ready={false} summary={summary} height={height} />;
@@ -34,7 +37,12 @@ export function MovementsChart({
 
   return (
     <ChartFrame ready summary={summary} height={height}>
-      <Bar data={data} options={baseOptions<"bar">(theme)} aria-label={summary} role="img" />
+      <Bar
+        data={data}
+        options={baseOptions<"bar">(theme, titles)}
+        aria-label={summary}
+        role="img"
+      />
     </ChartFrame>
   );
 }

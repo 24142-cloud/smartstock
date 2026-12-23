@@ -19,7 +19,7 @@ import {
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 
-import { formatNumber } from "@/lib/format";
+import { forCanvas, formatNumber } from "@/lib/format";
 
 // Registered once for the whole app (tree-shaken Chart.js: only what the charts use).
 Chart.register(
@@ -106,11 +106,24 @@ export function tooltipLabel<T extends ChartType>(
 ): string {
   const value = typeof item.parsed === "number" ? item.parsed : (item.parsed as { y: number }).y;
   const label = (item.dataset as { label?: string }).label ?? "";
-  return `${label} : ${format(value)}`;
+  return forCanvas(`${label} : ${format(value)}`);
 }
 
-/** Options shared by every chart: fonts, colors, grid, legend and tooltip style. */
-export function baseOptions<T extends ChartType>(theme: ChartTheme): ChartOptions<T> {
+/** Axis titles: what the axis measures, with its unit (« Unités par semaine »). */
+export type AxisTitles = { x?: string; y?: string };
+
+/** A muted 12 px axis title, or nothing. */
+export function axisTitle(theme: ChartTheme, text: string | undefined) {
+  return text
+    ? { display: true, text, color: theme.text, font: { size: 12 }, padding: { top: 6, bottom: 2 } }
+    : { display: false };
+}
+
+/** Options shared by every chart: fonts, colors, grid, legend, tooltip and axis titles. */
+export function baseOptions<T extends ChartType>(
+  theme: ChartTheme,
+  titles: AxisTitles = {},
+): ChartOptions<T> {
   return {
     responsive: true,
     maintainAspectRatio: false,
@@ -154,6 +167,7 @@ export function baseOptions<T extends ChartType>(theme: ChartTheme): ChartOption
         grid: { display: false },
         border: { color: theme.border },
         ticks: { color: theme.text, font: { size: 12 }, maxRotation: 0, autoSkipPadding: 12 },
+        title: axisTitle(theme, titles.x),
       },
       y: {
         beginAtZero: true,
@@ -163,8 +177,9 @@ export function baseOptions<T extends ChartType>(theme: ChartTheme): ChartOption
           color: theme.text,
           font: { size: 12 },
           padding: 8,
-          callback: (value) => formatNumber(Number(value)),
+          callback: (value) => forCanvas(formatNumber(Number(value))),
         },
+        title: axisTitle(theme, titles.y),
       },
     },
   } as ChartOptions<T>;

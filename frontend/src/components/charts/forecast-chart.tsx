@@ -4,7 +4,9 @@ import type { ChartData, ChartOptions } from "chart.js";
 import { Line } from "react-chartjs-2";
 
 import { ChartFrame } from "./chart-frame";
-import { baseOptions, useChartTheme, withAlpha } from "./theme";
+import { forCanvas, formatNumber } from "@/lib/format";
+
+import { baseOptions, useChartTheme, withAlpha, type AxisTitles } from "./theme";
 
 export type ForecastPoint = {
   /** Axis label of the week (« 16/03 »). */
@@ -24,10 +26,13 @@ export function ForecastChart({
   points,
   summary,
   height,
+  titles = { x: "Semaine du", y: "Unités par semaine" },
 }: {
   points: ForecastPoint[];
   summary: string;
   height?: number;
+  /** Axis titles with units; the defaults suit weekly forecasts. */
+  titles?: AxisTitles;
 }) {
   const theme = useChartTheme();
   if (!theme) return <ChartFrame ready={false} summary={summary} height={height} />;
@@ -86,7 +91,7 @@ export function ForecastChart({
       },
     ],
   };
-  const options = baseOptions<"line">(theme);
+  const options = baseOptions<"line">(theme, titles);
   const legend = options.plugins?.legend;
   if (legend?.labels) {
     legend.labels.filter = (item) => item.text !== "Borne basse";
@@ -99,9 +104,11 @@ export function ForecastChart({
       label: (item) => {
         if (item.dataset.label === "Intervalle 80 %") {
           const lower = points[item.dataIndex]?.lower;
-          return `Intervalle 80 % : ${lower ?? "—"} à ${item.formattedValue}`;
+          return forCanvas(
+            `Intervalle 80 % : ${formatNumber(lower)} à ${formatNumber(item.parsed.y)}`,
+          );
         }
-        return `${item.dataset.label} : ${item.formattedValue}`;
+        return forCanvas(`${item.dataset.label} : ${formatNumber(item.parsed.y)}`);
       },
     };
   }

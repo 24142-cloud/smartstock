@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   EMPTY,
   formatCompactCurrency,
+  forCanvas,
   formatCurrency,
   formatWholeCurrency,
   formatDate,
@@ -112,5 +113,12 @@ describe("relative times", () => {
 
   it("defaults to the current time", () => {
     expect(formatRelative(new Date())).toBe("à l'instant");
+  });
+});
+
+describe("forCanvas", () => {
+  it("keeps the thousands separator visible on a canvas", () => {
+    expect(forCanvas(formatNumber(1800))).toBe("1\u00a0800");
+    expect(forCanvas(formatCurrency(1234.5))).toBe("1\u00a0234,50\u00a0MRU");
   });
 });

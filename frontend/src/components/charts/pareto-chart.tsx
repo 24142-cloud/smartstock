@@ -3,10 +3,16 @@
 import type { ChartData, ChartOptions } from "chart.js";
 import { Chart } from "react-chartjs-2";
 
-import { formatCompactCurrency, formatCurrency, formatPercent } from "@/lib/format";
+import {
+  CURRENCY,
+  forCanvas,
+  formatCompactCurrency,
+  formatCurrency,
+  formatPercent,
+} from "@/lib/format";
 
 import { ChartFrame } from "./chart-frame";
-import { baseOptions, useChartTheme } from "./theme";
+import { axisTitle, baseOptions, useChartTheme } from "./theme";
 
 export type ParetoItem = { label: string; value: number };
 
@@ -84,19 +90,24 @@ export function ParetoChart({
         callbacks: {
           label: (item: { dataset: { label?: string }; parsed: { y: number } }) =>
             item.dataset.label === "Part cumulée"
-              ? `Part cumulée : ${formatPercent(item.parsed.y / 100)}`
-              : `${item.dataset.label} : ${formatCurrency(item.parsed.y)}`,
+              ? forCanvas(`Part cumulée : ${formatPercent(item.parsed.y / 100)}`)
+              : forCanvas(`${item.dataset.label} : ${formatCurrency(item.parsed.y)}`),
         },
       },
     },
     scales: {
-      x: { ...base.scales?.x, ticks: { ...base.scales?.x?.ticks, display: false } },
+      x: {
+        ...base.scales?.x,
+        ticks: { ...base.scales?.x?.ticks, display: false },
+        title: axisTitle(theme, "Produits, du plus au moins consommé"),
+      },
       y: {
         ...base.scales?.y,
         ticks: {
           ...base.scales?.y?.ticks,
-          callback: (value: string | number) => formatCompactCurrency(Number(value)),
+          callback: (value: string | number) => forCanvas(formatCompactCurrency(Number(value))),
         },
+        title: axisTitle(theme, `Valeur consommée (${CURRENCY})`),
       },
       share: {
         position: "right",
@@ -108,8 +119,9 @@ export function ParetoChart({
           color: theme.text,
           font: { size: 12 },
           stepSize: 20,
-          callback: (value: string | number) => formatPercent(Number(value) / 100),
+          callback: (value: string | number) => forCanvas(formatPercent(Number(value) / 100)),
         },
+        title: axisTitle(theme, "Part cumulée (%)"),
       },
     },
   } as ChartOptions<"bar" | "line">;

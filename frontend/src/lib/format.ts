@@ -98,6 +98,15 @@ export function formatQuantity(value: NumericInput, unit?: string): string {
   return unit ? `${text} ${unit}` : text;
 }
 
+/**
+ * Text drawn on a canvas (chart ticks and tooltips): fr-FR groups thousands with a narrow
+ * no-break space (U+202F) that Geist has no glyph for on canvas, so "1 800" would read
+ * "1800". A regular no-break space keeps the grouping visible.
+ */
+export function forCanvas(text: string): string {
+  return text.replaceAll("\u202f", "\u00a0");
+}
+
 /** "1234.5" → "1 234,50 MRU". */
 export function formatCurrency(value: NumericInput): string {
   const number = toNumber(value);
