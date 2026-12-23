@@ -1,12 +1,4 @@
-import {
-  createCatalog,
-  expect,
-  expectAccessible,
-  settled,
-  STORAGE,
-  test,
-  uniqueTag,
-} from "./fixtures";
+import { createCatalog, expect, expectAccessible, STORAGE, test, uniqueTag } from "./fixtures";
 
 for (const theme of ["light", "dark"] as const) {
   test.describe(`accessibilité (${theme === "light" ? "clair" : "sombre"})`, () => {
@@ -69,12 +61,10 @@ for (const theme of ["light", "dark"] as const) {
         await page.goto(`/categories?q=${encodeURIComponent(category.name)}`);
         await page.getByRole("button", { name: category.name, exact: true }).click();
         await expect(page.getByRole("dialog")).toContainText(product.name);
-        await settled(page.getByRole("dialog"));
         await expectAccessible(page, "[role=dialog]");
         await page.keyboard.press("Escape");
         await page.getByRole("button", { name: "Nouvelle catégorie" }).click();
         await expect(page.getByRole("dialog")).toBeVisible();
-        await settled(page.getByRole("dialog"));
         await expectAccessible(page, "[role=dialog]");
       });
 

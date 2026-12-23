@@ -1,11 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import {
-  test as base,
-  expect,
-  type APIRequestContext,
-  type Locator,
-  type Page,
-} from "@playwright/test";
+import { test as base, expect, type APIRequestContext, type Page } from "@playwright/test";
 
 /** Demo accounts created by `python manage.py create_demo_accounts` (password: DEMO_PASSWORD). */
 export const ACCOUNTS = {
@@ -69,10 +63,21 @@ export function formAlert(page: Page) {
 }
 
 /**
- * WCAG 2.1 AA check of the current page. `within` limits it to one element: an open
- * modal, whose page behind is inert and dimmed by the overlay.
+ * WCAG 2.1 AA check of the current page, once its colors are final: the theme switch
+ * and the dialog fade-ins are transitions, and axe would read their in-between colors.
+ * `within` limits it to one element: an open modal, whose page behind is inert and
+ * dimmed by the overlay.
  */
 export async function expectAccessible(page: Page, within?: string) {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        // Loading spinners and skeleton pulses never end.
+        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+        .map((animation) => animation.finished.catch(() => undefined)),
+    ),
+  );
   const builder = new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]);
   const results = await (within ? builder.include(within) : builder).analyze();
   expect(results.violations).toEqual([]);
@@ -122,11 +127,4 @@ export async function createCatalog(request: APIRequestContext, baseURL: string,
 /** A short tag unique to this run and test, for names and references. */
 export function uniqueTag(): string {
   return `${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`.toUpperCase();
-}
-
-/** Waits for the open / fade-in animations of an element (axe checks the final colors). */
-export async function settled(locator: Locator) {
-  await locator.evaluate((element) =>
-    Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished)),
-  );
 }
