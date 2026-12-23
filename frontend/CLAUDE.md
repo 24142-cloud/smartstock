@@ -24,6 +24,7 @@ definition of done, Git rules). This file covers frontend rules only.
 
 Scripts in `package.json`: `dev`, `build`, `start` (standalone server), `lint`, `format`,
 `format:check`, `typecheck` (`next typegen && tsc --noEmit`), `test`, `test:e2e`,
+`test:design` (axe, keyboard and screenshots of the dev-only `/design` page),
 `gen:api` (reads `../docs/api/openapi.yaml` and writes `src/lib/api/schema.d.ts`, which is
 committed; CI fails if it is out of date).
 

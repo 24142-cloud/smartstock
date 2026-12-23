@@ -280,3 +280,13 @@ Add one line per important decision: `YYYY-MM-DD — decision — why`.
   the frontend Docker build does not need `docs/`.
 - 2026-12-22 — shadcn/ui initialised on Radix (`radix-nova` style); Vitest runs without
   `@vitejs/plugin-react` (not needed, and its Babel 8 peer conflicts with shadcn's Babel 7).
+- 2026-12-23 — TanStack Table pinned to 8.21.3 — v9 is still changing every few days;
+  v8 is the stable line shadcn's data-table examples use.
+- 2026-12-23 — `react-day-picker` 10 added: it is the dependency of the shadcn `Calendar`
+  behind the date picker (fr locale).
+- 2026-12-23 — `/design` runs only under `next dev` (`notFound()` in production); its own
+  Playwright config (`npm run test:design`) runs axe in light and dark, the keyboard checks
+  and writes `docs/screenshots/design/` — the main e2e suite only checks it returns 404.
+- 2026-12-23 — Muted labels on a muted surface (inactive tabs, segments, ⌘K hint) use
+  `text-foreground/70` instead of `--muted-foreground`, which is 4.1:1 on zinc-100 (below
+  WCAG AA); unchecked checkbox / radio borders use `--muted-foreground` (3:1 for controls).
