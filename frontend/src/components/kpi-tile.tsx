@@ -12,7 +12,9 @@ const VALUE_TONE: Record<KpiTone, string> = {
 };
 
 /**
- * One KPI: label 13 px muted, big bold value (32 px), one secondary line. `tone` colors the value
+ * One KPI: the value is the hero (32 px bold), with a 14 px muted label above and one
+ * secondary line below that wraps rather than being cut. Lay tiles out at most three per
+ * row at 1280 px, so a value like « 1,3 M MRU » has room. `tone` colors the value
  * (« En rupture » red and « Stock faible » amber when above zero). With `href`, the whole
  * tile opens the matching filtered list.
  */
@@ -33,18 +35,24 @@ export function KpiTile({
 }) {
   const body = (
     <>
-      <p className="text-[0.8125rem] font-medium text-muted-foreground">{label}</p>
+      <p className="text-sm font-medium text-muted-foreground">{label}</p>
       {loading ? (
         <>
-          <Skeleton className="mt-3 h-10 w-28 max-w-full" />
+          <Skeleton className="mt-2 h-10 w-28 max-w-full" />
           <Skeleton className="mt-1.5 h-4 w-32 max-w-full" />
         </>
       ) : (
         <>
-          <p data-numeric className={cn("mt-3 h-10 text-kpi font-bold", VALUE_TONE[tone])}>
+          <p
+            data-numeric
+            className={cn("mt-2 h-10 text-kpi font-bold whitespace-nowrap", VALUE_TONE[tone])}
+          >
             {value}
           </p>
-          <p className="mt-1.5 h-4 truncate text-xs text-muted-foreground">{hint}</p>
+          {/* Wraps instead of truncating: KPI text is never cut. */}
+          <p className="mt-1.5 min-h-4 text-xs leading-4 text-pretty text-muted-foreground">
+            {hint}
+          </p>
         </>
       )}
     </>

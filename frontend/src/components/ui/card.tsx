@@ -1,5 +1,5 @@
 import * as React from "react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 // The featured card redefines the text, ring and border tokens for its plum background,
 // so every child (descriptions, legends, focus rings, separators) stays readable.
