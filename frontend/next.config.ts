@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   // frontend/ is the project root: never trace files from a parent folder.
   outputFileTracingRoot: fileURLToPath(new URL(".", import.meta.url)),
   poweredByHeader: false,
+  // The dev badge sits on the sidebar's collapse button; errors still open the overlay.
+  devIndicators: false,
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
