@@ -183,3 +183,22 @@ export function formatRelative(value: DateInput, now: Date = new Date()): string
   }
   return spaced(relativeFormat.format(Math.round(seconds / 60), "minute"));
 }
+
+/**
+ * A count with its noun (and adjective) agreed: « Aucun produit », « 1 produit archivé »,
+ * « 12 catégories archivées ». French plurals here only add an « s ».
+ */
+export function countLabel(count: number, noun: string, adjective = "", feminine = false): string {
+  const s = count > 1 ? "s" : "";
+  const words = `${noun}${s}${adjective ? ` ${adjective}${s}` : ""}`;
+  if (count === 0)
+    return `${feminine ? "Aucune" : "Aucun"} ${noun}${adjective ? ` ${adjective}` : ""}`;
+  return `${formatNumber(count)} ${words}`;
+}
+
+/** « +22245257710 » → « +222 45 25 77 10 » (no-break spaces); other values as they are. */
+export function formatPhone(value: string | null | undefined): string {
+  if (!value) return EMPTY;
+  const match = /^\+222(\d{2})(\d{2})(\d{2})(\d{2})$/.exec(value);
+  return match ? ["+222", ...match.slice(1)].join(NBSP) : value;
+}

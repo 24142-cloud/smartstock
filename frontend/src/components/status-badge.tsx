@@ -155,3 +155,11 @@ export function ValuePill({
     </span>
   );
 }
+
+/**
+ * A badge placed straight on the lavender page (a page header): its tint is laid on a
+ * white pill, as inside a card — a tint over lavender does not reach 4.5:1.
+ */
+export function OnPage({ children }: { children: React.ReactNode }) {
+  return <span className="inline-flex rounded-full bg-card">{children}</span>;
+}

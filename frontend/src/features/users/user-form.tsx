@@ -1,25 +1,15 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import {
-  Controller,
-  useForm,
-  type FieldValues,
-  type Path,
-  type UseFormSetError,
-} from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { FormAlert } from "@/components/form-alert";
 import { FormField } from "@/components/form-field";
-import { Button } from "@/components/ui/button";
+import { FormFooter, FormSection, useSubmitError } from "@/components/form-page";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { applyApiErrors } from "@/lib/api/form-errors";
 import { cn } from "@/lib/utils";
 
 import { useCreateUser, useUpdateUser, type User } from "./api";
@@ -34,42 +24,6 @@ import {
 } from "./schemas";
 
 const LIST_PATH = "/utilisateurs";
-
-/** A titled form section: title and help on the left, fields on the right (two columns). */
-function FormSection({
-  title,
-  description,
-  children,
-}: {
-  title: string;
-  description: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="grid gap-6 border-b border-border p-6 last:border-b-0 lg:grid-cols-[16rem_1fr]">
-      <div className="space-y-1">
-        <h2 className="text-headline font-bold">{title}</h2>
-        <p className="text-sm text-muted-foreground">{description}</p>
-      </div>
-      <div className="grid content-start gap-5 md:grid-cols-2">{children}</div>
-    </section>
-  );
-}
-
-/** Sticky footer « Annuler » / « Enregistrer » at the bottom of a form page. */
-function FormFooter({ pending, submitLabel }: { pending: boolean; submitLabel: string }) {
-  return (
-    <div className="material sticky bottom-0 z-10 -mx-4 flex justify-end gap-2 border-t border-border bg-material px-4 py-3 md:-mx-8 md:px-8">
-      <Button variant="outline" asChild>
-        <Link href={LIST_PATH}>Annuler</Link>
-      </Button>
-      <Button type="submit" disabled={pending}>
-        {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-        {submitLabel}
-      </Button>
-    </div>
-  );
-}
 
 /** The role as two option cards, each saying what the role may do. */
 function RoleField({
@@ -122,15 +76,6 @@ function RoleField({
       ) : null}
     </fieldset>
   );
-}
-
-function useSubmitError<T extends FieldValues>(
-  setError: UseFormSetError<T>,
-  fields: Partial<Record<string, Path<T>>>,
-) {
-  const [formError, setFormError] = useState<string | null>(null);
-  const fail = (error: unknown) => setFormError(applyApiErrors(error, setError, fields));
-  return { formError, clear: () => setFormError(null), fail };
 }
 
 /** « Nouvel utilisateur »: identity, role and initial password. */
@@ -232,7 +177,7 @@ export function CreateUserForm() {
           </FormField>
         </FormSection>
       </div>
-      <FormFooter pending={isSubmitting} submitLabel="Créer l'utilisateur" />
+      <FormFooter cancelHref={LIST_PATH} pending={isSubmitting} submitLabel="Créer l'utilisateur" />
     </form>
   );
 }
@@ -316,7 +261,7 @@ export function EditUserForm({ user }: { user: User }) {
           />
         </FormSection>
       </div>
-      <FormFooter pending={isSubmitting} submitLabel="Enregistrer" />
+      <FormFooter cancelHref={LIST_PATH} pending={isSubmitting} submitLabel="Enregistrer" />
     </form>
   );
 }

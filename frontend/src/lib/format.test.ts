@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  countLabel,
   EMPTY,
   formatCompactCurrency,
   formatCurrency,
@@ -10,6 +11,7 @@ import {
   formatLongDate,
   formatNumber,
   formatPercent,
+  formatPhone,
   formatQuantity,
   formatRelative,
   formatTime,
@@ -147,5 +149,22 @@ describe("no narrow no-break space", () => {
     expect(formatNumber(1800)).toBe("1\u00a0800");
     expect(formatCurrency(1303815)).toBe("1\u00a0303\u00a0815,00\u00a0MRU");
     expect(formatQuantity(41, "j")).toBe("41\u00a0j");
+  });
+});
+
+describe("counts", () => {
+  it("agrees the noun and the adjective with the count", () => {
+    expect(countLabel(0, "produit")).toBe("Aucun produit");
+    expect(countLabel(0, "catégorie", "archivée", true)).toBe("Aucune catégorie archivée");
+    expect(countLabel(1, "fournisseur", "archivé")).toBe("1 fournisseur archivé");
+    expect(countLabel(1800, "produit")).toBe("1\u00a0800 produits");
+  });
+});
+
+describe("phones", () => {
+  it("groups a Mauritanian number by two digits", () => {
+    expect(formatPhone("+22245257710")).toBe("+222\u00a045\u00a025\u00a077\u00a010");
+    expect(formatPhone("")).toBe(EMPTY);
+    expect(formatPhone("+33612345678")).toBe("+33612345678");
   });
 });

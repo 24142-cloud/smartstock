@@ -57,3 +57,19 @@ describe("applyApiErrors", () => {
     expect(fieldError({ role: ["x"] }, "role")).toBe("x");
   });
 });
+
+describe("query parameters", () => {
+  it("joins the values of a filter with commas, as django-filter expects", async () => {
+    let url = "";
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      url = String(input);
+      return Response.json({ count: 0, next: null, previous: null, results: [] });
+    });
+    const { api } = await import("./client");
+
+    await api.GET("/api/v1/products/", { params: { query: { category: [1, 4], page: 2 } } });
+
+    expect(decodeURIComponent(url)).toContain("/api/backend/products?category=1,4&page=2");
+    fetchSpy.mockRestore();
+  });
+});

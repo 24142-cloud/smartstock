@@ -68,7 +68,12 @@ function origin(): string {
 }
 
 /** Typed client for client components (TanStack Query). */
-export const api = createClient<paths>({ baseUrl: origin(), fetch: bffFetch });
+export const api = createClient<paths>({
+  baseUrl: origin(),
+  fetch: bffFetch,
+  // Several values of a filter are comma separated (`?category=1,4`), as DRF expects.
+  querySerializer: { array: { style: "form", explode: false } },
+});
 api.use(sessionGuard);
 
 /** Returns `data`, or throws an `ApiError` with the API's French message. */
@@ -84,4 +89,11 @@ export function fieldError(errors: Record<string, unknown>, field: string): stri
   const value = errors[field];
   if (Array.isArray(value)) return typeof value[0] === "string" ? value[0] : undefined;
   return typeof value === "string" ? value : undefined;
+}
+
+/** The message to show for a failed call: the API's French message, or a generic one. */
+export function messageOf(error: unknown): string {
+  return error instanceof ApiError
+    ? error.message
+    : "Une erreur inattendue est survenue. Réessayez.";
 }
