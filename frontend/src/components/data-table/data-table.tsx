@@ -31,7 +31,11 @@ import { DataTablePagination } from "./pagination";
 import { responsiveClass } from "./types";
 
 /** Pinned cells: a solid background, and an edge while rows scroll underneath. */
-const PINNED_CLASS = "sticky right-0 z-[1] bg-card";
+// Header cells are already sticky on the material: they only need the right edge.
+const PINNED_HEAD_CLASS = "right-0 z-[3]";
+// Body cells: opaque, and the row hover carried onto the pinned cell.
+const PINNED_BODY_CLASS =
+  "sticky right-0 z-[1] bg-card group-hover/row:bg-[color-mix(in_srgb,var(--card),var(--foreground)_4%)]";
 // A 1 px pseudo-element: collapsed table borders and cell shadows do not paint on sticky cells.
 const PINNED_SCROLLING_CLASS =
   "before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-px before:bg-border before:shadow-[-4px_0_8px_rgb(0_0_0/0.14)] dark:before:shadow-[-4px_0_8px_rgb(0_0_0/0.6)]";
@@ -121,21 +125,33 @@ export function DataTable<TData>({
   const scrolling = useHasHiddenRightEdge();
 
   /** Alignment, width, responsive and pinning classes shared by header and body cells. */
-  const cellClass = (column: (typeof visibleColumns)[number]) => {
+  const cellClass = (column: (typeof visibleColumns)[number], part: "head" | "body" = "body") => {
     const meta = column.columnDef.meta;
+    const pinned = meta?.pin === "right";
     return cn(
       meta?.align === "right" && "text-right",
       meta?.className,
       responsiveClass(column, columnVisibility),
-      meta?.pin === "right" && PINNED_CLASS,
-      meta?.pin === "right" && scrolling.hidden && PINNED_SCROLLING_CLASS,
+      pinned && (part === "head" ? PINNED_HEAD_CLASS : PINNED_BODY_CLASS),
+      pinned && scrolling.hidden && PINNED_SCROLLING_CLASS,
     );
   };
 
   return (
-    <div ref={scrolling.ref} className="overflow-hidden rounded-xl border border-border bg-card">
+    // No overflow-hidden here: it would stop the sticky header.
+    <div ref={scrolling.ref} className="rounded-xl bg-card shadow-card">
       {toolbar?.(table)}
-      <Table aria-label={label} aria-busy={isLoading || undefined}>
+      <Table
+        aria-label={label}
+        aria-busy={isLoading || undefined}
+        // Below 1280 px the table scrolls sideways. From 1280 px the columns fit, so the box
+        // stays open and the header sticks under the top bar, unless the user shows enough
+        // columns to overflow: then it scrolls sideways too.
+        containerClassName={cn(
+          "max-xl:overflow-x-auto",
+          scrolling.overflows ? "xl:overflow-x-auto" : "xl:overflow-x-visible",
+        )}
+      >
         <TableHeader>
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow key={headerGroup.id} className="hover:bg-transparent">
@@ -147,7 +163,7 @@ export function DataTable<TData>({
                     aria-sort={
                       sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined
                     }
-                    className={cellClass(header.column)}
+                    className={cellClass(header.column, "head")}
                   >
                     {header.isPlaceholder
                       ? null
@@ -205,17 +221,26 @@ export function DataTable<TData>({
 }
 
 /**
- * Whether the table is wider than its box and not scrolled to the right end: the pinned
- * column then gets an edge, so rows visibly slide under it.
+ * Whether the table is wider than its box (`overflows`), and whether it is not scrolled to
+ * the right end (`hidden`): the pinned column then gets an edge, so rows visibly slide
+ * under it.
  */
 function useHasHiddenRightEdge() {
   const ref = useRef<HTMLDivElement>(null);
-  const [hidden, setHidden] = useState(false);
+  const [state, setState] = useState({ overflows: false, hidden: false });
 
   useEffect(() => {
     const box = ref.current?.querySelector<HTMLElement>('[data-slot="table-container"]');
     if (!box) return;
-    const update = () => setHidden(box.scrollLeft + box.clientWidth < box.scrollWidth - 1);
+    const update = () => {
+      const overflows = box.scrollWidth > box.clientWidth + 1;
+      const hidden = overflows && box.scrollLeft + box.clientWidth < box.scrollWidth - 1;
+      setState((current) =>
+        current.overflows === overflows && current.hidden === hidden
+          ? current
+          : { overflows, hidden },
+      );
+    };
     update();
     box.addEventListener("scroll", update, { passive: true });
     const observer = new ResizeObserver(update);
@@ -228,5 +253,5 @@ function useHasHiddenRightEdge() {
     };
   }, []);
 
-  return { ref, hidden };
+  return { ref, ...state };
 }

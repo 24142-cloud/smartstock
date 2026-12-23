@@ -25,7 +25,7 @@ export function DataTableRowActions({ label, actions }: { label: string; actions
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon-sm" aria-label={`Actions pour ${label}`}>
-          <Ellipsis strokeWidth={1.75} />
+          <Ellipsis strokeWidth={1.5} />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">

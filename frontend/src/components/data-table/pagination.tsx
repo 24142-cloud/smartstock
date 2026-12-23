@@ -62,7 +62,7 @@ export function DataTablePagination<TData>({ table }: { table: Table<TData> }) {
             disabled={!table.getCanPreviousPage()}
             aria-label="Page précédente"
           >
-            <ChevronLeft strokeWidth={1.75} />
+            <ChevronLeft strokeWidth={1.5} />
           </Button>
           <Button
             variant="outline"
@@ -71,7 +71,7 @@ export function DataTablePagination<TData>({ table }: { table: Table<TData> }) {
             disabled={!table.getCanNextPage()}
             aria-label="Page suivante"
           >
-            <ChevronRight strokeWidth={1.75} />
+            <ChevronRight strokeWidth={1.5} />
           </Button>
         </div>
       </div>

@@ -58,7 +58,7 @@ export function DataTableToolbar<TData>({
         <div className="relative min-w-0 flex-1 @[66rem]:max-w-70">
           <Search
             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-            strokeWidth={1.75}
+            strokeWidth={1.5}
             aria-hidden
           />
           <Input
@@ -67,7 +67,7 @@ export function DataTableToolbar<TData>({
             onChange={(event) => onSearchChange(event.target.value)}
             placeholder={searchPlaceholder}
             aria-label={searchPlaceholder.replace(/…$/, "")}
-            className="pl-9"
+            className="rounded-full pl-9"
           />
         </div>
         {filters ? (
@@ -76,7 +76,7 @@ export function DataTableToolbar<TData>({
             <Popover>
               <PopoverTrigger asChild>
                 <Button variant="outline" className="@[66rem]:hidden">
-                  <ListFilter className="text-muted-foreground" strokeWidth={1.75} aria-hidden />
+                  <ListFilter className="text-muted-foreground" strokeWidth={1.5} aria-hidden />
                   <ToolbarLabel>Filtres</ToolbarLabel>
                   {chips.length > 0 ? (
                     <span className="flex h-5 min-w-5 items-center justify-center rounded-sm bg-primary/10 px-1 text-xs text-primary tabular-nums">
@@ -98,7 +98,7 @@ export function DataTableToolbar<TData>({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline">
-                  <Columns3 className="text-muted-foreground" strokeWidth={1.75} aria-hidden />
+                  <Columns3 className="text-muted-foreground" strokeWidth={1.5} aria-hidden />
                   <ToolbarLabel>Colonnes</ToolbarLabel>
                 </Button>
               </DropdownMenuTrigger>
@@ -129,13 +129,13 @@ export function DataTableToolbar<TData>({
           <ul className="flex flex-wrap items-center gap-1.5" aria-label="Filtres actifs">
             {chips.map((chip) => (
               <li key={chip.id}>
-                <span className="inline-flex h-6 items-center gap-1 rounded-md border border-border bg-muted pr-0.5 pl-2 text-xs">
+                <span className="inline-flex h-6 items-center gap-1 rounded-full bg-muted pr-0.5 pl-2.5 text-xs">
                   {chip.label}
                   <button
                     type="button"
                     onClick={chip.onRemove}
                     aria-label={`Retirer le filtre ${chip.label}`}
-                    className="flex size-5 items-center justify-center rounded-sm text-muted-foreground transition-colors duration-150 outline-none hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                    className="flex size-5 items-center justify-center rounded-full text-muted-foreground transition-colors duration-200 outline-none hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <X className="size-3" strokeWidth={2} aria-hidden />
                   </button>

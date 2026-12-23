@@ -37,10 +37,10 @@ export function DataTableFacetedFilter({
     <Popover>
       <PopoverTrigger asChild>
         <Button variant="outline" className={cn(selected.length > 0 && "border-primary/40")}>
-          <ListFilter className="text-muted-foreground" strokeWidth={1.75} aria-hidden />
+          <ListFilter className="text-muted-foreground" strokeWidth={1.5} aria-hidden />
           {title}
           {selected.length > 0 ? (
-            <span className="rounded-sm bg-primary-subtle px-1 text-xs font-medium text-primary tabular-nums">
+            <span className="rounded-full bg-system-blue/12 px-1.5 text-xs font-medium text-info tabular-nums">
               {selected.length}
             </span>
           ) : null}
