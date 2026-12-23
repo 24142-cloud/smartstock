@@ -122,7 +122,7 @@ Cahier §5.1.
 
 | Méthode | Chemin | Rôles | Corps | Réponse | Codes |
 |---|---|---|---|---|---|
-| POST | `auth/login/` | Public | `{email, password}` | `{access, refresh, user: UserMe}` | 200 ; 400 champ manquant ; 401 « Email ou mot de passe incorrect. » ; 429 après 5 tentatives / minute / IP |
+| POST | `auth/login/` | Public | `{email, password}` | `{access, refresh, user: UserMe}` | 200 ; 400 champ manquant ; 401 « Email ou mot de passe incorrect. » ; 429 après 5 tentatives / minute / IP, ou 10 / minute / compte |
 | POST | `auth/refresh/` | Public | `{refresh}` | `{access, refresh}` (rotation : l'ancien refresh est mis en liste noire) | 200 ; 400 ; 401 jeton invalide, expiré ou révoqué |
 | POST | `auth/logout/` | Tous | `{refresh}` | — | 204 ; 400 ; 401 |
 | GET | `auth/me/` | Tous | — | `UserMe` | 200 ; 401 |
@@ -140,7 +140,7 @@ Cahier §5.1.
 }
 ```
 
-Les connexions réussies et échouées sont journalisées (`LOGIN`, `LOGIN_FAILED`), sans le mot de passe. Après `change-password`, tous les jetons de rafraîchissement existants de l'utilisateur sont révoqués et le BFF reconnecte la session courante.
+Les connexions réussies et échouées sont journalisées (`LOGIN`, `LOGIN_FAILED`), sans le mot de passe. L'adresse IP (limite de connexion, journal) est lue dans `X-Forwarded-For` quand `API_NUM_PROXIES` ≥ 1 (le BFF Next.js transmet celle du navigateur) ; comme un client peut forger cet en-tête si l'application est exposée sans proxy inverse, une seconde limite de 10 tentatives / minute s'applique par compte (email). Le jeton de rafraîchissement porte une revendication `role`, utilisée seulement par `proxy.ts` pour l'orientation (l'API revérifie le rôle en base à chaque requête). Après `change-password`, tous les jetons de rafraîchissement existants de l'utilisateur sont révoqués et le BFF reconnecte la session courante.
 
 ---
 
@@ -727,7 +727,10 @@ Servies par Next.js (`frontend/src/app/api/…`), appelées par le navigateur. E
 | POST | `/api/auth/login` | Appelle `auth/login/`, pose les cookies `ss_access` et `ss_refresh` (httpOnly, Secure, SameSite=Lax, `Path=/`) | `{user: UserMe}` (sans jeton) | 200 ; 400 ; 401 ; 429 (relais Django) |
 | POST | `/api/auth/logout` | Appelle `auth/logout/`, efface les cookies | — | 204 |
 | POST | `/api/auth/refresh` | Appelle `auth/refresh/`, remplace les cookies | `{ok: true}` | 200 ; 401 (cookies effacés) |
-| * | `/api/backend/[...path]` | Proxy vers `/api/v1/<path>` avec `Authorization: Bearer <ss_access>` ; en cas de 401, rafraîchit une fois puis rejoue la requête | réponse Django relayée (corps, statut, `Content-Type`, `Content-Disposition`) | statut Django ; 401 si le rafraîchissement échoue |
+| POST | `/api/auth/change-password` | Appelle `auth/change-password/` (qui révoque tous les jetons), puis reconnecte la session courante avec le nouveau mot de passe et remplace les cookies | — | 204 ; 400 ; 401 (relais Django) |
+| * | `/api/backend/[...path]` | Proxy vers `/api/v1/<path>/` avec `Authorization: Bearer <ss_access>` ; un jeton d'accès expiré est d'abord renouvelé ; en cas de 401, rafraîchit une fois puis rejoue la requête. Les chemins `auth/login`, `auth/refresh`, `auth/logout` et `auth/change-password` sont refusés (404) : les jetons ne passent que par les routes `/api/auth/*` | réponse Django relayée (corps, statut, `Content-Type`, `Content-Disposition`, `Retry-After`) | statut Django ; 401 si le rafraîchissement échoue (cookies effacés) ; 403 `permission_denied` si l'en-tête `Origin` d'une requête d'écriture n'est pas celui de l'application ; 503 si l'API ne répond pas |
+
+Toutes les routes `POST` ci-dessus et toute requête d'écriture (`POST`, `PUT`, `PATCH`, `DELETE`) vers `/api/backend/*` exigent un en-tête `Origin` égal à l'origine de l'application (`APP_URL`) : avec les cookies `SameSite=Lax`, c'est la protection CSRF. Plusieurs requêtes simultanées avec un jeton expiré partagent un seul appel à `auth/refresh/` (la rotation met l'ancien jeton en liste noire).
 
 ---
 

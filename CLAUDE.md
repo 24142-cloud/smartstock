@@ -207,7 +207,7 @@ Never run `docker compose down -v`: it deletes the database volume.
       exit, receiving a purchase order and an analytics run), ERD, API endpoint list
 - [x] Phase 3 — Scaffolding: docker compose, Django project, Next.js project, settings
       per environment, CI, pre-commit, README
-- [ ] Phase 4 — Design system and UI shell: tokens, themed components, `/design` page
+- [x] Phase 4 — Design system and UI shell: tokens, themed components, `/design` page
       (**screenshots sent to me for approval before any feature page**), then custom User
       + roles, JWT login/refresh/logout via BFF, protected layout, sidebar by role, header
       with notifications and ⌘K, account page
@@ -314,3 +314,21 @@ Add one line per important decision: `YYYY-MM-DD — decision — why`.
 - 2026-12-23 — Number formatting uses U+00A0 everywhere (helpers no longer emit U+202F) and
   body text gets 0.1 em word spacing — Plus Jakarta Sans has no U+202F glyph and a very
   narrow space, so « 1 800 » and « 41 j » collapsed.
+- 2026-12-23 — The API reads the client IP from `X-Forwarded-For` (`API_NUM_PROXIES=1`, the
+  BFF forwards the browser's) and login is also limited to 10 / minute per account — the
+  per-IP limit and the audit IP need the real client, and a forged header cannot bypass
+  the per-account limit.
+- 2026-12-23 — The refresh token carries a `role` claim, read only by `proxy.ts` to route
+  users — no API call per navigation; the API checks the role in the database each time.
+- 2026-12-23 — BFF route `/api/auth/change-password`: Django revokes every token, the BFF
+  signs the current session in again — the user stays signed in on this device only.
+  Token endpoints are refused by `/api/backend/*`; every BFF write checks `Origin` (CSRF).
+- 2026-12-23 — Nav items carry a `built` flag: the sidebar and ⌘K list only built pages
+  (all of them on `/design`); each role lands on its first available page (admin
+  `/utilisateurs`, gestionnaire `/compte` until the dashboard exists) — no dead link.
+- 2026-12-23 — With `cacheComponents`, per-user data is read inside `<Suspense>` (the
+  session in the `(app)` layout) or on the client with TanStack Query behind skeletons;
+  pages stay synchronous so their static shell prerenders.
+- 2026-12-23 — Playwright runs against the real Django API with the demo accounts (CI
+  starts PostgreSQL, Redis and `runserver`); each test sends its own `X-Forwarded-For` so
+  the login limit applies per test.

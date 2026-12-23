@@ -63,7 +63,7 @@ cp .env.example .env            # valeurs de développement prêtes à l'emploi
 # Services backend dans Docker
 docker compose up -d --build db redis backend worker beat
 docker compose exec backend python manage.py migrate
-docker compose exec backend python manage.py createsuperuser   # compte admin local
+docker compose exec backend python manage.py create_demo_accounts   # comptes de démonstration
 
 # Frontend en natif (rechargement rapide)
 cd frontend
@@ -80,7 +80,22 @@ Hooks Git (facultatif, recommandé) : `pip install pre-commit && pre-commit inst
 cp .env.example .env
 docker compose up --build       # http://localhost:3000, API sur http://localhost:8000
 docker compose exec backend python manage.py migrate
+docker compose exec backend python manage.py create_demo_accounts
 ```
+
+### Comptes de démonstration
+
+`create_demo_accounts` crée (ou remet à zéro) deux comptes et affiche leurs identifiants.
+Le mot de passe est celui de `DEMO_PASSWORD` dans `.env` (`--password` pour en choisir un
+autre).
+
+| Rôle | Email | Mot de passe |
+|---|---|---|
+| Administrateur | `admin@smartstock.mr` | valeur de `DEMO_PASSWORD` |
+| Gestionnaire de stock | `gestionnaire@smartstock.mr` | valeur de `DEMO_PASSWORD` |
+
+Un mot de passe oublié est réinitialisé par un administrateur (page Utilisateurs →
+« Définir le mot de passe »).
 
 ---
 
@@ -144,15 +159,20 @@ npm run test:e2e                 # Playwright sur le build de production
 npm run test:design              # /design : accessibilité, clavier, captures d'écran
 ```
 
-Si le conteneur `frontend` tourne déjà sur le port 3000, `npm run test:e2e` le réutilise :
-lancez `PORT=3300 npm run test:e2e` pour tester le build local. Les captures de `/design`
+Playwright parle à la vraie API (`BACKEND_URL`, par défaut `http://localhost:8000`) et se
+connecte avec les comptes de démonstration : lancez `create_demo_accounts` avant, avec
+le même `DEMO_PASSWORD`. Si le conteneur `frontend` tourne déjà sur le port 3000,
+`npm run test:e2e` le réutilise : lancez `PORT=3300 npm run test:e2e` pour tester le build
+local. Captures 1280×720 des pages : `SCREENSHOTS=1 npm run test:e2e -- screenshots`
+(dans `test-results/screenshots/`). Les captures de `/design`
 sont écrites dans `docs/screenshots/design/`.
 
 Tout le dépôt : `pre-commit run --all-files`.
 
 La CI GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) exécute les
 mêmes vérifications, vérifie que `docs/api/openapi.yaml` et les types générés sont à jour,
-puis lance Playwright (suite complète sur Chromium, suite smoke sur Firefox et WebKit).
+puis lance Playwright contre une API Django démarrée dans le job (suite complète sur
+Chromium, suite smoke sur Firefox et WebKit).
 
 ---
 
