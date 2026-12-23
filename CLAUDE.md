@@ -303,3 +303,8 @@ Add one line per important decision: `YYYY-MM-DD — decision — why`.
   table columns get a `priority` (low = hidden below 1366 px, still in « Colonnes ») and
   row actions are pinned; the table toolbar is one row whose filters collapse into
   « Filtres » by container width — reused by every list page.
+- 2026-12-23 — Visual direction: light lavender background, white 24 px cards, deep plum
+  primary, lime accent, pill controls, Plus Jakarta Sans (replaces Geist Sans), translucent
+  sidebar / top bar / table header only; status colors (green / amber / coral) never lime;
+  every text pair checked for WCAG AA — the user's chosen style, adapted for a data-heavy
+  accessible app (an Apple-like variant was tried first and dropped).

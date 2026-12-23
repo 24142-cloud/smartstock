@@ -107,63 +107,100 @@ frontend/
 
 ## Design system — must look professional, never AI-generated
 
-Reference feel: professional B2B tools such as Linear, Stripe Dashboard, Vercel
-dashboard — calm, dense, precise, trustworthy. The values below are **decisions, not
-suggestions**: use exactly these so every page looks like the same product.
+Direction: a soft **lavender / periwinkle** world with **white cards**, a **deep plum**
+primary color and a fresh **lime** accent; very rounded shapes, big bold headings and KPI
+numbers, generous spacing, soft shadows, a calm feel. It is adapted for a data-heavy,
+accessible app: every text / background pair passes WCAG AA. The values below are
+**decisions, not suggestions**: use exactly these so every page looks like the same
+product. (Mood reference: `docs/design/references/`, git-ignored — someone else's work,
+inspiration only, never copied.)
 
-**Never**: gradients, glassmorphism, glows, neon, emoji in the UI, decorative
-illustrations, AI-generated images, big hero banners, "Bienvenue ! 👋" filler cards, a
-random icon on every card title, rainbow charts, heavy shadows, everything wrapped in
-cards, centered marketing layouts, fake testimonials, fake numbers, links or buttons that
-lead nowhere (e.g. no "Mot de passe oublié ?" link without a real flow — write
+**Never**: gradients as decoration, glassmorphism (the only translucency is the
+material of the sidebar, the top bar and the sticky table header), neon, emoji in the UI,
+decorative illustrations, AI-generated images, big marketing hero banners,
+"Bienvenue ! 👋" filler cards, a random icon on every card title, rainbow charts, heavy
+shadows, small white or pale text on lavender, lime used as a status color, centered
+marketing layouts, fake testimonials, fake numbers, links or buttons that lead nowhere
+(e.g. no "Mot de passe oublié ?" link without a real flow — write
 « Mot de passe oublié ? Contactez votre administrateur. » instead).
 
 ### Tokens (defined once as CSS variables in `globals.css`, used through Tailwind)
 
 | Token | Light | Dark |
 |-------|-------|------|
-| App background | zinc-50 `#fafafa` | zinc-950 `#09090b` |
-| Surface (cards, tables, sidebar) | white | zinc-900 `#18181b` |
-| Border | zinc-200 `#e4e4e7` | zinc-800 `#27272a` |
-| Text | zinc-900 `#18181b` | zinc-50 `#fafafa` |
-| Muted text | zinc-500 `#71717a` | zinc-400 `#a1a1aa` |
-| Accent (primary button, active nav, focus ring, main chart series) | teal-700 `#0f766e`, hover teal-800 | teal-400 `#2dd4bf` with zinc-950 text |
-| Success / OK | emerald-600 | emerald-400 |
-| Warning / stock faible | amber-600 | amber-400 |
-| Danger / rupture / risque élevé | red-600 | red-400 |
-| Info | sky-600 | sky-400 |
+| App background `--background` | light lavender `#ecebfa` | near-black plum `#14111c` |
+| Card / table / dialog `--card` | `#ffffff` | `#1f1a2b` |
+| Raised surface `--raised`, `--popover` | `#ffffff` | `#2a2438` |
+| Chips, inactive pills, segment tracks `--muted` | pale lavender `#e6e5fa` | `#2f2940` |
+| Text `--foreground` | deep plum `#241d35` (13.7:1) | `#f3f1fa` |
+| Secondary text `--muted-foreground` | `#5e5775` (5.5:1 on pale lavender) | `#ada6c2` |
+| Primary `--primary` (primary button, active nav chip, selected segment, switch on) | deep plum `#2b2140`, hover `#3a2e55`, white text (15:1) | light lavender `#b4b1f4` with plum text `#1b1528` (8.9:1) |
+| Lavender `--lavender` | `#8f8dd6` — fills, chart series, accents only, **never behind small text** | `#a9a7f0` |
+| Lime `--lime` | `#d7f36b` with plum text (13:1) — highlight, one accent action (`variant="lime"`), logo, avatar | same |
+| Focus ring `--ring` / links `--link` | `#6461c4` / `#4a46b0` | `#b4b1f4` |
+| Hairlines `--border` / field outlines `--input` | plum at 8 % / 16 % | white at 8 % / 14 % |
 
-- Status badges: subtle style — light `bg-{color}-50 text-{color}-700 ring-1 ring-inset
-  ring-{color}-600/20`, dark `bg-{color}-500/10 text-{color}-400 ring-{color}-500/20`.
-  One mapping everywhere: En stock = emerald, Stock faible = amber, Rupture = red,
-  Risque élevé / moyen / faible = red / amber / zinc, Priorité haute / moyenne / basse =
-  red / amber / zinc, ABC/XYZ classes = neutral zinc badge with mono text (`AX`),
-  commande En attente / Partiellement reçue / Reçue / Annulée = sky / amber / emerald /
-  zinc.
-- Charts: main series teal-600, comparison / baseline zinc-400, actual values zinc-900
-  (zinc-100 in dark), forecast teal-600 dashed, 80 % interval teal-600 at 12 % opacity,
-  seuil minimal amber-500 dashed line, point de commande teal-600 dotted line.
+- **Status colors are separate from lime** (fill / text on its 14 % tint, AA checked):
+  En stock = green `#1f9d6a` / `#11633f`, Stock faible = amber `#e8930c` / `#854600`,
+  Rupture / risque élevé = coral red `#e5534b` / `#ae2a22`, info = lavender-blue
+  `#6461c4` / `#3b3896`, neutral = gray `#8a8499` / `#5e5775` (dark: lighter text on an
+  18 % tint). Badges are soft tinted pills (`StatusBadge`, `TONE_CLASSES`).
+  One mapping everywhere: En stock = green, Stock faible = amber, Rupture = coral,
+  Risque élevé / moyen / faible = coral / amber / gray, Priorité haute / moyenne / basse =
+  coral / amber / gray, ABC/XYZ classes = neutral pill with mono text (`AX`), commande En
+  attente / Partiellement reçue / Reçue / Annulée = info / amber / green / gray.
+- Values in tables and lists (durations, days of cover, delays) are shown in soft pale
+  lavender pills (`ValuePill`), not colored: a pill is never a status.
+- Destructive buttons use `--destructive-solid` `#b42f26` with white text (6.2:1).
 
-**Typography**: Geist Sans via `next/font` for everything; Geist Mono for codes and
-references (`PRD-00123`, `CMD-2026-0042`).
-Page title `text-2xl font-semibold tracking-tight` (24 px) · section title `text-base
-font-semibold` (16 px) · body `text-sm` (14 px) · table cells 13 px · labels and badges
-`text-xs` (12 px) · KPI values `text-2xl font-semibold`. Every number uses `tabular-nums`.
+**Typography**: Plus Jakarta Sans via `next/font` (variable) for the UI and headings;
+Geist Mono for codes and references (`PRD-00123`, `CMD-2026-0042`).
+Page title `text-title font-bold` (32 px, −0.02 em) · section and card titles
+`text-headline font-bold` (18 px) · body `text-sm` (14 px), page descriptions 15 px ·
+table cells 13 px · labels and badges `text-xs` (12 px) · KPI values `text-kpi font-bold`
+(32 px) with a 13 px muted label. Every number uses `tabular-nums`.
 
-**Sizes and spacing** (8 px grid):
-- Sidebar 240 px (collapsed 56 px), top bar 56 px, content max width 1400 px,
-  page padding 24 px (16 px on mobile), gaps 16 px / 24 px, card padding 20 px.
-- Buttons and inputs 36 px high, table rows 40 px, radius 8 px for cards / dialogs and
-  6 px for buttons / inputs / badges.
-- 1 px borders instead of shadows; `shadow-sm` only on dropdowns, popovers and dialogs.
-- lucide icons 16 px (stroke 1.75) in buttons and tables, 18 px in the sidebar. Icons only
-  where they help scanning (navigation, action buttons, status).
-- Motion: 150 ms ease-out for hover / press, 200 ms for dialogs and sheets, nothing that
-  bounces; respect `prefers-reduced-motion`.
+**Shapes, spacing and depth** (8 px grid):
+- Sidebar 240 px (collapsed icon rail 64 px), top bar 56 px, content max width 1400 px,
+  page padding 32 px (16 px on mobile), gaps 16 px / 24 px, card padding 20–24 px.
+- Radii: cards, dialogs and grouped lists 24 px (`rounded-xl`); menus and popovers 16 px;
+  inputs 12 px; buttons, badges, chips, segmented controls, tabs, switches and search
+  fields are pills (`rounded-full`); icon buttons are round.
+- Buttons and inputs 36 px high; table rows 44 px.
+- Depth comes from the white card on lavender plus a soft plum-tinted shadow
+  (`shadow-card`; `shadow-raised` on hover, `shadow-popover` on floating surfaces),
+  not from borders. Hairline separators (`--border`) inside lists and tables only.
+- Materials: the sidebar, the top bar and the sticky table header are translucent
+  (`.material`: blur 20 px, saturate 180 %). Nothing else is translucent.
+- lucide icons 16 px (stroke 1.5) in buttons and tables; in the sidebar each item has a
+  round 32 px icon chip.
 
-**Brand**: name « SmartStock ». Wordmark = a simple geometric mark drawn as an SVG
-component (three stacked rounded bars in the accent color) + "SmartStock" in Geist
-semibold. Favicon from the same mark. Browser titles like « Produits · SmartStock ».
+**Controls**: pill segmented controls (Jour / Semaine / Mois; the selected segment is a
+plum pill); pill tabs; pill switch (plum when on); grouped inset lists (`GroupedList`:
+a rounded white group, label left, value or control right, inset hairlines) for
+settings, the account page, product information and short forms.
+
+**Tables**: inside a white card; 44 px rows; no vertical lines; hairline row separators;
+sticky header on the translucent material under the top bar (from 1280 px, when the
+columns fit; below that the table scrolls sideways); subtle row hover; values in pills.
+Structural rules stay: État column, low-priority columns hidden below 1366 px, pinned
+actions column, one-row toolbar.
+
+**Charts** (Chart.js, shared theme in `components/charts/theme.ts`): smooth lines
+(tension 0.4, no dots) in lavender (`--chart-1`, main series) and lime (`--chart-lime`,
+deep lime `#6f9e0a` in light mode so a line keeps 3:1 on white); thin pill bars in lime /
+lavender / pale lavender; light horizontal gridlines only; a very soft area fill under the
+main series; the hovered point is a ringed dot with a pill tooltip (plum, white text) and
+a soft vertical lavender glow behind it. Forecast lime dashed inside its 80 % band (lime
+16 %), actual values plum, seuil minimal amber dashed. fr-FR ticks and axis titles with
+units.
+
+**Motion**: 200–250 ms, `cubic-bezier(0.25, 0.1, 0.25, 1)`; dialogs fade in and scale
+from 0.97; sheets slide in; nothing bounces; respect `prefers-reduced-motion`.
+
+**Brand**: name « SmartStock ». Mark = a deep plum rounded tile with three stacked lime
+bars, widest at the bottom (SVG component, same geometry as `src/app/icon.svg`) +
+« SmartStock » in Plus Jakarta Sans bold. Browser titles like « Produits · SmartStock ».
 
 ### Formatting (fr-FR)
 Numbers `12 345`, money `12 345,50 MRU` (currency from SystemSettings) with
@@ -199,7 +236,9 @@ command palette, WCAG AA contrast in both themes, `aria-label` on icon-only butt
   Commandes, Réapprovisionnement), « Intelligence » (Prévisions, Anomalies,
   Classification ABC/XYZ, Analyses), « Administration » (Utilisateurs, Paramètres,
   Journal — admin only); open-alert count badge next to « Alertes »; user name and role at
-  the bottom. Active item: accent text + subtle accent background.
+  the bottom (a white pill card with a lime avatar). Expanded by default with labels; each
+  item has a round icon chip — plum for the active item (on a white pill row), pale
+  lavender for the others; collapses to a 64 px icon rail with tooltips.
 - Top bar: search trigger « Rechercher… ⌘K » (products, pages, actions such as
   « Enregistrer une sortie »), notifications bell with count and a popover list, theme
   toggle, user menu (Mon compte, Se déconnecter).
@@ -211,11 +250,13 @@ email, password with show/hide, inline error « Email ou mot de passe incorrect 
 « Se connecter » with pending state, the "mot de passe oublié" sentence above. Nothing else.
 
 **Tableau de bord**
-1. Header: « Tableau de bord », « Situation au 22/12/2026 à 14:05 », period selector
-   (7 j · 30 j · 90 j · 12 mois), « Exporter ».
+1. Header: a greeting with the user's first name (« Bonjour Mariem »), « Situation au
+   22/12/2026 à 14:05 », 2–3 real headline KPIs from the API (e.g. valeur du stock,
+   produits en rupture, commandes à passer) and the primary action; period selector
+   (pill segments 7 j · 30 j · 90 j · 12 mois), « Exporter ». Real data only.
 2. Six KPI tiles: Produits actifs · Catégories · Fournisseurs · Valeur du stock ·
    En rupture (red value when > 0) · Stock faible (amber value when > 0). Each: label
-   12 px muted, value 24 px, one secondary line (« +3 ce mois », « sur 60 produits »).
+   13 px muted, value 32 px bold, one secondary line (« +3 ce mois », « sur 60 produits »).
    Rupture and stock faible tiles open the filtered product list.
 3. « Mouvements de stock » chart (entrées vs sorties per day or week) on 2/3 of the width;
    « À traiter » panel on 1/3: Commandes à passer (high-priority recommendations),
