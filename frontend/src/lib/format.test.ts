@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   EMPTY,
   formatCompactCurrency,
-  forCanvas,
   formatCurrency,
   formatWholeCurrency,
   formatDate,
@@ -16,9 +15,9 @@ import {
   formatTime,
 } from "./format";
 
-// fr-FR separates thousands with a narrow no-break space and puts a no-break space
-// before units ("MRU", "%").
-const THIN = "\u202f";
+// Thousands and units are separated by a regular no-break space (U+00A0): Plus Jakarta
+// Sans has no glyph for the narrow one (U+202F) that fr-FR Intl produces.
+const THIN = "\u00a0";
 const NBSP = "\u00a0";
 
 describe("numbers", () => {
@@ -30,7 +29,7 @@ describe("numbers", () => {
 
   it("formats quantities as whole numbers, with an optional unit", () => {
     expect(formatQuantity(1250)).toBe(`1${THIN}250`);
-    expect(formatQuantity(1250, "unités")).toBe(`1${THIN}250 unités`);
+    expect(formatQuantity(1250, "unités")).toBe(`1${THIN}250${NBSP}unités`);
     expect(formatQuantity(-15)).toBe("-15");
   });
 
@@ -116,9 +115,37 @@ describe("relative times", () => {
   });
 });
 
-describe("forCanvas", () => {
-  it("keeps the thousands separator visible on a canvas", () => {
-    expect(forCanvas(formatNumber(1800))).toBe("1\u00a0800");
-    expect(forCanvas(formatCurrency(1234.5))).toBe("1\u00a0234,50\u00a0MRU");
+describe("no narrow no-break space", () => {
+  // U+202F renders as nothing in Plus Jakarta Sans: no helper may ever return it.
+  const numbers = [0, 7, 1800, -15000, 1234.567, 1303815, 1250000, "340000.00", 0.8125];
+  const dates = ["2026-03-12T10:30:00Z", "2026-12-22T23:59:00Z", new Date(2026, 0, 1)];
+  const now = new Date("2026-03-12T12:00:00Z");
+  const outputs = [
+    ...numbers.flatMap((value) => [
+      formatNumber(value),
+      formatQuantity(value),
+      formatQuantity(value, "j"),
+      formatCurrency(value),
+      formatWholeCurrency(value),
+      formatCompactCurrency(value),
+      formatPercent(value),
+    ]),
+    ...dates.flatMap((value) => [
+      formatDate(value),
+      formatLongDate(value),
+      formatDateTime(value),
+      formatTime(value),
+      formatRelative(value, now),
+    ]),
+  ];
+
+  it.each(outputs)("%s", (text) => {
+    expect(text).not.toContain("\u202f");
+  });
+
+  it("keeps thousands visibly grouped", () => {
+    expect(formatNumber(1800)).toBe("1\u00a0800");
+    expect(formatCurrency(1303815)).toBe("1\u00a0303\u00a0815,00\u00a0MRU");
+    expect(formatQuantity(41, "j")).toBe("41\u00a0j");
   });
 });

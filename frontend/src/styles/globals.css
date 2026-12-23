@@ -250,6 +250,11 @@
   }
   body {
     @apply bg-background text-sm text-foreground antialiased;
+    /* Plus Jakarta Sans has a very narrow space (0.17 em): words and the no-break spaces
+       of numbers ("1 800", "41 j") would run together. Open them up, and track the body
+       text a touch; titles set their own (negative) tracking. */
+    word-spacing: 0.1em;
+    letter-spacing: 0.005em;
   }
   /* Every number lines up in columns. */
   table,

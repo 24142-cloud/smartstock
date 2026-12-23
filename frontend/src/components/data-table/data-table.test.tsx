@@ -68,7 +68,7 @@ describe("rangeLabel", () => {
     [0, 25, 60, "1–25 sur 60"],
     [2, 25, 60, "51–60 sur 60"],
     [0, 10, 3, "1–3 sur 3"],
-    [0, 25, 1234, "1–25 sur 1\u202f234"],
+    [0, 25, 1234, "1–25 sur 1\u00a0234"],
     [0, 25, 0, "0 résultat"],
   ])("page %i of %i rows, total %i → %s", (page, size, total, expected) => {
     expect(rangeLabel(page, size, total)).toBe(expected);

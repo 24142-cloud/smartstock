@@ -20,7 +20,7 @@ import {
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 
-import { forCanvas, formatNumber } from "@/lib/format";
+import { formatNumber } from "@/lib/format";
 
 /**
  * A soft vertical glow behind the hovered column: a lavender band fading upwards, so the
@@ -176,7 +176,7 @@ export function tooltipLabel<T extends ChartType>(
 ): string {
   const value = typeof item.parsed === "number" ? item.parsed : (item.parsed as { y: number }).y;
   const label = (item.dataset as { label?: string }).label ?? "";
-  return forCanvas(`${label} : ${format(value)}`);
+  return `${label} : ${format(value)}`;
 }
 
 /** Axis titles: what the axis measures, with its unit (« Unités par semaine »). */
@@ -261,7 +261,7 @@ export function baseOptions<T extends ChartType>(
           color: theme.text,
           font: { size: 12 },
           padding: 8,
-          callback: (value) => forCanvas(formatNumber(Number(value))),
+          callback: (value) => formatNumber(Number(value)),
         },
         title: axisTitle(theme, titles.y),
       },

@@ -4,7 +4,7 @@ import type { ChartData, ChartOptions } from "chart.js";
 import { Line } from "react-chartjs-2";
 
 import { ChartFrame } from "./chart-frame";
-import { forCanvas, formatNumber } from "@/lib/format";
+import { formatNumber } from "@/lib/format";
 
 import { baseOptions, useChartTheme, type ChartSurface, withAlpha, type AxisTitles } from "./theme";
 
@@ -107,11 +107,9 @@ export function ForecastChart({
       label: (item) => {
         if (item.dataset.label === "Intervalle 80 %") {
           const lower = points[item.dataIndex]?.lower;
-          return forCanvas(
-            `Intervalle 80 % : ${formatNumber(lower)} à ${formatNumber(item.parsed.y)}`,
-          );
+          return `Intervalle 80 % : ${formatNumber(lower)} à ${formatNumber(item.parsed.y)}`;
         }
-        return forCanvas(`${item.dataset.label} : ${formatNumber(item.parsed.y)}`);
+        return `${item.dataset.label} : ${formatNumber(item.parsed.y)}`;
       },
     };
   }

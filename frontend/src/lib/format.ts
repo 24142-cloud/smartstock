@@ -17,6 +17,18 @@ export const EMPTY = "—";
 type NumericInput = number | string | null | undefined;
 type DateInput = Date | string | number | null | undefined;
 
+/** U+00A0, the space every helper puts between groups of digits and before units. */
+export const NBSP = "\u00a0";
+
+/**
+ * fr-FR Intl output uses a narrow no-break space (U+202F) for thousands and before « % »;
+ * Plus Jakarta Sans has no glyph for it, so "1 800" would render "1800". Every helper
+ * returns a regular no-break space instead, on screen and on charts alike.
+ */
+function spaced(text: string): string {
+  return text.replaceAll("\u202f", NBSP);
+}
+
 function toNumber(value: NumericInput): number | null {
   if (value === null || value === undefined || value === "") return null;
   const number = typeof value === "number" ? value : Number(value);
@@ -84,75 +96,66 @@ const timeFormat = new Intl.DateTimeFormat(LOCALE, {
 });
 const relativeFormat = new Intl.RelativeTimeFormat(LOCALE, { numeric: "auto" });
 
-/** 1234.5 → "1 234,5" (at most 2 decimals). */
+/** 1234.5 → "1 234,5" (at most 2 decimals; no-break spaces). */
 export function formatNumber(value: NumericInput): string {
   const number = toNumber(value);
-  return number === null ? EMPTY : decimalFormat.format(number);
+  return number === null ? EMPTY : spaced(decimalFormat.format(number));
 }
 
 /** A stock quantity, always whole: 1250 → "1 250"; with a unit: "1 250 unités". */
 export function formatQuantity(value: NumericInput, unit?: string): string {
   const number = toNumber(value);
   if (number === null) return EMPTY;
-  const text = integerFormat.format(number);
-  return unit ? `${text} ${unit}` : text;
-}
-
-/**
- * Text drawn on a canvas (chart ticks and tooltips): fr-FR groups thousands with a narrow
- * no-break space (U+202F) that Geist has no glyph for on canvas, so "1 800" would read
- * "1800". A regular no-break space keeps the grouping visible.
- */
-export function forCanvas(text: string): string {
-  return text.replaceAll("\u202f", "\u00a0");
+  const text = spaced(integerFormat.format(number));
+  return unit ? `${text}${NBSP}${unit}` : text;
 }
 
 /** "1234.5" → "1 234,50 MRU". */
 export function formatCurrency(value: NumericInput): string {
   const number = toNumber(value);
-  return number === null ? EMPTY : currencyFormat.format(number);
+  return number === null ? EMPTY : spaced(currencyFormat.format(number));
 }
 
 /** Totals where centimes are noise (stock value in tables): 211600.4 → "211 600 MRU". */
 export function formatWholeCurrency(value: NumericInput): string {
   const number = toNumber(value);
-  return number === null ? EMPTY : wholeCurrencyFormat.format(number);
+  return number === null ? EMPTY : spaced(wholeCurrencyFormat.format(number));
 }
 
 /** Large amounts for KPI cards: 1250000 → "1,3 M MRU". */
 export function formatCompactCurrency(value: NumericInput): string {
   const number = toNumber(value);
-  return number === null ? EMPTY : compactCurrencyFormat.format(number);
+  return number === null ? EMPTY : spaced(compactCurrencyFormat.format(number));
 }
 
 /** A ratio between 0 and 1: 0.8125 → "81,3 %". */
 export function formatPercent(value: NumericInput): string {
   const number = toNumber(value);
-  return number === null ? EMPTY : percentFormat.format(number);
+  return number === null ? EMPTY : spaced(percentFormat.format(number));
 }
 
 /** "2026-03-12T10:30:00Z" → "12/03/2026" (calendar day in Nouakchott). */
 export function formatDate(value: DateInput): string {
   const date = toDate(value);
-  return date === null ? EMPTY : dateFormat.format(date);
+  return date === null ? EMPTY : spaced(dateFormat.format(date));
 }
 
 /** "2026-03-12" → "12 mars 2026". */
 export function formatLongDate(value: DateInput): string {
   const date = toDate(value);
-  return date === null ? EMPTY : longDateFormat.format(date);
+  return date === null ? EMPTY : spaced(longDateFormat.format(date));
 }
 
 /** "2026-03-12T10:30:00Z" → "12/03/2026 10:30". */
 export function formatDateTime(value: DateInput): string {
   const date = toDate(value);
-  return date === null ? EMPTY : dateTimeFormat.format(date).replace(", ", " ");
+  return date === null ? EMPTY : spaced(dateTimeFormat.format(date).replace(", ", " "));
 }
 
 /** "2026-03-12T10:30:00Z" → "10:30". */
 export function formatTime(value: DateInput): string {
   const date = toDate(value);
-  return date === null ? EMPTY : timeFormat.format(date);
+  return date === null ? EMPTY : spaced(timeFormat.format(date));
 }
 
 const RELATIVE_UNITS: ReadonlyArray<[Intl.RelativeTimeFormatUnit, number]> = [
@@ -175,8 +178,8 @@ export function formatRelative(value: DateInput, now: Date = new Date()): string
   if (Math.abs(seconds) < 45) return "à l'instant";
   for (const [unit, size] of RELATIVE_UNITS) {
     if (Math.abs(seconds) >= size) {
-      return relativeFormat.format(Math.round(seconds / size), unit);
+      return spaced(relativeFormat.format(Math.round(seconds / size), unit));
     }
   }
-  return relativeFormat.format(Math.round(seconds / 60), "minute");
+  return spaced(relativeFormat.format(Math.round(seconds / 60), "minute"));
 }
