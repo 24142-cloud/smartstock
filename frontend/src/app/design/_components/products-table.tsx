@@ -6,12 +6,17 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/page-header";
-import { ClassBadge, STOCK_STATUS, StockStatusBadge } from "@/components/status-badge";
+import {
+  ClassBadge,
+  STOCK_STATUS,
+  StockStatusBadge,
+  type StockStatus,
+} from "@/components/status-badge";
 import { DataTableColumnHeader } from "@/components/data-table/column-header";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableFacetedFilter, type FilterOption } from "@/components/data-table/faceted-filter";
 import { DataTableRowActions } from "@/components/data-table/row-actions";
-import { DataTableToolbar, type FilterChip } from "@/components/data-table/toolbar";
+import { DataTableToolbar, ToolbarLabel, type FilterChip } from "@/components/data-table/toolbar";
 import { EmptyState } from "@/components/states/empty-state";
 import { Term } from "@/components/term";
 import {
@@ -33,6 +38,7 @@ import { useDesign } from "./design-shell";
 
 type Filters = { category: string[]; supplier: string[]; status: string[]; abc: string[] };
 const NO_FILTERS: Filters = { category: [], supplier: [], status: [], abc: [] };
+const STATUS_ORDER: Record<StockStatus, number> = { out: 0, low: 1, ok: 2 };
 
 const options = (values: readonly string[], count: (value: string) => number): FilterOption[] =>
   values.map((value) => ({ value, label: value, count: count(value) }));
@@ -90,7 +96,7 @@ export function ProductsTable({
         accessorKey: "name",
         header: ({ column }) => <DataTableColumnHeader column={column} title="Produit" />,
         cell: ({ row }) => (
-          <div className="max-w-48 min-w-0">
+          <div className="max-w-44 min-w-0">
             <Tooltip>
               <TooltipTrigger asChild>
                 <p className="truncate font-medium">{row.original.name}</p>
@@ -107,28 +113,37 @@ export function ProductsTable({
         accessorKey: "supplier",
         header: ({ column }) => <DataTableColumnHeader column={column} title="Fournisseur" />,
         cell: ({ row }) => (
-          <span className="block max-w-36 truncate text-muted-foreground">
-            {row.original.supplier}
-          </span>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="block max-w-28 truncate text-muted-foreground">
+                {row.original.supplier}
+              </span>
+            </TooltipTrigger>
+            <TooltipContent>{row.original.supplier}</TooltipContent>
+          </Tooltip>
         ),
-        meta: { label: "Fournisseur" },
+        meta: { label: "Fournisseur", priority: "low" },
+      },
+      {
+        accessorKey: "status",
+        header: ({ column }) => <DataTableColumnHeader column={column} title="État" />,
+        cell: ({ row }) => <StockStatusBadge status={row.original.status} />,
+        // Most urgent first: rupture, stock faible, en stock.
+        sortingFn: (a, b) => STATUS_ORDER[a.original.status] - STATUS_ORDER[b.original.status],
+        meta: { label: "État du stock" },
       },
       {
         accessorKey: "quantity",
         header: ({ column }) => <DataTableColumnHeader column={column} title="Stock" />,
         cell: ({ row }) => (
-          <span className="inline-flex items-center justify-end gap-2">
-            <StockStatusBadge status={row.original.status} />
-            <span className="w-10 font-medium">{formatQuantity(row.original.quantity)}</span>
-          </span>
+          <div className="leading-tight">
+            <p className="font-medium">{formatQuantity(row.original.quantity)}</p>
+            <p className="text-xs text-muted-foreground">
+              seuil {formatQuantity(row.original.minThreshold)}
+            </p>
+          </div>
         ),
-        meta: { label: "Stock", align: "right" },
-      },
-      {
-        accessorKey: "minThreshold",
-        header: ({ column }) => <DataTableColumnHeader column={column} title="Seuil" />,
-        cell: ({ row }) => formatQuantity(row.original.minThreshold),
-        meta: { label: "Seuil", align: "right" },
+        meta: { label: "Stock et seuil", align: "right" },
       },
       {
         accessorKey: "unitPrice",
@@ -141,7 +156,7 @@ export function ProductsTable({
         accessorFn: (product) => product.quantity * product.unitPrice,
         header: ({ column }) => <DataTableColumnHeader column={column} title="Valeur" />,
         cell: ({ getValue }) => formatWholeCurrency(getValue<number>()),
-        meta: { label: "Valeur", align: "right" },
+        meta: { label: "Valeur", align: "right", priority: "low" },
       },
       {
         accessorKey: "abcXyz",
@@ -186,7 +201,7 @@ export function ProductsTable({
             ]}
           />
         ),
-        meta: { className: "sticky right-0 w-12 border-l border-border bg-card xl:border-l-0" },
+        meta: { pin: "right", className: "w-12" },
       },
     ],
     [openMovement],
@@ -344,7 +359,7 @@ export function ProductsTable({
                 onClick={() => toast.success("Export Excel prêt : produits-22-12-2026.xlsx")}
               >
                 <Download strokeWidth={1.75} aria-hidden />
-                Exporter
+                <ToolbarLabel>Exporter</ToolbarLabel>
               </Button>
             }
           />

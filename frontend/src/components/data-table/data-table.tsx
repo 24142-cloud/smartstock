@@ -13,7 +13,7 @@ import {
   type Table as TanstackTable,
   type VisibilityState,
 } from "@tanstack/react-table";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { ErrorState } from "@/components/states/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -28,7 +28,13 @@ import {
 import { cn } from "@/lib/utils";
 
 import { DataTablePagination } from "./pagination";
-import "./types";
+import { responsiveClass } from "./types";
+
+/** Pinned cells: a solid background, and an edge while rows scroll underneath. */
+const PINNED_CLASS = "sticky right-0 z-[1] bg-card";
+// A 1 px pseudo-element: collapsed table borders and cell shadows do not paint on sticky cells.
+const PINNED_SCROLLING_CLASS =
+  "before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-px before:bg-border before:shadow-[-4px_0_8px_rgb(0_0_0/0.14)] dark:before:shadow-[-4px_0_8px_rgb(0_0_0/0.6)]";
 
 type DataTableProps<TData> = {
   /** Accessible name of the table (« Produits »). */
@@ -110,17 +116,30 @@ export function DataTable<TData>({
 
   const visibleColumns = table.getVisibleLeafColumns();
   const { pageSize } = table.getState().pagination;
+  const { columnVisibility } = table.getState();
   const rows = table.getRowModel().rows;
+  const scrolling = useHasHiddenRightEdge();
+
+  /** Alignment, width, responsive and pinning classes shared by header and body cells. */
+  const cellClass = (column: (typeof visibleColumns)[number]) => {
+    const meta = column.columnDef.meta;
+    return cn(
+      meta?.align === "right" && "text-right",
+      meta?.className,
+      responsiveClass(column, columnVisibility),
+      meta?.pin === "right" && PINNED_CLASS,
+      meta?.pin === "right" && scrolling.hidden && PINNED_SCROLLING_CLASS,
+    );
+  };
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card">
+    <div ref={scrolling.ref} className="overflow-hidden rounded-xl border border-border bg-card">
       {toolbar?.(table)}
       <Table aria-label={label} aria-busy={isLoading || undefined}>
         <TableHeader>
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow key={headerGroup.id} className="hover:bg-transparent">
               {headerGroup.headers.map((header) => {
-                const meta = header.column.columnDef.meta;
                 const sorted = header.column.getIsSorted();
                 return (
                   <TableHead
@@ -128,7 +147,7 @@ export function DataTable<TData>({
                     aria-sort={
                       sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined
                     }
-                    className={cn(meta?.align === "right" && "text-right", meta?.className)}
+                    className={cellClass(header.column)}
                   >
                     {header.isPlaceholder
                       ? null
@@ -144,13 +163,7 @@ export function DataTable<TData>({
             Array.from({ length: pageSize }, (_, index) => (
               <TableRow key={index} data-testid="skeleton-row" className="hover:bg-transparent">
                 {visibleColumns.map((column) => (
-                  <TableCell
-                    key={column.id}
-                    className={cn(
-                      column.columnDef.meta?.align === "right" && "text-right",
-                      column.columnDef.meta?.className,
-                    )}
-                  >
+                  <TableCell key={column.id} className={cellClass(column)}>
                     <Skeleton
                       className={cn(
                         "h-4",
@@ -176,20 +189,11 @@ export function DataTable<TData>({
           ) : (
             rows.map((row) => (
               <TableRow key={row.id} data-state={row.getIsSelected() ? "selected" : undefined}>
-                {row.getVisibleCells().map((cell) => {
-                  const meta = cell.column.columnDef.meta;
-                  return (
-                    <TableCell
-                      key={cell.id}
-                      className={cn(
-                        meta?.align === "right" && "text-right tabular-nums",
-                        meta?.className,
-                      )}
-                    >
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </TableCell>
-                  );
-                })}
+                {row.getVisibleCells().map((cell) => (
+                  <TableCell key={cell.id} className={cellClass(cell.column)}>
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  </TableCell>
+                ))}
               </TableRow>
             ))
           )}
@@ -198,4 +202,31 @@ export function DataTable<TData>({
       <DataTablePagination table={table} />
     </div>
   );
+}
+
+/**
+ * Whether the table is wider than its box and not scrolled to the right end: the pinned
+ * column then gets an edge, so rows visibly slide under it.
+ */
+function useHasHiddenRightEdge() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [hidden, setHidden] = useState(false);
+
+  useEffect(() => {
+    const box = ref.current?.querySelector<HTMLElement>('[data-slot="table-container"]');
+    if (!box) return;
+    const update = () => setHidden(box.scrollLeft + box.clientWidth < box.scrollWidth - 1);
+    update();
+    box.addEventListener("scroll", update, { passive: true });
+    const observer = new ResizeObserver(update);
+    observer.observe(box);
+    // The table itself resizes when columns, rows or pages change.
+    if (box.firstElementChild) observer.observe(box.firstElementChild);
+    return () => {
+      box.removeEventListener("scroll", update);
+      observer.disconnect();
+    };
+  }, []);
+
+  return { ref, hidden };
 }

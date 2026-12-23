@@ -8,6 +8,7 @@ import { DataTable } from "./data-table";
 import { rangeLabel } from "./pagination";
 import { DataTableRowActions } from "./row-actions";
 import { DataTableToolbar } from "./toolbar";
+import { isColumnShown, LOW_PRIORITY_CLASS } from "./types";
 
 type Item = { id: string; name: string; stock: number };
 
@@ -124,10 +125,9 @@ describe("DataTable", () => {
     renderTable();
 
     expect(screen.getByRole("columnheader", { name: /Stock/ })).toHaveClass("text-right");
-    expect(within(bodyRows()[0]!).getAllByRole("cell")[1]).toHaveClass(
-      "text-right",
-      "tabular-nums",
-    );
+    expect(within(bodyRows()[0]!).getAllByRole("cell")[1]).toHaveClass("text-right");
+    // Every number in the table lines up.
+    expect(screen.getByRole("table")).toHaveClass("tabular-nums");
   });
 
   it("hides and shows columns from the « Colonnes » menu", async () => {
@@ -223,5 +223,86 @@ describe("DataTableToolbar", () => {
 
     await user.click(screen.getByRole("button", { name: "Réinitialiser" }));
     expect(onReset).toHaveBeenCalledOnce();
+  });
+});
+
+describe("isColumnShown", () => {
+  const low = { id: "value", columnDef: { meta: { priority: "low" as const } } };
+  const normal = { id: "stock", columnDef: {} };
+
+  it("hides low-priority columns on narrow screens only", () => {
+    expect(isColumnShown(low, {}, false)).toBe(false);
+    expect(isColumnShown(low, {}, true)).toBe(true);
+    expect(isColumnShown(normal, {}, false)).toBe(true);
+  });
+
+  it("follows the user's choice whatever the width", () => {
+    expect(isColumnShown(low, { value: true }, false)).toBe(true);
+    expect(isColumnShown(normal, { stock: false }, true)).toBe(false);
+  });
+});
+
+describe("DataTable responsive columns", () => {
+  const withLowPriority: ColumnDef<Item>[] = [
+    columns[0]!,
+    {
+      accessorKey: "stock",
+      header: "Stock",
+      meta: { label: "Stock", align: "right", priority: "low" },
+    },
+    { ...columns[2]!, meta: { pin: "right" } },
+  ];
+
+  it("hides a low-priority column in CSS and lets « Colonnes » show it", async () => {
+    // The test window is narrow (matchMedia matches nothing).
+    const user = userEvent.setup();
+    renderTable({ columns: withLowPriority });
+
+    expect(screen.getByRole("columnheader", { name: "Stock" })).toHaveClass(LOW_PRIORITY_CLASS);
+
+    await user.click(screen.getByRole("button", { name: "Colonnes" }));
+    const item = screen.getByRole("menuitemcheckbox", { name: "Stock" });
+    expect(item).toHaveAttribute("aria-checked", "false");
+    await user.click(item);
+    expect(item).toHaveAttribute("aria-checked", "true");
+
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("columnheader", { name: "Stock" })).not.toHaveClass(LOW_PRIORITY_CLASS);
+  });
+
+  it("pins the actions column to the right edge", () => {
+    renderTable({ columns: withLowPriority });
+    const cells = within(bodyRows()[0]!).getAllByRole("cell");
+    expect(cells.at(-1)).toHaveClass("sticky", "right-0");
+  });
+});
+
+describe("DataTableToolbar filters", () => {
+  it("offers the filters in a « Filtres » popover with the active count", async () => {
+    const user = userEvent.setup();
+    render(
+      <DataTable
+        label="Produits"
+        columns={columns}
+        data={items}
+        emptyState={null}
+        toolbar={(table) => (
+          <DataTableToolbar
+            table={table}
+            search=""
+            onSearchChange={() => undefined}
+            filters={<button type="button">Catégorie</button>}
+            chips={[{ id: "a", label: "Boissons", onRemove: () => undefined }]}
+          />
+        )}
+      />,
+    );
+
+    const trigger = screen.getByRole("button", { name: /^Filtres/ });
+    expect(trigger).toHaveTextContent("1 actifs");
+    await user.click(trigger);
+    expect(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Catégorie" }),
+    ).toBeVisible();
   });
 });
