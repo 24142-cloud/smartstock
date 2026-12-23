@@ -143,7 +143,10 @@ REST_FRAMEWORK = {
         "anon": "300/hour",
         "user": "1000/hour",
         "login": "5/minute",
+        "login_email": "10/minute",
     },
+    # Requests come through the Next.js BFF, which forwards the browser's IP.
+    "NUM_PROXIES": env.int("API_NUM_PROXIES", default=0),
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "TEST_REQUEST_DEFAULT_FORMAT": "json",

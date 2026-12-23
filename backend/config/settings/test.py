@@ -20,7 +20,12 @@ STORAGES = {
 }
 
 # Rate limits are tested explicitly by the tests that need them.
-REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {"anon": None, "user": None, "login": "5/minute"}
+REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {
+    "anon": None,
+    "user": None,
+    "login": "5/minute",
+    "login_email": "10/minute",
+}
 
 # Static files are served by runserver / not needed: whitenoise is for production only.
 MIDDLEWARE = [m for m in MIDDLEWARE if m != "whitenoise.middleware.WhiteNoiseMiddleware"]

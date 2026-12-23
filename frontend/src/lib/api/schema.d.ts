@@ -4,6 +4,110 @@
  */
 
 export interface paths {
+    "/api/v1/auth/change-password/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Changer mon mot de passe
+         * @description Vérifie le mot de passe actuel et applique les règles de mot de passe. Toutes les sessions de l'utilisateur sont fermées ; le BFF reconnecte la session courante.
+         */
+        post: operations["auth_change_password"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/login/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Se connecter
+         * @description Vérifie l'email et le mot de passe et renvoie une paire de jetons JWT. Limité à 5 tentatives par minute et par adresse IP, et à 10 par minute et par compte. Les connexions réussies et échouées sont journalisées.
+         */
+        post: operations["auth_login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/logout/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Se déconnecter
+         * @description Met le jeton de rafraîchissement de la session en liste noire.
+         */
+        post: operations["auth_logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/me/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mon compte
+         * @description L'utilisateur connecté.
+         */
+        get: operations["auth_me_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Modifier mon profil
+         * @description Prénom, nom et téléphone. L'email, le rôle et le statut sont refusés (400).
+         */
+        patch: operations["auth_me_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/auth/refresh/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renouveler les jetons
+         * @description Rotation : l'ancien jeton de rafraîchissement est mis en liste noire.
+         */
+        post: operations["auth_refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health/": {
         parameters: {
             query?: never;
@@ -24,10 +128,130 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/settings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Paramètres du système
+         * @description The system settings (administrators).
+         */
+        get: operations["settings_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Modifier les paramètres du système
+         * @description Sous-ensemble des champs. Les règles croisées (seuil A < seuil B, somme des poids = 1…) sont vérifiées avec les valeurs enregistrées. Journalisé (SETTINGS_CHANGE).
+         */
+        patch: operations["settings_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/settings/public/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Paramètres publics
+         * @description Nom de l'entreprise, devise, fuseau horaire, jours et heures ouvrés.
+         */
+        get: operations["settings_public"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les utilisateurs
+         * @description Comptes actifs et désactivés, réservés aux administrateurs. Filtres `role` et `is_active`, recherche sur l'email, le prénom et le nom.
+         */
+        get: operations["users_list"];
+        put?: never;
+        /**
+         * Créer un utilisateur
+         * @description L'email doit être libre ; le mot de passe suit les règles de sécurité.
+         */
+        post: operations["users_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Détail d'un utilisateur
+         * @description Réservé aux administrateurs.
+         */
+        get: operations["users_retrieve"];
+        put?: never;
+        post?: never;
+        /**
+         * Désactiver un utilisateur
+         * @description Le compte n'est jamais supprimé (il reste dans l'historique) : il est désactivé et ses sessions sont fermées.
+         */
+        delete: operations["users_destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Modifier un utilisateur
+         * @description Profil, rôle et statut. 409 pour retirer le rôle Administrateur au dernier administrateur actif, le désactiver, ou modifier son propre rôle ou statut.
+         */
+        patch: operations["users_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/users/{id}/set-password/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Définir le mot de passe d'un utilisateur
+         * @description Réinitialisation par un administrateur (mot de passe oublié). Les sessions de l'utilisateur sont fermées.
+         */
+        post: operations["users_set_password"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ChangePasswordRequest: {
+            current_password: string;
+            new_password: string;
+        };
         Error: {
             /** @description validation_error, not_found, conflict… */
             type: string;
@@ -46,6 +270,392 @@ export interface components {
             /** @description « ok » quand Redis répond. */
             redis: string;
         };
+        LoginRequest: {
+            /** Format: email */
+            email: string;
+            password: string;
+        };
+        LoginResponse: {
+            access: string;
+            refresh: string;
+            user: components["schemas"]["UserMe"];
+        };
+        PaginatedUserList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["User"][];
+        };
+        /** @description Prénom, nom et téléphone ; l'email, le rôle et le statut sont refusés (400). */
+        PatchedMeUpdateRequest: {
+            first_name?: string;
+            last_name?: string;
+            phone?: string;
+        };
+        /**
+         * @description Paramètres du système (toutes les colonnes du § 2.14 de l'ERD).
+         *
+         *     Les règles croisées sont vérifiées sur les valeurs fusionnées : un PATCH qui n'envoie
+         *     qu'un seuil est comparé à l'autre seuil enregistré.
+         */
+        PatchedSystemSettingsRequest: {
+            /** Nom de l'entreprise */
+            company_name?: string;
+            /** Devise */
+            currency?: string;
+            /**
+             * Seuil classe A
+             * Format: decimal
+             */
+            abc_threshold_a?: string;
+            /**
+             * Seuil classe B
+             * Format: decimal
+             */
+            abc_threshold_b?: string;
+            /**
+             * Seuil classe X
+             * Format: decimal
+             */
+            xyz_threshold_x?: string;
+            /**
+             * Seuil classe Y
+             * Format: decimal
+             */
+            xyz_threshold_y?: string;
+            /** Période de classification (mois) */
+            classification_months?: number;
+            /**
+             * Taux de service classe A
+             * Format: decimal
+             */
+            service_level_a?: string;
+            /**
+             * Taux de service classe B
+             * Format: decimal
+             */
+            service_level_b?: string;
+            /**
+             * Taux de service classe C
+             * Format: decimal
+             */
+            service_level_c?: string;
+            /**
+             * Coût de passation
+             * Format: decimal
+             */
+            ordering_cost?: string;
+            /**
+             * Taux de possession
+             * Format: decimal
+             */
+            holding_cost_rate?: string;
+            /**
+             * Budget d'achat
+             * Format: decimal
+             */
+            purchase_budget?: string | null;
+            /** Horizon de prévision (semaines) */
+            forecast_horizon_weeks?: number;
+            /** Période de simulation (mois) */
+            simulation_months?: number;
+            /**
+             * Seuil du z-score
+             * Format: decimal
+             */
+            anomaly_zscore_threshold?: string;
+            /** Mouvements d'une rafale */
+            anomaly_burst_count?: number;
+            /** Fenêtre d'une rafale (minutes) */
+            anomaly_burst_window_minutes?: number;
+            /**
+             * Jours ouvrés
+             * @description ISO 8601 : 1 = lundi … 7 = dimanche.
+             */
+            working_days?: number[];
+            /**
+             * Début des heures ouvrées
+             * Format: time
+             */
+            working_hours_start?: string;
+            /**
+             * Fin des heures ouvrées
+             * Format: time
+             */
+            working_hours_end?: string;
+            /**
+             * Seuil de risque moyen
+             * Format: decimal
+             */
+            anomaly_medium_threshold?: string;
+            /**
+             * Seuil de risque élevé
+             * Format: decimal
+             */
+            anomaly_high_threshold?: string;
+            /**
+             * Poids des règles
+             * Format: decimal
+             */
+            ensemble_weight_rules?: string;
+            /**
+             * Poids d'IsolationForest
+             * Format: decimal
+             */
+            ensemble_weight_iforest?: string;
+            /**
+             * Poids de LocalOutlierFactor
+             * Format: decimal
+             */
+            ensemble_weight_lof?: string;
+            /**
+             * Contamination d'IsolationForest
+             * Format: decimal
+             */
+            iforest_contamination?: string;
+            /** Analyse nocturne */
+            nightly_analytics_enabled?: boolean;
+        };
+        PatchedUserUpdateRequest: {
+            first_name?: string;
+            last_name?: string;
+            phone?: string;
+            role?: components["schemas"]["RoleEnum"];
+            is_active?: boolean;
+        };
+        PublicSettings: {
+            company_name: string;
+            currency: string;
+            timezone: string;
+            forecast_horizon_weeks: number;
+            working_days: number[];
+            /** Format: time */
+            working_hours_start: string;
+            /** Format: time */
+            working_hours_end: string;
+        };
+        RefreshRequest: {
+            refresh: string;
+        };
+        /**
+         * @description * `ADMIN` - Administrateur
+         *     * `MANAGER` - Gestionnaire de stock
+         * @enum {string}
+         */
+        RoleEnum: "ADMIN" | "MANAGER";
+        SetPasswordRequest: {
+            new_password: string;
+        };
+        /**
+         * @description Paramètres du système (toutes les colonnes du § 2.14 de l'ERD).
+         *
+         *     Les règles croisées sont vérifiées sur les valeurs fusionnées : un PATCH qui n'envoie
+         *     qu'un seuil est comparé à l'autre seuil enregistré.
+         */
+        SystemSettings: {
+            readonly updated_by: number;
+            /** Nom de l'entreprise */
+            company_name?: string;
+            /** Devise */
+            currency?: string;
+            /**
+             * Seuil classe A
+             * Format: decimal
+             */
+            abc_threshold_a?: string;
+            /**
+             * Seuil classe B
+             * Format: decimal
+             */
+            abc_threshold_b?: string;
+            /**
+             * Seuil classe X
+             * Format: decimal
+             */
+            xyz_threshold_x?: string;
+            /**
+             * Seuil classe Y
+             * Format: decimal
+             */
+            xyz_threshold_y?: string;
+            /** Période de classification (mois) */
+            classification_months?: number;
+            /**
+             * Taux de service classe A
+             * Format: decimal
+             */
+            service_level_a?: string;
+            /**
+             * Taux de service classe B
+             * Format: decimal
+             */
+            service_level_b?: string;
+            /**
+             * Taux de service classe C
+             * Format: decimal
+             */
+            service_level_c?: string;
+            /**
+             * Coût de passation
+             * Format: decimal
+             */
+            ordering_cost?: string;
+            /**
+             * Taux de possession
+             * Format: decimal
+             */
+            holding_cost_rate?: string;
+            /**
+             * Budget d'achat
+             * Format: decimal
+             */
+            purchase_budget?: string | null;
+            /** Horizon de prévision (semaines) */
+            forecast_horizon_weeks?: number;
+            /** Période de simulation (mois) */
+            simulation_months?: number;
+            /**
+             * Seuil du z-score
+             * Format: decimal
+             */
+            anomaly_zscore_threshold?: string;
+            /** Mouvements d'une rafale */
+            anomaly_burst_count?: number;
+            /** Fenêtre d'une rafale (minutes) */
+            anomaly_burst_window_minutes?: number;
+            /**
+             * Jours ouvrés
+             * @description ISO 8601 : 1 = lundi … 7 = dimanche.
+             */
+            working_days?: number[];
+            /**
+             * Début des heures ouvrées
+             * Format: time
+             */
+            working_hours_start?: string;
+            /**
+             * Fin des heures ouvrées
+             * Format: time
+             */
+            working_hours_end?: string;
+            /**
+             * Seuil de risque moyen
+             * Format: decimal
+             */
+            anomaly_medium_threshold?: string;
+            /**
+             * Seuil de risque élevé
+             * Format: decimal
+             */
+            anomaly_high_threshold?: string;
+            /**
+             * Poids des règles
+             * Format: decimal
+             */
+            ensemble_weight_rules?: string;
+            /**
+             * Poids d'IsolationForest
+             * Format: decimal
+             */
+            ensemble_weight_iforest?: string;
+            /**
+             * Poids de LocalOutlierFactor
+             * Format: decimal
+             */
+            ensemble_weight_lof?: string;
+            /**
+             * Contamination d'IsolationForest
+             * Format: decimal
+             */
+            iforest_contamination?: string;
+            /** Analyse nocturne */
+            nightly_analytics_enabled?: boolean;
+            /**
+             * Dernière modification
+             * Format: date-time
+             */
+            readonly updated_at: string;
+        };
+        TokenPair: {
+            access: string;
+            refresh: string;
+        };
+        /** @description Utilisateur vu par un administrateur : ``UserMe`` + statut et date de création. */
+        User: {
+            readonly id: number;
+            /**
+             * Adresse email
+             * Format: email
+             */
+            readonly email: string;
+            /** Prénom */
+            readonly first_name: string;
+            /** Nom */
+            readonly last_name: string;
+            readonly full_name: string;
+            /** Téléphone */
+            readonly phone: string;
+            /** Rôle */
+            readonly role: components["schemas"]["RoleEnum"];
+            readonly role_display: string;
+            /**
+             * Dernière connexion
+             * Format: date-time
+             */
+            readonly last_login: string | null;
+            /**
+             * Actif
+             * @description Précise si l’utilisateur doit être considéré comme actif. Décochez ceci plutôt que de supprimer le compte.
+             */
+            readonly is_active: boolean;
+            /**
+             * Date d’inscription
+             * Format: date-time
+             */
+            readonly date_joined: string;
+        };
+        UserCreateRequest: {
+            /** Format: email */
+            email: string;
+            first_name: string;
+            last_name: string;
+            phone?: string;
+            role: components["schemas"]["RoleEnum"];
+            password: string;
+        };
+        /** @description Utilisateur connecté (``UserMe``). */
+        UserMe: {
+            readonly id: number;
+            /**
+             * Adresse email
+             * Format: email
+             */
+            readonly email: string;
+            /** Prénom */
+            readonly first_name: string;
+            /** Nom */
+            readonly last_name: string;
+            readonly full_name: string;
+            /** Téléphone */
+            readonly phone: string;
+            /** Rôle */
+            readonly role: components["schemas"]["RoleEnum"];
+            readonly role_display: string;
+            /**
+             * Dernière connexion
+             * Format: date-time
+             */
+            readonly last_login: string | null;
+        };
     };
     responses: never;
     parameters: never;
@@ -55,6 +665,246 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    auth_change_password: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Données invalides. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    auth_login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginResponse"];
+                };
+            };
+            /** @description Données invalides. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Email ou mot de passe incorrect. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Trop de tentatives. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    auth_logout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefreshRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Données invalides. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    auth_me_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserMe"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    auth_me_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedMeUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserMe"];
+                };
+            };
+            /** @description Données invalides. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    auth_refresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefreshRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenPair"];
+                };
+            };
+            /** @description Données invalides. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     health_check: {
         parameters: {
             query?: never;
@@ -73,6 +923,455 @@ export interface operations {
                 };
             };
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    settings_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemSettings"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    settings_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedSystemSettingsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemSettings"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    settings_public: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicSettings"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    users_list: {
+        parameters: {
+            query?: {
+                is_active?: boolean;
+                /** @description Quel champ utiliser pour classer les résultats. */
+                ordering?: string;
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+                /** @description Nombre de résultats à retourner par page. */
+                page_size?: number;
+                /**
+                 * @description * `ADMIN` - Administrateur
+                 *     * `MANAGER` - Gestionnaire de stock
+                 */
+                role?: "ADMIN" | "MANAGER";
+                /** @description Un terme de recherche. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedUserList"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Réservé aux administrateurs. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    users_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["User"];
+                };
+            };
+            /** @description Données invalides. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Réservé aux administrateurs. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    users_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) valeur entière unique identifiant ce(cette) utilisateur. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["User"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Réservé aux administrateurs. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Utilisateur introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    users_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) valeur entière unique identifiant ce(cette) utilisateur. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Réservé aux administrateurs. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Utilisateur introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Dernier administrateur actif, ou son propre compte. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    users_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) valeur entière unique identifiant ce(cette) utilisateur. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedUserUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["User"];
+                };
+            };
+            /** @description Données invalides. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Réservé aux administrateurs. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Utilisateur introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Dernier administrateur actif, ou son propre compte. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    users_set_password: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) valeur entière unique identifiant ce(cette) utilisateur. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Données invalides. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Réservé aux administrateurs. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Utilisateur introuvable. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

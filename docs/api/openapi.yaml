@@ -7,6 +7,205 @@ info:
     réapprovisionnement, détection d''anomalies, classification ABC/XYZ). Toutes les
     erreurs suivent le format {type, detail, errors}.'
 paths:
+  /api/v1/auth/change-password/:
+    post:
+      operationId: auth_change_password
+      description: Vérifie le mot de passe actuel et applique les règles de mot de
+        passe. Toutes les sessions de l'utilisateur sont fermées ; le BFF reconnecte
+        la session courante.
+      summary: Changer mon mot de passe
+      tags:
+      - Authentification
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Données invalides.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+  /api/v1/auth/login/:
+    post:
+      operationId: auth_login
+      description: Vérifie l'email et le mot de passe et renvoie une paire de jetons
+        JWT. Limité à 5 tentatives par minute et par adresse IP, et à 10 par minute
+        et par compte. Les connexions réussies et échouées sont journalisées.
+      summary: Se connecter
+      tags:
+      - Authentification
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            examples:
+              Connexion:
+                value:
+                  email: admin@smartstock.mr
+                  password: ••••••••••
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Données invalides.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Email ou mot de passe incorrect.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Trop de tentatives.
+  /api/v1/auth/logout/:
+    post:
+      operationId: auth_logout
+      description: Met le jeton de rafraîchissement de la session en liste noire.
+      summary: Se déconnecter
+      tags:
+      - Authentification
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Données invalides.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+  /api/v1/auth/me/:
+    get:
+      operationId: auth_me_retrieve
+      description: L'utilisateur connecté.
+      summary: Mon compte
+      tags:
+      - Authentification
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserMe'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+    patch:
+      operationId: auth_me_partial_update
+      description: Prénom, nom et téléphone. L'email, le rôle et le statut sont refusés
+        (400).
+      summary: Modifier mon profil
+      tags:
+      - Authentification
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMeUpdateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserMe'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Données invalides.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+  /api/v1/auth/refresh/:
+    post:
+      operationId: auth_refresh
+      description: 'Rotation : l''ancien jeton de rafraîchissement est mis en liste
+        noire.'
+      summary: Renouveler les jetons
+      tags:
+      - Authentification
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenPair'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Données invalides.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
   /api/v1/health/:
     get:
       operationId: health_check
@@ -31,8 +230,411 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ''
+  /api/v1/settings/:
+    get:
+      operationId: settings_retrieve
+      description: The system settings (administrators).
+      summary: Paramètres du système
+      tags:
+      - Système
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemSettings'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    patch:
+      operationId: settings_partial_update
+      description: Sous-ensemble des champs. Les règles croisées (seuil A < seuil
+        B, somme des poids = 1…) sont vérifiées avec les valeurs enregistrées. Journalisé
+        (SETTINGS_CHANGE).
+      summary: Modifier les paramètres du système
+      tags:
+      - Système
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSystemSettingsRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemSettings'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/v1/settings/public/:
+    get:
+      operationId: settings_public
+      description: Nom de l'entreprise, devise, fuseau horaire, jours et heures ouvrés.
+      summary: Paramètres publics
+      tags:
+      - Système
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicSettings'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/v1/users/:
+    get:
+      operationId: users_list
+      description: Comptes actifs et désactivés, réservés aux administrateurs. Filtres
+        `role` et `is_active`, recherche sur l'email, le prénom et le nom.
+      summary: Lister les utilisateurs
+      parameters:
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - in: query
+        name: role
+        schema:
+          type: string
+          title: Rôle
+          enum:
+          - ADMIN
+          - MANAGER
+        description: |-
+          * `ADMIN` - Administrateur
+          * `MANAGER` - Gestionnaire de stock
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - Utilisateurs
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedUserList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Réservé aux administrateurs.
+    post:
+      operationId: users_create
+      description: L'email doit être libre ; le mot de passe suit les règles de sécurité.
+      summary: Créer un utilisateur
+      tags:
+      - Utilisateurs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Données invalides.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Réservé aux administrateurs.
+  /api/v1/users/{id}/:
+    get:
+      operationId: users_retrieve
+      description: Réservé aux administrateurs.
+      summary: Détail d'un utilisateur
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un(une) valeur entière unique identifiant ce(cette) utilisateur.
+        required: true
+      tags:
+      - Utilisateurs
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Réservé aux administrateurs.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Utilisateur introuvable.
+    patch:
+      operationId: users_partial_update
+      description: Profil, rôle et statut. 409 pour retirer le rôle Administrateur
+        au dernier administrateur actif, le désactiver, ou modifier son propre rôle
+        ou statut.
+      summary: Modifier un utilisateur
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un(une) valeur entière unique identifiant ce(cette) utilisateur.
+        required: true
+      tags:
+      - Utilisateurs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUserUpdateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Données invalides.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Réservé aux administrateurs.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Utilisateur introuvable.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Dernier administrateur actif, ou son propre compte.
+    delete:
+      operationId: users_destroy
+      description: 'Le compte n''est jamais supprimé (il reste dans l''historique)
+        : il est désactivé et ses sessions sont fermées.'
+      summary: Désactiver un utilisateur
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un(une) valeur entière unique identifiant ce(cette) utilisateur.
+        required: true
+      tags:
+      - Utilisateurs
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Réservé aux administrateurs.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Utilisateur introuvable.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Dernier administrateur actif, ou son propre compte.
+  /api/v1/users/{id}/set-password/:
+    post:
+      operationId: users_set_password
+      description: Réinitialisation par un administrateur (mot de passe oublié). Les
+        sessions de l'utilisateur sont fermées.
+      summary: Définir le mot de passe d'un utilisateur
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un(une) valeur entière unique identifiant ce(cette) utilisateur.
+        required: true
+      tags:
+      - Utilisateurs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetPasswordRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Données invalides.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Réservé aux administrateurs.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Utilisateur introuvable.
 components:
   schemas:
+    ChangePasswordRequest:
+      type: object
+      properties:
+        current_password:
+          type: string
+          minLength: 1
+        new_password:
+          type: string
+          minLength: 1
+      required:
+      - current_password
+      - new_password
     Error:
       type: object
       properties:
@@ -66,3 +668,619 @@ components:
       - database
       - redis
       - status
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+      required:
+      - email
+      - password
+    LoginResponse:
+      type: object
+      properties:
+        access:
+          type: string
+        refresh:
+          type: string
+        user:
+          $ref: '#/components/schemas/UserMe'
+      required:
+      - access
+      - refresh
+      - user
+    PaginatedUserList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+    PatchedMeUpdateRequest:
+      type: object
+      description: Prénom, nom et téléphone ; l'email, le rôle et le statut sont refusés
+        (400).
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        phone:
+          oneOf:
+          - type: string
+            pattern: ^\+222\d{8}$
+            maxLength: 20
+          - type: string
+            maxLength: 0
+    PatchedSystemSettingsRequest:
+      type: object
+      description: |-
+        Paramètres du système (toutes les colonnes du § 2.14 de l'ERD).
+
+        Les règles croisées sont vérifiées sur les valeurs fusionnées : un PATCH qui n'envoie
+        qu'un seuil est comparé à l'autre seuil enregistré.
+      properties:
+        company_name:
+          type: string
+          minLength: 1
+          title: Nom de l'entreprise
+          maxLength: 150
+        currency:
+          type: string
+          minLength: 1
+          title: Devise
+          maxLength: 3
+        abc_threshold_a:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,3})?$
+          title: Seuil classe A
+        abc_threshold_b:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,3})?$
+          title: Seuil classe B
+        xyz_threshold_x:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,2})?$
+          title: Seuil classe X
+        xyz_threshold_y:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,2})?$
+          title: Seuil classe Y
+        classification_months:
+          type: integer
+          maximum: 36
+          minimum: 3
+          title: Période de classification (mois)
+        service_level_a:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,3})?$
+          title: Taux de service classe A
+        service_level_b:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,3})?$
+          title: Taux de service classe B
+        service_level_c:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,3})?$
+          title: Taux de service classe C
+        ordering_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          title: Coût de passation
+        holding_cost_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,3})?$
+          title: Taux de possession
+        purchase_budget:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+          title: Budget d'achat
+        forecast_horizon_weeks:
+          type: integer
+          maximum: 12
+          minimum: 1
+          title: Horizon de prévision (semaines)
+        simulation_months:
+          type: integer
+          maximum: 18
+          minimum: 1
+          title: Période de simulation (mois)
+        anomaly_zscore_threshold:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,2})?$
+          title: Seuil du z-score
+        anomaly_burst_count:
+          type: integer
+          maximum: 32767
+          minimum: 2
+          title: Mouvements d'une rafale
+        anomaly_burst_window_minutes:
+          type: integer
+          maximum: 32767
+          minimum: 1
+          title: Fenêtre d'une rafale (minutes)
+        working_days:
+          type: array
+          items:
+            type: integer
+            maximum: 32767
+            minimum: 0
+          title: Jours ouvrés
+          description: 'ISO 8601 : 1 = lundi … 7 = dimanche.'
+        working_hours_start:
+          type: string
+          format: time
+          title: Début des heures ouvrées
+        working_hours_end:
+          type: string
+          format: time
+          title: Fin des heures ouvrées
+        anomaly_medium_threshold:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,3})?$
+          title: Seuil de risque moyen
+        anomaly_high_threshold:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,3})?$
+          title: Seuil de risque élevé
+        ensemble_weight_rules:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,3})?$
+          title: Poids des règles
+        ensemble_weight_iforest:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,3})?$
+          title: Poids d'IsolationForest
+        ensemble_weight_lof:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,3})?$
+          title: Poids de LocalOutlierFactor
+        iforest_contamination:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,3})?$
+          title: Contamination d'IsolationForest
+        nightly_analytics_enabled:
+          type: boolean
+          title: Analyse nocturne
+    PatchedUserUpdateRequest:
+      type: object
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        phone:
+          oneOf:
+          - type: string
+            pattern: ^\+222\d{8}$
+            maxLength: 20
+          - type: string
+            maxLength: 0
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        is_active:
+          type: boolean
+    PublicSettings:
+      type: object
+      properties:
+        company_name:
+          type: string
+        currency:
+          type: string
+        timezone:
+          type: string
+        forecast_horizon_weeks:
+          type: integer
+        working_days:
+          type: array
+          items:
+            type: integer
+        working_hours_start:
+          type: string
+          format: time
+        working_hours_end:
+          type: string
+          format: time
+      required:
+      - company_name
+      - currency
+      - forecast_horizon_weeks
+      - timezone
+      - working_days
+      - working_hours_end
+      - working_hours_start
+    RefreshRequest:
+      type: object
+      properties:
+        refresh:
+          type: string
+          minLength: 1
+      required:
+      - refresh
+    RoleEnum:
+      enum:
+      - ADMIN
+      - MANAGER
+      type: string
+      description: |-
+        * `ADMIN` - Administrateur
+        * `MANAGER` - Gestionnaire de stock
+    SetPasswordRequest:
+      type: object
+      properties:
+        new_password:
+          type: string
+          minLength: 1
+      required:
+      - new_password
+    SystemSettings:
+      type: object
+      description: |-
+        Paramètres du système (toutes les colonnes du § 2.14 de l'ERD).
+
+        Les règles croisées sont vérifiées sur les valeurs fusionnées : un PATCH qui n'envoie
+        qu'un seuil est comparé à l'autre seuil enregistré.
+      properties:
+        updated_by:
+          type: integer
+          readOnly: true
+        company_name:
+          type: string
+          title: Nom de l'entreprise
+          maxLength: 150
+        currency:
+          type: string
+          title: Devise
+          maxLength: 3
+        abc_threshold_a:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,3})?$
+          title: Seuil classe A
+        abc_threshold_b:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,3})?$
+          title: Seuil classe B
+        xyz_threshold_x:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,2})?$
+          title: Seuil classe X
+        xyz_threshold_y:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,2})?$
+          title: Seuil classe Y
+        classification_months:
+          type: integer
+          maximum: 36
+          minimum: 3
+          title: Période de classification (mois)
+        service_level_a:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,3})?$
+          title: Taux de service classe A
+        service_level_b:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,3})?$
+          title: Taux de service classe B
+        service_level_c:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,3})?$
+          title: Taux de service classe C
+        ordering_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          title: Coût de passation
+        holding_cost_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,3})?$
+          title: Taux de possession
+        purchase_budget:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+          title: Budget d'achat
+        forecast_horizon_weeks:
+          type: integer
+          maximum: 12
+          minimum: 1
+          title: Horizon de prévision (semaines)
+        simulation_months:
+          type: integer
+          maximum: 18
+          minimum: 1
+          title: Période de simulation (mois)
+        anomaly_zscore_threshold:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,2})?$
+          title: Seuil du z-score
+        anomaly_burst_count:
+          type: integer
+          maximum: 32767
+          minimum: 2
+          title: Mouvements d'une rafale
+        anomaly_burst_window_minutes:
+          type: integer
+          maximum: 32767
+          minimum: 1
+          title: Fenêtre d'une rafale (minutes)
+        working_days:
+          type: array
+          items:
+            type: integer
+            maximum: 32767
+            minimum: 0
+          title: Jours ouvrés
+          description: 'ISO 8601 : 1 = lundi … 7 = dimanche.'
+        working_hours_start:
+          type: string
+          format: time
+          title: Début des heures ouvrées
+        working_hours_end:
+          type: string
+          format: time
+          title: Fin des heures ouvrées
+        anomaly_medium_threshold:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,3})?$
+          title: Seuil de risque moyen
+        anomaly_high_threshold:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,3})?$
+          title: Seuil de risque élevé
+        ensemble_weight_rules:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,3})?$
+          title: Poids des règles
+        ensemble_weight_iforest:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,3})?$
+          title: Poids d'IsolationForest
+        ensemble_weight_lof:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,3})?$
+          title: Poids de LocalOutlierFactor
+        iforest_contamination:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,3})?$
+          title: Contamination d'IsolationForest
+        nightly_analytics_enabled:
+          type: boolean
+          title: Analyse nocturne
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Dernière modification
+      required:
+      - updated_at
+      - updated_by
+    TokenPair:
+      type: object
+      properties:
+        access:
+          type: string
+        refresh:
+          type: string
+      required:
+      - access
+      - refresh
+    User:
+      type: object
+      description: 'Utilisateur vu par un administrateur : ``UserMe`` + statut et
+        date de création.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+          title: Adresse email
+        first_name:
+          type: string
+          readOnly: true
+          title: Prénom
+        last_name:
+          type: string
+          readOnly: true
+          title: Nom
+        full_name:
+          type: string
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+          title: Téléphone
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          readOnly: true
+          title: Rôle
+        role_display:
+          type: string
+          readOnly: true
+        last_login:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Dernière connexion
+        is_active:
+          type: boolean
+          readOnly: true
+          title: Actif
+          description: Précise si l’utilisateur doit être considéré comme actif. Décochez
+            ceci plutôt que de supprimer le compte.
+        date_joined:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Date d’inscription
+      required:
+      - date_joined
+      - email
+      - first_name
+      - full_name
+      - id
+      - is_active
+      - last_login
+      - last_name
+      - phone
+      - role
+      - role_display
+    UserCreateRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        phone:
+          oneOf:
+          - type: string
+            default: ''
+            pattern: ^\+222\d{8}$
+            maxLength: 20
+          - type: string
+            maxLength: 0
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - email
+      - first_name
+      - last_name
+      - password
+      - role
+    UserMe:
+      type: object
+      description: Utilisateur connecté (``UserMe``).
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+          title: Adresse email
+        first_name:
+          type: string
+          readOnly: true
+          title: Prénom
+        last_name:
+          type: string
+          readOnly: true
+          title: Nom
+        full_name:
+          type: string
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+          title: Téléphone
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          readOnly: true
+          title: Rôle
+        role_display:
+          type: string
+          readOnly: true
+        last_login:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Dernière connexion
+      required:
+      - email
+      - first_name
+      - full_name
+      - id
+      - last_login
+      - last_name
+      - phone
+      - role
+      - role_display
+  securitySchemes:
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
