@@ -1,0 +1,122 @@
+"use client";
+
+import type { ChartData, ChartOptions } from "chart.js";
+import { Chart } from "react-chartjs-2";
+
+import { formatCompactCurrency, formatCurrency, formatPercent } from "@/lib/format";
+
+import { ChartFrame } from "./chart-frame";
+import { baseOptions, useChartTheme } from "./theme";
+
+export type ParetoItem = { label: string; value: number };
+
+/** Consumption value per product (bars, descending) + cumulative share with 80 % / 95 % guides. */
+export function ParetoChart({
+  items,
+  summary,
+  height,
+}: {
+  items: ParetoItem[];
+  summary: string;
+  height?: number;
+}) {
+  const theme = useChartTheme();
+  if (!theme) return <ChartFrame ready={false} summary={summary} height={height} />;
+
+  const sorted = [...items].sort((a, b) => b.value - a.value);
+  const total = sorted.reduce((sum, item) => sum + item.value, 0);
+  const runningTotals = sorted.reduce<number[]>(
+    (totals, item) => [...totals, (totals.at(-1) ?? 0) + item.value],
+    [],
+  );
+  const cumulative = runningTotals.map((value) => (total === 0 ? 0 : (value / total) * 100));
+  const guide = (value: number, label: string) => ({
+    type: "line" as const,
+    label,
+    data: sorted.map(() => value),
+    yAxisID: "share",
+    borderColor: theme.baseline,
+    borderWidth: 1,
+    borderDash: [4, 4],
+    pointRadius: 0,
+    pointHitRadius: 0,
+  });
+
+  const data: ChartData<"bar" | "line", number[], string> = {
+    labels: sorted.map((item) => item.label),
+    datasets: [
+      {
+        type: "line",
+        label: "Part cumulée",
+        data: cumulative,
+        yAxisID: "share",
+        borderColor: theme.actual,
+        backgroundColor: theme.actual,
+        borderWidth: 1.75,
+        pointRadius: 0,
+        tension: 0.2,
+        order: 0,
+      },
+      guide(80, "Seuil A (80 %)"),
+      guide(95, "Seuil B (95 %)"),
+      {
+        type: "bar",
+        label: "Valeur consommée",
+        data: sorted.map((item) => item.value),
+        yAxisID: "y",
+        backgroundColor: theme.primary,
+        borderRadius: 2,
+        categoryPercentage: 0.9,
+        barPercentage: 0.9,
+        order: 1,
+      },
+    ],
+  };
+
+  const base = baseOptions<"bar">(theme);
+  const options = {
+    ...base,
+    plugins: {
+      ...base.plugins,
+      tooltip: {
+        ...base.plugins?.tooltip,
+        filter: (item: { dataset: { label?: string } }) => !item.dataset.label?.startsWith("Seuil"),
+        callbacks: {
+          label: (item: { dataset: { label?: string }; parsed: { y: number } }) =>
+            item.dataset.label === "Part cumulée"
+              ? `Part cumulée : ${formatPercent(item.parsed.y / 100)}`
+              : `${item.dataset.label} : ${formatCurrency(item.parsed.y)}`,
+        },
+      },
+    },
+    scales: {
+      x: { ...base.scales?.x, ticks: { ...base.scales?.x?.ticks, display: false } },
+      y: {
+        ...base.scales?.y,
+        ticks: {
+          ...base.scales?.y?.ticks,
+          callback: (value: string | number) => formatCompactCurrency(Number(value)),
+        },
+      },
+      share: {
+        position: "right",
+        min: 0,
+        max: 100,
+        grid: { display: false },
+        border: { display: false },
+        ticks: {
+          color: theme.text,
+          font: { size: 12 },
+          stepSize: 20,
+          callback: (value: string | number) => formatPercent(Number(value) / 100),
+        },
+      },
+    },
+  } as ChartOptions<"bar" | "line">;
+
+  return (
+    <ChartFrame ready summary={summary} height={height}>
+      <Chart type="bar" data={data} options={options} aria-label={summary} role="img" />
+    </ChartFrame>
+  );
+}

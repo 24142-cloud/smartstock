@@ -1,0 +1,114 @@
+"use client";
+
+import type { ChartData, ChartOptions } from "chart.js";
+import { Line } from "react-chartjs-2";
+
+import { ChartFrame } from "./chart-frame";
+import { baseOptions, useChartTheme, withAlpha } from "./theme";
+
+export type ForecastPoint = {
+  /** Axis label of the week (« 16/03 »). */
+  label: string;
+  /** Observed demand (history and past forecast weeks). */
+  actual: number | null;
+  predicted: number | null;
+  lower: number | null;
+  upper: number | null;
+};
+
+/**
+ * Weekly demand: history (solid), forecast (dashed teal), 80 % interval (teal at 12 %)
+ * and actual values over past forecasts (points).
+ */
+export function ForecastChart({
+  points,
+  summary,
+  height,
+}: {
+  points: ForecastPoint[];
+  summary: string;
+  height?: number;
+}) {
+  const theme = useChartTheme();
+  if (!theme) return <ChartFrame ready={false} summary={summary} height={height} />;
+
+  // The forecast starts on the last observed week (the anchor), so both lines join.
+  const firstForecast = points.findIndex((point) => point.predicted !== null);
+  const data: ChartData<"line", (number | null)[], string> = {
+    labels: points.map((point) => point.label),
+    datasets: [
+      {
+        label: "Demande observée",
+        data: points.map((point, index) =>
+          firstForecast === -1 || index <= firstForecast ? point.actual : null,
+        ),
+        borderColor: theme.actual,
+        backgroundColor: theme.actual,
+        borderWidth: 1.75,
+        pointRadius: 0,
+        tension: 0.25,
+      },
+      {
+        label: "Borne basse",
+        data: points.map((point) => point.lower),
+        borderColor: "transparent",
+        pointRadius: 0,
+        fill: false,
+      },
+      {
+        label: "Intervalle 80 %",
+        data: points.map((point) => point.upper),
+        borderColor: "transparent",
+        backgroundColor: withAlpha(theme.primary, 0.12),
+        pointRadius: 0,
+        fill: "-1",
+      },
+      {
+        label: "Prévision",
+        data: points.map((point) => point.predicted),
+        borderColor: theme.primary,
+        backgroundColor: theme.primary,
+        borderWidth: 1.75,
+        borderDash: [5, 4],
+        pointRadius: 0,
+        tension: 0.25,
+      },
+      {
+        label: "Réel",
+        data: points.map((point, index) =>
+          firstForecast !== -1 && index > firstForecast ? point.actual : null,
+        ),
+        borderColor: theme.actual,
+        backgroundColor: theme.actual,
+        showLine: false,
+        pointRadius: 3,
+        pointHoverRadius: 4,
+      },
+    ],
+  };
+  const options = baseOptions<"line">(theme);
+  const legend = options.plugins?.legend;
+  if (legend?.labels) {
+    legend.labels.filter = (item) => item.text !== "Borne basse";
+  }
+  const tooltip = options.plugins?.tooltip;
+  if (tooltip) {
+    tooltip.filter = (item) => item.dataset.label !== "Borne basse" && item.raw !== null;
+    tooltip.callbacks = {
+      ...tooltip.callbacks,
+      label: (item) => {
+        if (item.dataset.label === "Intervalle 80 %") {
+          const lower = points[item.dataIndex]?.lower;
+          return `Intervalle 80 % : ${lower ?? "—"} à ${item.formattedValue}`;
+        }
+        return `${item.dataset.label} : ${item.formattedValue}`;
+      },
+    };
+  }
+
+  return (
+    <ChartFrame ready summary={summary} height={height}>
+      <Line data={data} options={options as ChartOptions<"line">} aria-label={summary} role="img" />
+    </ChartFrame>
+  );
+}
