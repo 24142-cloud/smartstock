@@ -107,7 +107,7 @@ frontend/
 
 ## Design system — must look professional, never AI-generated
 
-Direction: a soft **lavender / periwinkle** world with **white cards**, a **deep plum**
+Direction: a mid **lavender / periwinkle** world where **white cards** pop, a **deep plum**
 primary color and a fresh **lime** accent; very rounded shapes, big bold headings and KPI
 numbers, generous spacing, soft shadows, a calm feel. It is adapted for a data-heavy,
 accessible app: every text / background pair passes WCAG AA. The values below are
@@ -116,7 +116,7 @@ product. (Mood reference: `docs/design/references/`, git-ignored — someone els
 inspiration only, never copied.)
 
 **Never**: gradients as decoration, glassmorphism (the only translucency is the
-material of the sidebar, the top bar and the sticky table header), neon, emoji in the UI,
+material of the top bar and the sticky table header), neon, emoji in the UI,
 decorative illustrations, AI-generated images, big marketing hero banners,
 "Bienvenue ! 👋" filler cards, a random icon on every card title, rainbow charts, heavy
 shadows, small white or pale text on lavender, lime used as a status color, centered
@@ -128,22 +128,23 @@ marketing layouts, fake testimonials, fake numbers, links or buttons that lead n
 
 | Token | Light | Dark |
 |-------|-------|------|
-| App background `--background` | light lavender `#ecebfa` | near-black plum `#14111c` |
+| App background `--background` (page and sidebar) | mid lavender `#c9c8f0` | near-black plum `#14111c` |
 | Card / table / dialog `--card` | `#ffffff` | `#1f1a2b` |
 | Raised surface `--raised`, `--popover` | `#ffffff` | `#2a2438` |
 | Chips, inactive pills, segment tracks `--muted` | pale lavender `#e6e5fa` | `#2f2940` |
-| Text `--foreground` | deep plum `#241d35` (13.7:1) | `#f3f1fa` |
-| Secondary text `--muted-foreground` | `#5e5775` (5.5:1 on pale lavender) | `#ada6c2` |
+| Text `--foreground` | deep plum `#241d35` (10:1 on the background) | `#f3f1fa` |
+| Secondary text `--muted-foreground` | `#4b4462` (5.7:1 on the background, 7.4:1 on pale lavender) | `#ada6c2` |
 | Primary `--primary` (primary button, active nav chip, selected segment, switch on) | deep plum `#2b2140`, hover `#3a2e55`, white text (15:1) | light lavender `#b4b1f4` with plum text `#1b1528` (8.9:1) |
 | Lavender `--lavender` | `#8f8dd6` — fills, chart series, accents only, **never behind small text** | `#a9a7f0` |
 | Lime `--lime` | `#d7f36b` with plum text (13:1) — highlight, one accent action (`variant="lime"`), logo, avatar | same |
-| Focus ring `--ring` / links `--link` | `#6461c4` / `#4a46b0` | `#b4b1f4` |
+| Focus ring `--ring` / links `--link` | `#6461c4` (3.2:1) / `#4a46b0` (4.6:1 on the background) | `#b4b1f4` |
+| Featured card `--featured` | deep plum `#2b2140`, white text, secondary white 72 % (8.5:1) | `#3a2d5c` |
 | Hairlines `--border` / field outlines `--input` | plum at 8 % / 16 % | white at 8 % / 14 % |
 
 - **Status colors are separate from lime** (fill / text on its 14 % tint, AA checked):
   En stock = green `#1f9d6a` / `#11633f`, Stock faible = amber `#e8930c` / `#854600`,
   Rupture / risque élevé = coral red `#e5534b` / `#ae2a22`, info = lavender-blue
-  `#6461c4` / `#3b3896`, neutral = gray `#8a8499` / `#5e5775` (dark: lighter text on an
+  `#6461c4` / `#3b3896`, neutral = gray `#8a8499` / `#4b4462` (dark: lighter text on an
   18 % tint). Badges are soft tinted pills (`StatusBadge`, `TONE_CLASSES`).
   One mapping everywhere: En stock = green, Stock faible = amber, Rupture = coral,
   Risque élevé / moyen / faible = coral / amber / gray, Priorité haute / moyenne / basse =
@@ -151,7 +152,13 @@ marketing layouts, fake testimonials, fake numbers, links or buttons that lead n
   attente / Partiellement reçue / Reçue / Annulée = info / amber / green / gray.
 - Values in tables and lists (durations, days of cover, delays) are shown in soft pale
   lavender pills (`ValuePill`), not colored: a pill is never a status.
-- Destructive buttons use `--destructive-solid` `#b42f26` with white text (6.2:1).
+- Destructive buttons use `--destructive-solid` `#b42f26` with white text (6.2:1). A count
+  shown directly on the lavender (the sidebar « Alertes » badge) is a solid red pill too:
+  a tinted pill does not reach 4.5:1 on `#c9c8f0`.
+- **Featured card** (`<Card variant="featured">`): deep plum, white text, lime + lavender
+  chart (`surface="featured"`), a white pill tooltip; at most **one per page**, for the
+  view's main chart (dashboard, `/design`). It redefines the text, ring (lime) and border
+  tokens locally, so its children need no overrides.
 
 **Typography**: Plus Jakarta Sans via `next/font` (variable) for the UI and headings;
 Geist Mono for codes and references (`PRD-00123`, `CMD-2026-0042`).
@@ -170,12 +177,14 @@ table cells 13 px · labels and badges `text-xs` (12 px) · KPI values `text-kpi
 - Depth comes from the white card on lavender plus a soft plum-tinted shadow
   (`shadow-card`; `shadow-raised` on hover, `shadow-popover` on floating surfaces),
   not from borders. Hairline separators (`--border`) inside lists and tables only.
-- Materials: the sidebar, the top bar and the sticky table header are translucent
-  (`.material`: blur 20 px, saturate 180 %). Nothing else is translucent.
+- Materials: the top bar and the sticky table header are translucent (`.material`: blur
+  20 px, saturate 180 %). Nothing else is translucent. The sidebar is the page lavender
+  itself (no separate panel), with a hairline on its right.
 - lucide icons 16 px (stroke 1.5) in buttons and tables; in the sidebar each item has a
   round 32 px icon chip.
 
-**Controls**: pill segmented controls (Jour / Semaine / Mois; the selected segment is a
+**Controls**: « Sombre | Clair » pill switch for the theme in the top bar (follows the
+system until the user picks a side); pill segmented controls (Jour / Semaine / Mois; the selected segment is a
 plum pill); pill tabs; pill switch (plum when on); grouped inset lists (`GroupedList`:
 a rounded white group, label left, value or control right, inset hairlines) for
 settings, the account page, product information and short forms.
@@ -193,7 +202,8 @@ lavender / pale lavender; light horizontal gridlines only; a very soft area fill
 main series; the hovered point is a ringed dot with a pill tooltip (plum, white text) and
 a soft vertical lavender glow behind it. Forecast lime dashed inside its 80 % band (lime
 16 %), actual values plum, seuil minimal amber dashed. fr-FR ticks and axis titles with
-units.
+units. On the featured card: lavender main line, lime forecast, white actual values, a
+soft white band and a lavender glow (lime at low opacity turns olive on plum).
 
 **Motion**: 200–250 ms, `cubic-bezier(0.25, 0.1, 0.25, 1)`; dialogs fade in and scale
 from 0.97; sheets slide in; nothing bounces; respect `prefers-reduced-motion`.

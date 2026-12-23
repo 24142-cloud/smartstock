@@ -308,3 +308,6 @@ Add one line per important decision: `YYYY-MM-DD — decision — why`.
   sidebar / top bar / table header only; status colors (green / amber / coral) never lime;
   every text pair checked for WCAG AA — the user's chosen style, adapted for a data-heavy
   accessible app (an Apple-like variant was tried first and dropped).
+- 2026-12-23 — Background deepened to mid lavender `#c9c8f0` (secondary text `#4b4462`),
+  sidebar on the page lavender, one plum « featured » card per page at most, « Sombre |
+  Clair » theme switch — closer to the reference; plum text keeps every pair at WCAG AA.
