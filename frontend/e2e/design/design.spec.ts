@@ -6,12 +6,11 @@ import { expect, test, type Page } from "@playwright/test";
 
 const SCREENSHOTS = fileURLToPath(new URL("../../../docs/screenshots/design", import.meta.url));
 const THEMES = ["light", "dark"] as const;
-const VIEWPORTS = [
-  // The usual laptop / projector viewport (1920×1080 at 150 %).
-  { name: "1280", width: 1280, height: 720 },
-  { name: "1440", width: 1440, height: 900 },
-  { name: "390", width: 390, height: 844 },
-] as const;
+// Screenshots at the reference laptop / projector viewport (1920×1080 at 150 %); the full
+// set of widths comes with the Phase 8 review.
+const VIEWPORTS = [{ name: "1280", width: 1280, height: 720 }] as const;
+// Widths where the product table must fit without scrolling sideways.
+const FIT_WIDTHS = [1280, 1366, 1440] as const;
 
 const problemsByPage = new WeakMap<Page, string[]>();
 
@@ -81,6 +80,21 @@ for (const theme of THEMES) {
       });
     });
   }
+}
+
+for (const width of FIT_WIDTHS) {
+  test(`nothing overflows at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await open(page, "/design/exemple", "light");
+    const sizes = await page.evaluate(() => {
+      const box = document.querySelector<HTMLElement>('[data-slot="table-container"]');
+      return {
+        page: document.documentElement.scrollWidth - window.innerWidth,
+        table: box ? box.scrollWidth - box.clientWidth : -1,
+      };
+    });
+    expect(sizes).toEqual({ page: 0, table: 0 });
+  });
 }
 
 test.describe("keyboard", () => {

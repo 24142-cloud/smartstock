@@ -11,6 +11,7 @@ import {
   STOCK_STATUS,
   StockStatusBadge,
   type StockStatus,
+  ValuePill,
 } from "@/components/status-badge";
 import { DataTableColumnHeader } from "@/components/data-table/column-header";
 import { DataTable } from "@/components/data-table/data-table";
@@ -96,7 +97,7 @@ export function ProductsTable({
         accessorKey: "name",
         header: ({ column }) => <DataTableColumnHeader column={column} title="Produit" />,
         cell: ({ row }) => (
-          <div className="max-w-44 min-w-0">
+          <div className="max-w-44 min-w-0 min-[1366px]:max-[1439px]:max-w-40">
             <Tooltip>
               <TooltipTrigger asChild>
                 <p className="truncate font-medium">{row.original.name}</p>
@@ -115,7 +116,7 @@ export function ProductsTable({
         cell: ({ row }) => (
           <Tooltip>
             <TooltipTrigger asChild>
-              <span className="block max-w-28 truncate text-muted-foreground">
+              <span className="block max-w-28 truncate text-muted-foreground min-[1366px]:max-[1439px]:max-w-24">
                 {row.original.supplier}
               </span>
             </TooltipTrigger>
@@ -168,7 +169,11 @@ export function ProductsTable({
         accessorKey: "coverDays",
         header: ({ column }) => <DataTableColumnHeader column={column} title="Couverture" />,
         cell: ({ row }) =>
-          row.original.coverDays === null ? "—" : formatQuantity(row.original.coverDays, "j"),
+          row.original.coverDays === null ? (
+            "—"
+          ) : (
+            <ValuePill>{formatQuantity(row.original.coverDays, "j")}</ValuePill>
+          ),
         sortUndefined: "last",
         meta: { label: "Couverture (jours)", align: "right" },
       },
@@ -257,7 +262,7 @@ export function ProductsTable({
           description={`${formatQuantity(PRODUCTS.length)} produits actifs, dont ${PRODUCTS.filter((product) => product.status !== "ok").length} à surveiller.`}
           actions={
             <Button onClick={() => toast.info("Exemple : ouvre le formulaire de création.")}>
-              <Plus strokeWidth={1.75} aria-hidden />
+              <Plus strokeWidth={1.5} aria-hidden />
               Nouveau produit
             </Button>
           }
@@ -358,7 +363,7 @@ export function ProductsTable({
                 variant="outline"
                 onClick={() => toast.success("Export Excel prêt : produits-22-12-2026.xlsx")}
               >
-                <Download strokeWidth={1.75} aria-hidden />
+                <Download strokeWidth={1.5} aria-hidden />
                 <ToolbarLabel>Exporter</ToolbarLabel>
               </Button>
             }

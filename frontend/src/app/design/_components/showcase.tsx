@@ -8,6 +8,7 @@ import { SmartStockMark, SmartStockWordmark } from "@/components/brand/logo";
 import { ForecastChart } from "@/components/charts/forecast-chart";
 import { MovementsChart } from "@/components/charts/movements-chart";
 import { ParetoChart } from "@/components/charts/pareto-chart";
+import { GroupedList, GroupedListItem } from "@/components/grouped-list";
 import { KpiTile } from "@/components/kpi-tile";
 import { PageHeader } from "@/components/page-header";
 import { SegmentedControl } from "@/components/segmented-control";
@@ -27,6 +28,7 @@ import {
   type Priority,
   type RiskLevel,
   type StockStatus,
+  ValuePill,
 } from "@/components/status-badge";
 import { Term } from "@/components/term";
 import {
@@ -65,6 +67,7 @@ import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
@@ -85,6 +88,7 @@ const SECTIONS = [
   { id: "typographie", title: "Typographie" },
   { id: "boutons", title: "Boutons" },
   { id: "formulaires", title: "Formulaires" },
+  { id: "listes", title: "Listes groupées" },
   { id: "badges", title: "Badges" },
   { id: "tableau", title: "Tableau" },
   { id: "etats", title: "États" },
@@ -94,16 +98,18 @@ const SECTIONS = [
 ] as const;
 
 const COLORS = [
-  { name: "Fond de l'application", token: "--background", light: "#fafafa", dark: "#09090b" },
-  { name: "Surface", token: "--card", light: "#ffffff", dark: "#18181b" },
-  { name: "Bordure", token: "--border", light: "#e4e4e7", dark: "#27272a" },
-  { name: "Texte", token: "--foreground", light: "#18181b", dark: "#fafafa" },
-  { name: "Texte secondaire", token: "--muted-foreground", light: "#71717a", dark: "#a1a1aa" },
-  { name: "Accent", token: "--primary", light: "#0f766e", dark: "#2dd4bf" },
-  { name: "Succès", token: "--success", light: "#059669", dark: "#34d399" },
-  { name: "Avertissement", token: "--warning", light: "#d97706", dark: "#fbbf24" },
-  { name: "Danger", token: "--destructive", light: "#dc2626", dark: "#f87171" },
-  { name: "Information", token: "--info", light: "#0284c7", dark: "#38bdf8" },
+  { name: "Fond de l'application", token: "--background", light: "#ecebfa", dark: "#14111c" },
+  { name: "Surface", token: "--card", light: "#ffffff", dark: "#1f1a2b" },
+  { name: "Puce, segment inactif", token: "--muted", light: "#e6e5fa", dark: "#2f2940" },
+  { name: "Texte", token: "--foreground", light: "#241d35", dark: "#f3f1fa" },
+  { name: "Texte secondaire", token: "--muted-foreground", light: "#5e5775", dark: "#ada6c2" },
+  { name: "Principale (prune)", token: "--primary", light: "#2b2140", dark: "#b4b1f4" },
+  { name: "Lavande", token: "--lavender", light: "#8f8dd6", dark: "#a9a7f0" },
+  { name: "Citron vert", token: "--lime", light: "#d7f36b", dark: "#d7f36b" },
+  { name: "En stock", token: "--system-green", light: "#1f9d6a", dark: "#2bb57d" },
+  { name: "Stock faible", token: "--system-orange", light: "#e8930c", dark: "#f0a030" },
+  { name: "Rupture", token: "--system-red", light: "#e5534b", dark: "#f0645c" },
+  { name: "Neutre", token: "--system-gray", light: "#8a8499", dark: "#8a8499" },
 ];
 
 function Section({
@@ -120,7 +126,7 @@ function Section({
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-20 space-y-4">
       <div className="space-y-1">
-        <h2 id={`${id}-title`} className="text-base font-semibold">
+        <h2 id={`${id}-title`} className="text-headline font-bold">
           {title}
         </h2>
         <p className="text-sm text-muted-foreground">{description}</p>
@@ -142,6 +148,8 @@ export function DesignShowcase() {
   const { openMovement } = useDesign();
   const [tableState, setTableState] = useState<"data" | "loading" | "empty" | "error">("data");
   const [pending, setPending] = useState(false);
+  const [lowStockAlerts, setLowStockAlerts] = useState(true);
+  const [nightly, setNightly] = useState(true);
 
   return (
     <div className="flex flex-col gap-12">
@@ -151,7 +159,7 @@ export function DesignShowcase() {
         description="Couleurs, typographie et composants de SmartStock, en thème clair et sombre. Page réservée au développement."
         actions={
           <Button onClick={() => openMovement("OUT")}>
-            <ArrowUpFromLine strokeWidth={1.75} aria-hidden />
+            <ArrowUpFromLine strokeWidth={1.5} aria-hidden />
             Enregistrer une sortie
           </Button>
         }
@@ -165,7 +173,7 @@ export function DesignShowcase() {
           <a
             key={section.id}
             href={`#${section.id}`}
-            className="rounded-sm text-muted-foreground transition-colors duration-150 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            className="rounded-sm text-muted-foreground transition-colors duration-200 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
             {section.title}
           </a>
@@ -175,14 +183,11 @@ export function DesignShowcase() {
       <Section
         id="couleurs"
         title="Couleurs"
-        description="Neutres zinc, un seul accent sarcelle, quatre couleurs d'état. Les valeurs suivent le thème actif."
+        description="Un monde lavande clair, des cartes blanches, une couleur principale prune et un accent citron vert. Les états ont leurs propres couleurs : le citron vert n'est jamais un état."
       >
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {COLORS.map((color) => (
-            <li
-              key={color.token}
-              className="overflow-hidden rounded-lg border border-border bg-card"
-            >
+            <li key={color.token} className="overflow-hidden rounded-xl bg-card shadow-card">
               <div
                 className="h-14 border-b border-border"
                 style={{ background: `var(${color.token})` }}
@@ -212,18 +217,18 @@ export function DesignShowcase() {
       <Section
         id="typographie"
         title="Typographie"
-        description="Geist Sans pour tout le texte, Geist Mono pour les codes et références. Chiffres tabulaires partout."
+        description="Plus Jakarta Sans pour tout le texte, titres en gras ; Geist Mono pour les codes et références. Chiffres tabulaires partout."
       >
         <Card>
           <CardContent className="divide-y divide-border">
             {[
               {
-                spec: "Titre de page · 24 px · semibold",
-                node: <p className="text-2xl font-semibold tracking-tight">Réapprovisionnement</p>,
+                spec: "Titre de page · 32 px · gras",
+                node: <p className="text-title font-bold">Réapprovisionnement</p>,
               },
               {
-                spec: "Titre de section · 16 px · semibold",
-                node: <p className="text-base font-semibold">Commandes à passer</p>,
+                spec: "Titre de section · 18 px · gras",
+                node: <p className="text-headline font-bold">Commandes à passer</p>,
               },
               {
                 spec: "Texte · 14 px",
@@ -243,9 +248,9 @@ export function DesignShowcase() {
                 node: <p className="text-xs text-muted-foreground">Valeur du stock</p>,
               },
               {
-                spec: "Valeur d'indicateur · 24 px · semibold",
+                spec: "Valeur d'indicateur · 32 px · gras",
                 node: (
-                  <p data-numeric className="text-2xl font-semibold">
+                  <p data-numeric className="text-kpi font-bold">
                     {formatCurrency(stockValue)}
                   </p>
                 ),
@@ -270,23 +275,24 @@ export function DesignShowcase() {
       <Section
         id="boutons"
         title="Boutons"
-        description="36 px de haut, rayon 6 px. Un seul bouton principal par vue ; les libellés sont des verbes."
+        description="Pilules de 36 px de haut, boutons icône ronds. Un seul bouton principal (prune) par vue ; le citron vert met en avant une action à part ; les libellés sont des verbes."
       >
         <Card>
           <CardContent className="space-y-5">
             <div className="flex flex-wrap items-center gap-3">
               <Button>
-                <Plus strokeWidth={1.75} aria-hidden />
+                <Plus strokeWidth={1.5} aria-hidden />
                 Créer la commande
               </Button>
               <Button variant="outline">
-                <Pencil strokeWidth={1.75} aria-hidden />
+                <Pencil strokeWidth={1.5} aria-hidden />
                 Modifier
               </Button>
+              <Button variant="lime">Lancer l&apos;analyse</Button>
               <Button variant="secondary">Exporter</Button>
               <Button variant="ghost">Annuler</Button>
               <Button variant="destructive">
-                <Trash2 strokeWidth={1.75} aria-hidden />
+                <Trash2 strokeWidth={1.5} aria-hidden />
                 Archiver
               </Button>
               <Button variant="link">Voir l&apos;historique</Button>
@@ -302,7 +308,7 @@ export function DesignShowcase() {
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button variant="outline" size="icon" aria-label="Informations">
-                    <Info strokeWidth={1.75} />
+                    <Info strokeWidth={1.5} />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>
@@ -340,7 +346,7 @@ export function DesignShowcase() {
             <SupplierFormDemo />
           </CardContent>
         </Card>
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-5">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-card p-5 shadow-card">
           <div className="mr-auto space-y-0.5">
             <p className="text-sm font-medium">Mouvement de stock</p>
             <p className="text-sm text-muted-foreground">
@@ -354,6 +360,53 @@ export function DesignShowcase() {
           <Button variant="outline" onClick={() => openMovement("ADJUSTMENT")}>
             Enregistrer un ajustement
           </Button>
+        </div>
+      </Section>
+
+      <Section
+        id="listes"
+        title="Listes groupées"
+        description="Pour les paramètres, le compte et les informations d'un produit : libellé à gauche, valeur ou contrôle à droite."
+      >
+        <div className="grid gap-6 lg:grid-cols-2">
+          <GroupedList
+            title="Alertes et analyses"
+            footer="L'analyse nocturne recalcule les prévisions, les recommandations et les anomalies."
+          >
+            <GroupedListItem
+              label="Alertes de stock faible"
+              description="Une alerte s'ouvre sous le seuil minimal."
+              controlId="settings-low-stock"
+            >
+              <Switch
+                id="settings-low-stock"
+                checked={lowStockAlerts}
+                onCheckedChange={setLowStockAlerts}
+              />
+            </GroupedListItem>
+            <GroupedListItem label="Analyse nocturne à 02:00" controlId="settings-nightly">
+              <Switch id="settings-nightly" checked={nightly} onCheckedChange={setNightly} />
+            </GroupedListItem>
+            <GroupedListItem label="Devise">MRU</GroupedListItem>
+            <GroupedListItem label="Fuseau horaire">Africa/Nouakchott</GroupedListItem>
+            <GroupedListItem label="Jours ouvrés">Lundi – vendredi, 08:00 – 18:00</GroupedListItem>
+          </GroupedList>
+          <GroupedList title="Farine de blé T55 50 kg">
+            <GroupedListItem label="Référence">
+              <span className="font-mono text-xs">PRD-00122</span>
+            </GroupedListItem>
+            <GroupedListItem label="Catégorie">Alimentation</GroupedListItem>
+            <GroupedListItem label="Fournisseur">Nouadhibou Import</GroupedListItem>
+            <GroupedListItem label="État du stock">
+              <StockStatusBadge status="low" />
+            </GroupedListItem>
+            <GroupedListItem label="Délai mesuré">
+              <ValuePill>9,4 jours</ValuePill>
+            </GroupedListItem>
+            <GroupedListItem label="Classe ABC/XYZ">
+              <ClassBadge value="AX" />
+            </GroupedListItem>
+          </GroupedList>
         </div>
       </Section>
 
@@ -463,7 +516,7 @@ export function DesignShowcase() {
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-6">
           <KpiTile label="Chargement" value="" loading />
-          <div className="rounded-xl border border-border bg-card p-5 sm:col-span-1 xl:col-span-2">
+          <div className="rounded-xl bg-card p-5 shadow-card sm:col-span-1 xl:col-span-2">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs">
               <span className="text-muted-foreground">Budget d&apos;achat utilisé</span>
               <span data-numeric className="font-medium">
@@ -475,7 +528,7 @@ export function DesignShowcase() {
               {formatPercent(0.68)} du budget du mois
             </p>
           </div>
-          <div className="flex flex-col justify-center gap-3 rounded-xl border border-border bg-card p-5 xl:col-span-3">
+          <div className="flex flex-col justify-center gap-3 rounded-xl bg-card p-5 shadow-card xl:col-span-3">
             <div className="flex items-center gap-3">
               <Avatar>
                 <AvatarFallback>MS</AvatarFallback>
@@ -667,7 +720,7 @@ export function DesignShowcase() {
       <Section
         id="graphiques"
         title="Graphiques"
-        description="Un thème Chart.js commun : série principale sarcelle, comparaison zinc, réel en zinc foncé, info-bulles en français."
+        description="Un thème Chart.js commun : courbes lissées lavande et citron vert, barres fines et arrondies, point survolé mis en valeur avec une info-bulle en pilule et un halo vertical, textes en français."
       >
         <div className="grid gap-4 xl:grid-cols-3">
           <Card className="xl:col-span-2">

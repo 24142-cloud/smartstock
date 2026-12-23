@@ -257,11 +257,11 @@ export function MovementSheet({
               data-numeric
               className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border text-sm"
             >
-              <div className="bg-card px-3 py-2">
+              <div className="bg-raised px-3 py-2">
                 <dt className="text-xs text-muted-foreground">Disponible</dt>
                 <dd className="font-medium">{product ? formatQuantity(product.quantity) : "—"}</dd>
               </div>
-              <div className="bg-card px-3 py-2">
+              <div className="bg-raised px-3 py-2">
                 <dt className="text-xs text-muted-foreground">Stock après opération</dt>
                 <dd
                   className={cn(

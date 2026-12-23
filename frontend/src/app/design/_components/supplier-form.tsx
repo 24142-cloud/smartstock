@@ -9,6 +9,7 @@ import { z } from "zod";
 import { Combobox } from "@/components/combobox";
 import { DatePicker } from "@/components/date-picker";
 import { FormField } from "@/components/form-field";
+import { GroupedList, GroupedListItem } from "@/components/grouped-list";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -180,41 +181,42 @@ export function SupplierFormDemo() {
         <FormField label="Notes" className="md:col-span-2" error={errors.notes?.message}>
           {(control) => <Textarea {...control} rows={3} {...register("notes")} />}
         </FormField>
-        <Controller
-          control={control}
-          name="isActive"
-          render={({ field }) => (
-            <div className="flex items-center justify-between gap-4 rounded-lg border border-border p-3">
-              <div className="space-y-0.5">
-                <Label htmlFor="supplier-active">Fournisseur actif</Label>
-                <p className="text-xs text-muted-foreground">
-                  Un fournisseur inactif n&apos;est plus proposé dans les commandes.
-                </p>
-              </div>
-              <Switch id="supplier-active" checked={field.value} onCheckedChange={field.onChange} />
-            </div>
-          )}
-        />
-        <Controller
-          control={control}
-          name="acceptsPartial"
-          render={({ field }) => (
-            <div className="flex items-start gap-3 rounded-lg border border-border p-3">
-              <Checkbox
-                id="supplier-partial"
-                checked={field.value}
-                onCheckedChange={(checked) => field.onChange(checked === true)}
-                className="mt-0.5"
-              />
-              <div className="space-y-0.5">
-                <Label htmlFor="supplier-partial">Accepte les livraisons partielles</Label>
-                <p className="text-xs text-muted-foreground">
-                  Une commande peut être réceptionnée en plusieurs fois.
-                </p>
-              </div>
-            </div>
-          )}
-        />
+        <GroupedList tone="muted" className="md:col-span-2">
+          <Controller
+            control={control}
+            name="isActive"
+            render={({ field }) => (
+              <GroupedListItem
+                label="Fournisseur actif"
+                description="Un fournisseur inactif n'est plus proposé dans les commandes."
+                controlId="supplier-active"
+              >
+                <Switch
+                  id="supplier-active"
+                  checked={field.value}
+                  onCheckedChange={field.onChange}
+                />
+              </GroupedListItem>
+            )}
+          />
+          <Controller
+            control={control}
+            name="acceptsPartial"
+            render={({ field }) => (
+              <GroupedListItem
+                label="Accepte les livraisons partielles"
+                description="Une commande peut être réceptionnée en plusieurs fois."
+                controlId="supplier-partial"
+              >
+                <Checkbox
+                  id="supplier-partial"
+                  checked={field.value}
+                  onCheckedChange={(checked) => field.onChange(checked === true)}
+                />
+              </GroupedListItem>
+            )}
+          />
+        </GroupedList>
       </div>
       <div className="flex justify-end gap-2 border-t border-border pt-4">
         <Button type="button" variant="outline" onClick={() => reset()}>
