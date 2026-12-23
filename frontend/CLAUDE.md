@@ -162,10 +162,15 @@ marketing layouts, fake testimonials, fake numbers, links or buttons that lead n
 
 **Typography**: Plus Jakarta Sans via `next/font` (variable) for the UI and headings;
 Geist Mono for codes and references (`PRD-00123`, `CMD-2026-0042`).
+Its space is narrow (0.17 em), so body text gets `word-spacing: 0.1em` and
+`letter-spacing: 0.005em`. Every `lib/format.ts` helper outputs U+00A0, never the U+202F
+of fr-FR Intl (no glyph in this font: « 1 800 » would read « 1800 »). Custom font sizes
+(`text-table`, `title`, `headline`, `kpi`) are declared in `cn` (`lib/utils.ts`), so they
+are not merged away as colors.
 Page title `text-title font-bold` (32 px, −0.02 em) · section and card titles
 `text-headline font-bold` (18 px) · body `text-sm` (14 px), page descriptions 15 px ·
 table cells 13 px · labels and badges `text-xs` (12 px) · KPI values `text-kpi font-bold`
-(32 px) with a 13 px muted label. Every number uses `tabular-nums`.
+(32 px) with a 14 px muted label. Every number uses `tabular-nums`.
 
 **Shapes, spacing and depth** (8 px grid):
 - Sidebar 240 px (collapsed icon rail 64 px), top bar 56 px, content max width 1400 px,
@@ -197,9 +202,12 @@ actions column, one-row toolbar.
 
 **Charts** (Chart.js, shared theme in `components/charts/theme.ts`): smooth lines
 (tension 0.4, no dots) in lavender (`--chart-1`, main series) and lime (`--chart-lime`,
-deep lime `#6f9e0a` in light mode so a line keeps 3:1 on white); thin pill bars in lime /
+deep lime `#6f9e0a` in light mode so a line keeps 3:1 on white); pill bars 8 px wide (fixed
+`barThickness`; give a bar chart at least half the content width at 1280 px) in lime /
 lavender / pale lavender — lime bars are the bright `--lime` with a 1.5 px deep-lime
-outline on white cards (3:1), without outline in dark mode and on the featured card; light horizontal gridlines only; a very soft area fill under the
+outline on white cards (3:1), without outline in dark mode and on the featured card. Pareto bars: one dataset per class
+(Classe A lavender, B lime, C pale lavender with a lavender outline) so the legend names
+them; 2 px corners and a 2 px minimum height, so tiny values stay bars, never rings; light horizontal gridlines only; a very soft area fill under the
 main series; the hovered point is a ringed dot with a pill tooltip (plum, white text) and
 a soft vertical lavender glow behind it. Forecast lime dashed inside its 80 % band (lime
 16 %), actual values plum, seuil minimal amber dashed. fr-FR ticks and axis titles with
@@ -266,8 +274,9 @@ email, password with show/hide, inline error « Email ou mot de passe incorrect 
    produits en rupture, commandes à passer) and the primary action; period selector
    (pill segments 7 j · 30 j · 90 j · 12 mois), « Exporter ». Real data only.
 2. Six KPI tiles: Produits actifs · Catégories · Fournisseurs · Valeur du stock ·
-   En rupture (red value when > 0) · Stock faible (amber value when > 0). Each: label
-   13 px muted, value 32 px bold, one secondary line (« +3 ce mois », « sur 60 produits »).
+   En rupture (red value when > 0) · Stock faible (amber value when > 0), three per row
+   (3 × 2 at 1280 px). Each: label 14 px muted, value 32 px bold (the hero), one secondary
+   line that wraps, never truncated (« +3 ce mois », « sur 60 produits »).
    Rupture and stock faible tiles open the filtered product list.
 3. « Mouvements de stock » chart (entrées vs sorties per day or week) on 2/3 of the width;
    « À traiter » panel on 1/3: Commandes à passer (high-priority recommendations),

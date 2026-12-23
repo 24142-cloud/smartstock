@@ -311,3 +311,6 @@ Add one line per important decision: `YYYY-MM-DD — decision — why`.
 - 2026-12-23 — Background deepened to mid lavender `#c9c8f0` (secondary text `#4b4462`),
   sidebar on the page lavender, one plum « featured » card per page at most, « Sombre |
   Clair » theme switch — closer to the reference; plum text keeps every pair at WCAG AA.
+- 2026-12-23 — Number formatting uses U+00A0 everywhere (helpers no longer emit U+202F) and
+  body text gets 0.1 em word spacing — Plus Jakarta Sans has no U+202F glyph and a very
+  narrow space, so « 1 800 » and « 41 j » collapsed.
