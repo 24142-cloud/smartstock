@@ -3,13 +3,7 @@
 import type { ChartData, ChartOptions } from "chart.js";
 import { Chart } from "react-chartjs-2";
 
-import {
-  CURRENCY,
-  forCanvas,
-  formatCompactCurrency,
-  formatCurrency,
-  formatPercent,
-} from "@/lib/format";
+import { CURRENCY, formatCompactCurrency, formatCurrency, formatPercent } from "@/lib/format";
 
 import { ChartFrame } from "./chart-frame";
 import { axisTitle, baseOptions, useChartTheme, type ChartSurface } from "./theme";
@@ -56,7 +50,25 @@ export function ParetoChart({
     pointHitRadius: 0,
   });
 
-  const data: ChartData<"bar" | "line", number[], string> = {
+  const classBars = (group: "A" | "B" | "C", fill: string, outline: string) => ({
+    type: "bar" as const,
+    label: `Classe ${group}`,
+    data: sorted.map((item, index) => (classes[index] === group ? item.value : null)),
+    yAxisID: "y",
+    backgroundColor: fill,
+    borderColor: outline,
+    borderWidth: outline === "transparent" ? 0 : 1,
+    // Small corners and a minimum height: tiny values stay bars, never rings.
+    borderRadius: 2,
+    borderSkipped: "start" as const,
+    minBarLength: 2,
+    grouped: false,
+    categoryPercentage: 0.8,
+    barPercentage: 0.7,
+    order: 1,
+  });
+
+  const data: ChartData<"bar" | "line", (number | null)[], string> = {
     labels: sorted.map((item) => item.label),
     datasets: [
       {
@@ -71,24 +83,13 @@ export function ParetoChart({
       },
       guide(80, "Seuil A (80 %)"),
       guide(95, "Seuil B (95 %)"),
-      {
-        type: "bar",
-        label: "Valeur consommée",
-        data: sorted.map((item) => item.value),
-        yAxisID: "y",
-        // Bars by class: A lavender, B lime, C pale lavender (the guides mark the limits).
-        backgroundColor: classes.map((group) =>
-          group === "A" ? theme.primary : group === "B" ? theme.limeFill : theme.baseline,
-        ),
-        // B bars: bright lime with a deep-lime outline (3:1 on a white card).
-        borderColor: classes.map((group) => (group === "B" ? theme.lime : "transparent")),
-        borderWidth: classes.map((group) =>
-          group === "B" && theme.limeFill !== theme.lime ? 1.5 : 0,
-        ),
-        categoryPercentage: 0.8,
-        barPercentage: 0.7,
-        order: 1,
-      },
+      // One bar dataset per class, so the legend reads « Classe A / B / C ». Each class
+      // keeps its own values (null elsewhere); `grouped: false` keeps bars centred.
+      classBars("A", theme.primary, "transparent"),
+      // B: bright lime with a deep-lime outline (3:1 on a white card).
+      classBars("B", theme.limeFill, theme.limeFill === theme.lime ? "transparent" : theme.lime),
+      // C: pale lavender with a lavender outline, so tiny bars stay visible.
+      classBars("C", theme.baseline, theme.glow),
     ],
   };
 
@@ -103,8 +104,8 @@ export function ParetoChart({
         callbacks: {
           label: (item: { dataset: { label?: string }; parsed: { y: number } }) =>
             item.dataset.label === "Part cumulée"
-              ? forCanvas(`Part cumulée : ${formatPercent(item.parsed.y / 100)}`)
-              : forCanvas(`${item.dataset.label} : ${formatCurrency(item.parsed.y)}`),
+              ? `Part cumulée : ${formatPercent(item.parsed.y / 100)}`
+              : `${item.dataset.label} : ${formatCurrency(item.parsed.y)} consommés`,
         },
       },
     },
@@ -118,7 +119,7 @@ export function ParetoChart({
         ...base.scales?.y,
         ticks: {
           ...base.scales?.y?.ticks,
-          callback: (value: string | number) => forCanvas(formatCompactCurrency(Number(value))),
+          callback: (value: string | number) => formatCompactCurrency(Number(value)),
         },
         title: axisTitle(theme, `Valeur consommée (${CURRENCY})`),
       },
@@ -132,7 +133,7 @@ export function ParetoChart({
           color: theme.text,
           font: { size: 12 },
           stepSize: 20,
-          callback: (value: string | number) => forCanvas(formatPercent(Number(value) / 100)),
+          callback: (value: string | number) => formatPercent(Number(value) / 100),
         },
         title: axisTitle(theme, "Part cumulée (%)"),
       },

@@ -29,8 +29,9 @@ export function MovementsChart({
   const theme = useChartTheme(surface);
   if (!theme) return <ChartFrame ready={false} summary={summary} height={height} />;
 
-  // Thin pill bars: lime entries, lavender exits.
-  const bar = { maxBarThickness: 10, categoryPercentage: 0.6, barPercentage: 0.8 };
+  // Pill bars: lime entries, lavender exits.
+  // A fixed 8 px pill per series (the reference's thick rounded bars), never hairlines.
+  const bar = { barThickness: 8, categoryPercentage: 0.7, barPercentage: 0.9 };
   const data: ChartData<"bar", number[], string> = {
     labels,
     datasets: [
