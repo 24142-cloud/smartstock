@@ -22,4 +22,17 @@ describe("productsToCsv", () => {
     expect(lines[2]).toContain('HYG-00004;"Savon ""Douceur""; 4 x 100 g";');
     expect(csv.endsWith("\r\n")).toBe(true);
   });
+
+  it("keeps a text that starts like a formula as text", () => {
+    const csv = productsToCsv([
+      { ...PRODUCT, name: '=HYPERLINK("http://exemple.test";"Voir")', reference: "+REF-1" },
+      { ...PRODUCT, name: "-10 % savon", reference: "@REF-2" },
+    ]);
+    const [, first, second] = csv.split("\r\n");
+
+    expect(first).toBe(
+      `'+REF-1;"'=HYPERLINK(""http://exemple.test"";""Voir"")";Boissons;Sahel Distribution;Stock faible;14;20;180,00;2520,00`,
+    );
+    expect(second?.startsWith("'@REF-2;'-10 % savon;")).toBe(true);
+  });
 });

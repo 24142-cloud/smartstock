@@ -17,6 +17,15 @@ function cell(value: string): string {
   return /[";\n\r]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
 }
 
+/**
+ * A text typed by a user (name, reference…): one that starts like a formula (`=`, `+`,
+ * `-`, `@`, tab, carriage return) gets a leading apostrophe, so Excel and LibreOffice
+ * show it as text instead of running it (CSV injection).
+ */
+function text(value: string): string {
+  return cell(/^\s*[=+\-@\t\r]/.test(value) ? `'${value}` : value);
+}
+
 /** "1234.50" → "1234,50": the decimal comma French spreadsheets expect. */
 function decimal(value: string): string {
   return value.replace(".", ",");
@@ -29,18 +38,16 @@ function decimal(value: string): string {
 export function productsToCsv(products: ProductListItem[]): string {
   const rows = products.map((product) =>
     [
-      product.reference,
-      product.name,
-      product.category.name,
-      product.supplier.name,
-      product.stock_status_display,
+      text(product.reference),
+      text(product.name),
+      text(product.category.name),
+      text(product.supplier.name),
+      cell(product.stock_status_display),
       String(product.quantity),
       String(product.min_threshold),
       decimal(product.unit_price),
       decimal(product.stock_value),
-    ]
-      .map(cell)
-      .join(";"),
+    ].join(";"),
   );
   return `\ufeff${[HEADER.join(";"), ...rows].join("\r\n")}\r\n`;
 }
