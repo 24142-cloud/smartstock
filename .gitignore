@@ -88,3 +88,6 @@ $RECYCLE.BIN/
 
 # ─── Claude Code (personal settings only) ─────────────────────────────
 .claude/settings.local.json
+
+# Third-party design references (inspiration only, not ours to publish)
+docs/design/references/
