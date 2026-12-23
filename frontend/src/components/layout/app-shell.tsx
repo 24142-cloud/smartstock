@@ -124,7 +124,7 @@ export function AppShell({
               ⌘K
             </kbd>
           </button>
-          <div className="ml-auto flex items-center gap-1">
+          <div className="ml-auto flex items-center gap-2">
             <NotificationsBell notifications={notifications} />
             <ThemeToggle />
             <UserMenu user={user} onLogout={onLogout} />

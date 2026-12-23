@@ -55,13 +55,12 @@
   --color-system-blue: var(--system-blue);
   --color-system-gray: var(--system-gray);
 
-  /* Translucent materials: sidebar, top bar, sticky table header only */
+  /* Translucent materials: top bar and sticky table header only */
   --color-material: var(--material);
-  --color-material-sidebar: var(--material-sidebar);
   --color-material-card: var(--material-card);
 
   /* Sidebar */
-  --color-sidebar: var(--material-sidebar);
+  --color-sidebar: var(--background);
   --color-sidebar-foreground: var(--foreground);
   --color-sidebar-primary: var(--primary);
   --color-sidebar-primary-foreground: var(--primary-foreground);
@@ -77,6 +76,9 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
   --color-chart-lime: var(--chart-lime);
+  --color-featured: var(--featured);
+  --color-featured-foreground: var(--featured-foreground);
+  --color-featured-muted: var(--featured-muted);
 
   /* Typography: Plus Jakarta Sans everywhere (bold headings), Geist Mono for references */
   --font-sans: var(--font-jakarta);
@@ -125,15 +127,15 @@
 :root {
   --radius: 0.75rem;
 
-  --background: #ecebfa; /* light lavender */
-  --foreground: #241d35; /* deep plum text: 13.7:1 on the background */
+  --background: #c9c8f0; /* mid lavender: white cards pop on it */
+  --foreground: #241d35; /* deep plum text: 10:1 on the background */
   --card: #ffffff;
   --card-foreground: #241d35;
   --raised: #ffffff;
   --popover: #ffffff;
   --popover-foreground: #241d35;
   --muted: #e6e5fa; /* pale lavender: chips, inactive pills, segment tracks, skeletons */
-  --muted-foreground: #5e5775; /* 5.5:1 on pale lavender, 5.8:1 on the background */
+  --muted-foreground: #4b4462; /* 5.7:1 on the background, 7.4:1 on pale lavender */
   --secondary: #e6e5fa;
   --secondary-foreground: #241d35;
   --accent: rgb(43 33 64 / 0.05); /* hover of rows, menu items, ghost buttons */
@@ -141,7 +143,7 @@
   --border: rgb(36 29 53 / 0.08); /* hairline separators */
   --input: rgb(36 29 53 / 0.16); /* field outlines */
   --ring: #6461c4;
-  --link: #4a46b0;
+  --link: #4a46b0; /* 4.6:1 on the background, 7.5:1 on cards */
 
   --primary: #2b2140; /* deep plum, white text 15:1 */
   --primary-hover: #3a2e55;
@@ -163,8 +165,7 @@
   --system-blue: #6461c4;
   --system-gray: #8a8499;
 
-  --material: rgb(236 235 250 / 0.72);
-  --material-sidebar: rgb(255 255 255 / 0.45);
+  --material: rgb(201 200 240 / 0.78);
   --material-card: rgb(255 255 255 / 0.82); /* sticky table header */
 
   --chart-1: #6f6ccf; /* main series (lavender), forecast, interval */
@@ -172,7 +173,13 @@
   --chart-3: #241d35; /* actual values */
   --chart-4: #e8930c; /* seuil minimal */
   --chart-5: rgb(36 29 53 / 0.06); /* grid lines */
-  --chart-lime: #bfe24a; /* lime series on white cards */
+  --chart-lime: #6f9e0a; /* deep lime: a line keeps 3:1 on white cards */
+
+  /* Featured card: one per page at most, deep plum with white text */
+  --featured: #2b2140;
+  --featured-foreground: #ffffff;
+  --featured-muted: rgb(255 255 255 / 0.72); /* 8.5:1 */
+  --featured-lavender: #b4b1f4; /* chart line on plum, 7.6:1 */
 }
 
 .dark {
@@ -215,7 +222,6 @@
   --system-gray: #8a8499;
 
   --material: rgb(20 17 28 / 0.72);
-  --material-sidebar: rgb(31 26 43 / 0.6);
   --material-card: rgb(31 26 43 / 0.82);
 
   --chart-1: #a9a7f0;
@@ -224,6 +230,11 @@
   --chart-4: #f0a030;
   --chart-5: rgb(255 255 255 / 0.07);
   --chart-lime: #d7f36b;
+
+  --featured: #3a2d5c; /* lifted from the near-black background */
+  --featured-foreground: #ffffff;
+  --featured-muted: rgb(255 255 255 / 0.72);
+  --featured-lavender: #b4b1f4;
 }
 
 @layer base {
@@ -248,7 +259,7 @@
 }
 
 @layer utilities {
-  /* The translucent material of the sidebar, top bar and sticky table header only. */
+  /* The translucent material of the top bar and the sticky table header only. */
   .material {
     -webkit-backdrop-filter: blur(20px) saturate(180%);
     backdrop-filter: blur(20px) saturate(180%);

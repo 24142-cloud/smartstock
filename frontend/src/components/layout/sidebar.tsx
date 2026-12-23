@@ -6,7 +6,6 @@ import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { SmartStockWordmark } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { TONE_CLASSES } from "@/components/status-badge";
 import { formatQuantity } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -95,8 +94,8 @@ export function SidebarNav({
                       {count > 0 ? (
                         <span
                           className={cn(
-                            "ml-auto rounded-full px-1.5 text-xs font-medium tabular-nums",
-                            TONE_CLASSES.danger,
+                            // Solid: a tinted pill would not reach 4.5:1 on the lavender.
+                            "ml-auto rounded-full bg-destructive-solid px-1.5 text-xs font-semibold text-white tabular-nums",
                           )}
                           aria-label={`${count} alertes ouvertes`}
                         >
@@ -147,8 +146,8 @@ export function AppSidebar({
   return (
     <aside
       className={cn(
-        // Translucent material (one of the three allowed: sidebar, top bar, table header).
-        "material sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-[width] duration-200 ease-out lg:flex",
+        // The page lavender itself: no separate panel, only a hairline on the right.
+        "sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-sidebar-border bg-background transition-[width] duration-200 ease-out lg:flex",
         collapsed ? "w-sidebar-collapsed" : "w-sidebar",
       )}
     >
