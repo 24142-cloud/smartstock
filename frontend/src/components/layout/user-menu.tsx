@@ -39,12 +39,12 @@ export function UserMenu({ user, onLogout }: { user: ShellUser; onLogout: () => 
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link href="/compte">
-            <UserRound strokeWidth={1.75} aria-hidden />
+            <UserRound strokeWidth={1.5} aria-hidden />
             Mon compte
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={onLogout}>
-          <LogOut strokeWidth={1.75} aria-hidden />
+          <LogOut strokeWidth={1.5} aria-hidden />
           Se déconnecter
         </DropdownMenuItem>
       </DropdownMenuContent>

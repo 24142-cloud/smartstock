@@ -27,8 +27,8 @@ export function ThemeToggle() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" aria-label="Changer de thème">
-          <Sun className="dark:hidden" strokeWidth={1.75} />
-          <Moon className="hidden dark:block" strokeWidth={1.75} />
+          <Sun className="dark:hidden" strokeWidth={1.5} />
+          <Moon className="hidden dark:block" strokeWidth={1.5} />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-40">
@@ -37,7 +37,7 @@ export function ThemeToggle() {
         <DropdownMenuRadioGroup value={theme} onValueChange={setTheme}>
           {THEMES.map((option) => (
             <DropdownMenuRadioItem key={option.value} value={option.value}>
-              <option.icon strokeWidth={1.75} aria-hidden />
+              <option.icon strokeWidth={1.5} aria-hidden />
               {option.label}
             </DropdownMenuRadioItem>
           ))}

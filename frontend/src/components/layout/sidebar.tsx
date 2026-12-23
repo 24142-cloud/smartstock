@@ -38,13 +38,13 @@ export function SidebarNav({
   onNavigate?: () => void;
 }) {
   return (
-    <nav aria-label="Navigation principale" className="flex flex-col gap-5 px-2 py-3">
+    <nav aria-label="Navigation principale" className="flex flex-col gap-5 px-3 py-2">
       {navGroupsFor(role).map((group) => (
         <div key={group.title} className="flex flex-col gap-0.5">
           {collapsed ? (
             <div className="mx-2 mb-1 h-px bg-border first:hidden" aria-hidden />
           ) : (
-            <p className="px-2.5 pb-1 text-xs font-medium text-muted-foreground">{group.title}</p>
+            <p className="px-3 pb-1 text-xs font-semibold text-muted-foreground">{group.title}</p>
           )}
           <ul className="flex flex-col gap-0.5">
             {group.items.map((item) => {
@@ -63,18 +63,29 @@ export function SidebarNav({
                       : undefined
                   }
                   className={cn(
-                    "relative flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+                    "group/nav relative flex h-10 items-center gap-3 rounded-full pr-3 pl-1 text-sm transition-colors duration-200 ease-out outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+                    // Active: a white pill row with a plum icon chip; others: pale lavender chips.
                     active
-                      ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                    collapsed && "justify-center px-0",
+                      ? "bg-card font-semibold text-foreground shadow-card dark:bg-raised"
+                      : "font-medium text-foreground hover:bg-card/60",
+                    collapsed && "w-10 justify-center px-0",
                   )}
                 >
-                  <item.icon className="size-[18px] shrink-0" strokeWidth={1.75} aria-hidden />
+                  <span
+                    className={cn(
+                      "flex size-8 shrink-0 items-center justify-center rounded-full transition-colors duration-200",
+                      active
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-muted text-foreground group-hover/nav:bg-card",
+                    )}
+                    aria-hidden
+                  >
+                    <item.icon className="size-4" strokeWidth={1.75} />
+                  </span>
                   {collapsed ? (
                     count > 0 ? (
                       <span
-                        className="absolute top-1.5 right-2 size-1.5 rounded-full bg-destructive"
+                        className="absolute top-0.5 right-0.5 size-2 rounded-full bg-system-red ring-2 ring-background"
                         aria-hidden
                       />
                     ) : null
@@ -84,7 +95,7 @@ export function SidebarNav({
                       {count > 0 ? (
                         <span
                           className={cn(
-                            "ml-auto rounded-md px-1.5 text-xs font-medium tabular-nums ring-1 ring-inset",
+                            "ml-auto rounded-full px-1.5 text-xs font-medium tabular-nums",
                             TONE_CLASSES.danger,
                           )}
                           aria-label={`${count} alertes ouvertes`}
@@ -116,7 +127,10 @@ export function SidebarNav({
   );
 }
 
-/** Desktop sidebar: 240 px, 56 px when collapsed; user name and role at the bottom. */
+/**
+ * Desktop sidebar: expanded with labels (about 17 pages need them), each item with a round
+ * icon chip; collapses to a 64 px icon rail with tooltips. User card at the bottom.
+ */
 export function AppSidebar({
   user,
   pathname,
@@ -133,7 +147,8 @@ export function AppSidebar({
   return (
     <aside
       className={cn(
-        "sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-[width] duration-200 ease-out lg:flex",
+        // Translucent material (one of the three allowed: sidebar, top bar, table header).
+        "material sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-[width] duration-200 ease-out lg:flex",
         collapsed ? "w-sidebar-collapsed" : "w-sidebar",
       )}
     >
@@ -156,12 +171,12 @@ export function AppSidebar({
       </div>
       <div
         className={cn(
-          "flex items-center gap-2 border-t border-sidebar-border p-3",
-          collapsed && "flex-col px-0",
+          "m-3 flex items-center gap-2 rounded-full bg-card p-1.5 shadow-card",
+          collapsed && "mx-2 flex-col rounded-3xl px-0",
         )}
       >
         <span
-          className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium"
+          className="flex size-8 shrink-0 items-center justify-center rounded-full bg-lime text-xs font-bold text-lime-foreground"
           aria-hidden
         >
           {initials(user.fullName)}
@@ -175,11 +190,12 @@ export function AppSidebar({
         <Button
           variant="ghost"
           size="icon-sm"
+          className="shrink-0"
           onClick={() => onCollapsedChange(!collapsed)}
           aria-label={collapsed ? "Déplier la barre latérale" : "Replier la barre latérale"}
           aria-expanded={!collapsed}
         >
-          {collapsed ? <PanelLeftOpen strokeWidth={1.75} /> : <PanelLeftClose strokeWidth={1.75} />}
+          {collapsed ? <PanelLeftOpen strokeWidth={1.5} /> : <PanelLeftClose strokeWidth={1.5} />}
         </Button>
       </div>
     </aside>

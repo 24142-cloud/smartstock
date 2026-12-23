@@ -102,7 +102,7 @@ export function AppShell({
       </Sheet>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-topbar shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur-sm md:px-6">
+        <header className="material sticky top-0 z-30 flex h-topbar shrink-0 items-center gap-2 border-b border-border bg-material px-4 md:px-8">
           <Button
             variant="ghost"
             size="icon"
@@ -110,17 +110,17 @@ export function AppShell({
             onClick={() => setMobileOpen(true)}
             aria-label="Ouvrir la navigation"
           >
-            <Menu strokeWidth={1.75} />
+            <Menu strokeWidth={1.5} />
           </Button>
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
-            className="flex h-9 w-full max-w-80 min-w-0 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm text-muted-foreground transition-colors duration-150 ease-out outline-none hover:border-muted-foreground/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="flex h-9 w-full max-w-80 min-w-0 items-center gap-2 rounded-full bg-card px-4 text-sm text-muted-foreground shadow-card transition-colors duration-200 ease-out outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
             aria-keyshortcuts="Control+K Meta+K"
           >
-            <Search className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
+            <Search className="size-4 shrink-0" strokeWidth={1.5} aria-hidden />
             <span className="truncate">Rechercher…</span>
-            <kbd className="ml-auto hidden rounded-sm border border-border bg-muted px-1.5 font-mono text-[0.6875rem] text-foreground/70 sm:inline">
+            <kbd className="ml-auto hidden rounded-full bg-muted px-2 font-mono text-[0.6875rem] text-foreground/70 sm:inline">
               ⌘K
             </kbd>
           </button>
@@ -130,7 +130,10 @@ export function AppShell({
             <UserMenu user={user} onLogout={onLogout} />
           </div>
         </header>
-        <main id="contenu" className="mx-auto w-full max-w-content flex-1 px-4 py-6 md:px-6">
+        <main
+          id="contenu"
+          className="mx-auto w-full max-w-content flex-1 px-4 py-6 md:px-8 md:py-8"
+        >
           {children}
         </main>
       </div>

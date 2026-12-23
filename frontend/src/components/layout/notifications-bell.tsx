@@ -33,13 +33,13 @@ export function NotificationsBell({ notifications }: { notifications: Notificati
     <Popover open={open} onOpenChange={changeOpen}>
       <PopoverTrigger asChild>
         <Button variant="ghost" size="icon" className="relative">
-          <Bell strokeWidth={1.75} aria-hidden />
+          <Bell strokeWidth={1.5} aria-hidden />
           <span className="sr-only">
             {count > 0 ? `Notifications, ${count} non traitées` : "Notifications"}
           </span>
           {count > 0 ? (
             <span
-              className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[0.625rem] font-semibold text-white tabular-nums dark:text-zinc-950"
+              className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive-solid px-1 text-[0.625rem] font-semibold text-white tabular-nums"
               aria-hidden
             >
               {count}
@@ -63,7 +63,7 @@ export function NotificationsBell({ notifications }: { notifications: Notificati
                 <Link
                   href={item.href}
                   onClick={() => setOpen(false)}
-                  className="flex gap-3 px-4 py-3 transition-colors duration-150 outline-none hover:bg-muted focus-visible:bg-muted"
+                  className="flex gap-3 px-4 py-3 transition-colors duration-200 outline-none hover:bg-accent focus-visible:bg-accent"
                 >
                   <span
                     className={cn(

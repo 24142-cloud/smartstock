@@ -51,7 +51,7 @@ export function CommandPalette({
                 value={action.label}
                 onSelect={() => run(action.onSelect)}
               >
-                <action.icon strokeWidth={1.75} aria-hidden />
+                <action.icon strokeWidth={1.5} aria-hidden />
                 {action.label}
               </CommandItem>
             ))}
@@ -66,7 +66,7 @@ export function CommandPalette({
                 value={`${item.title} ${group.title}`}
                 onSelect={() => run(() => router.push(item.href))}
               >
-                <item.icon strokeWidth={1.75} aria-hidden />
+                <item.icon strokeWidth={1.5} aria-hidden />
                 {item.title}
                 <span className="ml-auto text-xs text-muted-foreground">{group.title}</span>
               </CommandItem>
