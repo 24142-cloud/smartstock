@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { expect, STORAGE, test } from "./fixtures";
+import { createCatalog, expect, STORAGE, test, uniqueTag } from "./fixtures";
 
 /**
  * 1280×720 light screenshots of every page of this phase, to check nothing is broken
@@ -40,6 +40,43 @@ test.describe("administrateur", () => {
       await page.screenshot({ path: `${OUT}/${name}.png` });
     });
   }
+
+  test("catalogue", async ({ page }) => {
+    const { category, supplier, product } = await createCatalog(
+      page.request,
+      test.info().project.use.baseURL!,
+      uniqueTag(),
+    );
+    const shots: [string, string][] = [
+      ["produits", "/produits"],
+      ["produits-filtres", `/produits?categorie=${category.id}&etat=out`],
+      ["produits-nouveau", "/produits/nouveau"],
+      ["produit", `/produits/${product.id}`],
+      ["produit-modifier", `/produits/${product.id}/modifier`],
+      ["categories", "/categories"],
+      ["fournisseurs", "/fournisseurs"],
+      ["fournisseurs-nouveau", "/fournisseurs/nouveau"],
+      ["fournisseur", `/fournisseurs/${supplier.id}`],
+    ];
+    for (const [name, path] of shots) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+      await noHorizontalOverflow(page);
+      await page.screenshot({ path: `${OUT}/${name}.png` });
+    }
+
+    await page.goto(`/categories?q=${encodeURIComponent(category.name)}`);
+    await page.getByRole("button", { name: category.name, exact: true }).click();
+    await expect(page.getByRole("dialog")).toContainText(product.name);
+    await page.screenshot({ path: `${OUT}/categorie-produits.png` });
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Nouvelle catégorie" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Créer la catégorie" }).click();
+    await expect(page.getByText("Saisissez le nom de la catégorie.")).toBeVisible();
+    await page.screenshot({ path: `${OUT}/categorie-dialogue.png` });
+  });
 
   test("utilisateurs-modifier", async ({ page }) => {
     await page.goto("/utilisateurs");
@@ -87,6 +124,14 @@ test.describe("administrateur", () => {
 
 test.describe("gestionnaire", () => {
   test.use({ storageState: STORAGE.manager });
+
+  test("produits-gestionnaire", async ({ page }) => {
+    await page.goto("/produits");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await noHorizontalOverflow(page);
+    await page.screenshot({ path: `${OUT}/produits-gestionnaire.png` });
+  });
 
   test("compte-gestionnaire", async ({ page }) => {
     await page.goto("/compte");

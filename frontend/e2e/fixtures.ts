@@ -1,5 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
-import { test as base, expect, type Page } from "@playwright/test";
+import {
+  test as base,
+  expect,
+  type APIRequestContext,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 
 /** Demo accounts created by `python manage.py create_demo_accounts` (password: DEMO_PASSWORD). */
 export const ACCOUNTS = {
@@ -62,10 +68,65 @@ export function formAlert(page: Page) {
   return page.locator("form").getByRole("alert");
 }
 
-/** WCAG 2.1 AA check of the current page. */
-export async function expectAccessible(page: Page) {
-  const results = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-    .analyze();
+/**
+ * WCAG 2.1 AA check of the current page. `within` limits it to one element: an open
+ * modal, whose page behind is inert and dimmed by the overlay.
+ */
+export async function expectAccessible(page: Page, within?: string) {
+  const builder = new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]);
+  const results = await (within ? builder.include(within) : builder).analyze();
   expect(results.violations).toEqual([]);
+}
+
+/** What a test creates through the API (BFF): `{ id, name, ... }`. */
+export type Created = { id: number; name: string; [field: string]: unknown };
+
+/**
+ * Creates an object through the BFF as the signed-in user of `request` (its `Origin` is
+ * checked on every write) and returns the API's answer.
+ */
+export async function apiCreate(
+  request: APIRequestContext,
+  baseURL: string,
+  path: string,
+  data: Record<string, unknown>,
+): Promise<Created> {
+  const response = await request.post(`/api/backend/${path}`, {
+    data,
+    headers: { Origin: new URL(baseURL).origin },
+  });
+  expect(response.status(), await response.text()).toBe(201);
+  return (await response.json()) as Created;
+}
+
+/** A category, a supplier and a product of them, with names unique to the test. */
+export async function createCatalog(request: APIRequestContext, baseURL: string, tag: string) {
+  const category = await apiCreate(request, baseURL, "categories", { name: `Boissons ${tag}` });
+  const supplier = await apiCreate(request, baseURL, "suppliers", {
+    name: `Sahel Distribution ${tag}`,
+    contact_person: "Sidi Mohamed",
+    phone: "+22236112233",
+    lead_time_days: 6,
+  });
+  const product = await apiCreate(request, baseURL, "products", {
+    name: `Eau minérale 1,5 L ${tag}`,
+    reference: `BOI-${tag}`,
+    category: category.id,
+    supplier: supplier.id,
+    unit_price: "180.00",
+    min_threshold: 20,
+  });
+  return { category, supplier, product };
+}
+
+/** A short tag unique to this run and test, for names and references. */
+export function uniqueTag(): string {
+  return `${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`.toUpperCase();
+}
+
+/** Waits for the open / fade-in animations of an element (axe checks the final colors). */
+export async function settled(locator: Locator) {
+  await locator.evaluate((element) =>
+    Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished)),
+  );
 }

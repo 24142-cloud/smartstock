@@ -7,7 +7,7 @@ setup.use({ extraHTTPHeaders: { "X-Forwarded-For": "10.250.0.1" } });
 for (const role of ["admin", "manager"] as const) {
   setup(`session ${role}`, async ({ page }) => {
     await signIn(page, ACCOUNTS[role].email);
-    await expect(page).toHaveURL(role === "admin" ? /\/utilisateurs$/ : /\/compte$/);
+    await expect(page).toHaveURL(/\/produits$/);
     await page.context().storageState({ path: STORAGE[role] });
   });
 }

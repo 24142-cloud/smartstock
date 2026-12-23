@@ -1,4 +1,12 @@
-import { expect, expectAccessible, STORAGE, test } from "./fixtures";
+import {
+  createCatalog,
+  expect,
+  expectAccessible,
+  settled,
+  STORAGE,
+  test,
+  uniqueTag,
+} from "./fixtures";
 
 for (const theme of ["light", "dark"] as const) {
   test.describe(`accessibilité (${theme === "light" ? "clair" : "sombre"})`, () => {
@@ -31,6 +39,43 @@ for (const theme of ["light", "dark"] as const) {
           page.getByRole("heading", { level: 1, name: "Nouvel utilisateur" }),
         ).toBeVisible();
         await expectAccessible(page);
+      });
+
+      test("catalogue : listes, fiches et formulaires", async ({ page }) => {
+        test.setTimeout(90_000);
+        const { category, supplier, product } = await createCatalog(
+          page.request,
+          test.info().project.use.baseURL!,
+          uniqueTag(),
+        );
+        const pages: [string, string][] = [
+          [`/produits?categorie=${category.id}`, "Produits"],
+          ["/produits/nouveau", "Nouveau produit"],
+          [`/produits/${product.id}`, product.name],
+          [`/produits/${product.id}/modifier`, `Modifier ${product.name}`],
+          ["/categories", "Catégories"],
+          ["/fournisseurs", "Fournisseurs"],
+          ["/fournisseurs/nouveau", "Nouveau fournisseur"],
+          [`/fournisseurs/${supplier.id}`, supplier.name],
+        ];
+        for (const [path, title] of pages) {
+          await page.goto(path);
+          await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+          await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+          await expectAccessible(page);
+        }
+
+        // The category dialog and its products sheet.
+        await page.goto(`/categories?q=${encodeURIComponent(category.name)}`);
+        await page.getByRole("button", { name: category.name, exact: true }).click();
+        await expect(page.getByRole("dialog")).toContainText(product.name);
+        await settled(page.getByRole("dialog"));
+        await expectAccessible(page, "[role=dialog]");
+        await page.keyboard.press("Escape");
+        await page.getByRole("button", { name: "Nouvelle catégorie" }).click();
+        await expect(page.getByRole("dialog")).toBeVisible();
+        await settled(page.getByRole("dialog"));
+        await expectAccessible(page, "[role=dialog]");
       });
 
       test("page 404", async ({ page }) => {

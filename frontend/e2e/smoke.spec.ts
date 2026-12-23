@@ -10,8 +10,8 @@ test.describe("smoke", () => {
 
     await signIn(page, ACCOUNTS.manager.email);
 
-    await expect(page).toHaveURL(/\/compte$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Mon compte" })).toBeVisible();
+    await expect(page).toHaveURL(/\/produits$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Produits" })).toBeVisible();
     expect(problems).toEqual([]);
   });
 });
