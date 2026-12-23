@@ -1,0 +1,41 @@
+# Design backlog — polish pass (Phase 8)
+
+Features are built first; visual polish is done once, in Phase 8, together with the full
+visual review (1280, 1366, 1440 and 390 px, light and dark) and the visual regression
+baselines (see "Visual quality process" in `frontend/CLAUDE.md`).
+
+During Phases 4–7, add an item here instead of polishing inside a feature. Structural
+problems (overflow, cut-off content, broken layout at 1280 px, console errors) are not
+polish: fix them in the feature.
+
+Each item: what to change, where, and why it matters to the user.
+
+## App shell
+
+- [ ] **Shortcut label by platform** — the search trigger shows « ⌘K »; show « Ctrl K » on
+  Windows and Linux, « ⌘K » on macOS (`components/layout/app-shell.tsx`, also the hint in
+  the command palette). Most users and the projector machine run Windows.
+- [ ] **Sidebar scrolling and spacing** — at 1280×650 the navigation is taller than the
+  window: use the shadcn `ScrollArea` for a thin scrollbar and tighten the item and group
+  spacing so more of the menu fits (`components/layout/sidebar.tsx`). Keep 36 px targets.
+- [ ] **Smaller bell badge** — the unread count on the notifications bell is too heavy
+  for the 36 px icon button; make it smaller and keep it legible
+  (`components/layout/notifications-bell.tsx`).
+
+## Charts
+
+- [ ] **Legend markers match the series** — line series should show a line / point
+  marker, bars a square; today every legend item is the same rounded square
+  (`components/charts/theme.ts`, per-chart `pointStyle`).
+- [ ] **Visible « Intervalle 80 % » swatch** — the 12 % teal swatch almost disappears in
+  the legend; give it a teal border or a stronger fill in the legend only
+  (`components/charts/forecast-chart.tsx`).
+- [ ] **One « Demande réelle » series** — merge « Demande observée » (history line) and
+  « Réel » (points over the forecast period) into a single series named « Demande
+  réelle », so the legend tells one story: what was sold vs what was forecast
+  (`components/charts/forecast-chart.tsx`, its summary text and the tooltips).
+
+## Checks
+
+- [ ] **`/design/exemple` opens in dev** — confirm the full-page example still opens with
+  `npm run dev` (direct URL and the link from `/design`), in both themes.

@@ -38,8 +38,13 @@ It holds the detailed rules for that side.
 2. Frontend: page / components wired to the real API, loading / empty / error states,
    form validation with the API's error messages shown on the right fields.
 3. **Verified in the browser**: start the app, go through the flow with Playwright as
-   each relevant role, check there are no console errors or failed requests, and look at
-   screenshots at 1440 px and 390 px wide. Fix anything that looks off.
+   each relevant role, check there are no console errors or failed requests, and take
+   **one screenshot at 1280×720 in light mode** (the real laptop / projector viewport) to
+   check nothing is broken: no horizontal overflow, no cut-off content, no console errors.
+   Every layout must work at 1280 px wide.
+   The full visual review (1280, 1366, 1440 and 390 px, light and dark), the visual
+   regression baselines and the items of `docs/design-backlog.md` are done once, in
+   Phase 8 — add any polish idea to that backlog instead of doing it in the feature.
 4. Lint, type check and tests pass on both sides; then commit.
 
 ---
@@ -211,7 +216,8 @@ Never run `docker compose down -v`: it deletes the database volume.
 - [ ] Phase 6 — Dashboard, reports, PDF / Excel exports
 - [ ] Phase 7 — AI modules: ABC/XYZ → forecasting → replenishment → anomalies
       (Celery jobs, API, pages)
-- [ ] Phase 8 — Tests, E2E, evaluation report, performance check, bug fixing
+- [ ] Phase 8 — Tests, E2E, evaluation report, performance check, bug fixing, design
+      polish (full visual review, visual regression baselines, `docs/design-backlog.md`)
 - [ ] Phase 9 — Technical docs, guide utilisateur (French), demo script, final README
 
 ---
@@ -290,3 +296,10 @@ Add one line per important decision: `YYYY-MM-DD — decision — why`.
 - 2026-12-23 — Muted labels on a muted surface (inactive tabs, segments, ⌘K hint) use
   `text-foreground/70` instead of `--muted-foreground`, which is 4.1:1 on zinc-100 (below
   WCAG AA); unchecked checkbox / radio borders use `--muted-foreground` (3:1 for controls).
+- 2026-12-23 — Features first, one design polish pass in Phase 8 — per feature only a
+  1280×720 light screenshot to check nothing is broken; the full review, visual regression
+  baselines and `docs/design-backlog.md` come once, in Phase 8.
+- 2026-12-23 — 1280 px is the reference width (1920×1080 at 150 %, projectors similar):
+  table columns get a `priority` (low = hidden below 1366 px, still in « Colonnes ») and
+  row actions are pinned; the table toolbar is one row whose filters collapse into
+  « Filtres » by container width — reused by every list page.

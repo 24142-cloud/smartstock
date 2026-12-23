@@ -228,11 +228,16 @@ email, password with show/hide, inline error « Email ou mot de passe incorrect 
 6. Footer line: « Analyses mises à jour le 22/12/2026 à 02:00 » → link to /analyses.
 
 **List pages (products, movements, orders, suppliers…)**: header with count
-(« 60 produits ») and primary action; toolbar with search (280 px), filter popovers shown
-as removable chips, « Réinitialiser », column visibility, export; table; footer
-« 1–25 sur 60 » + page size. Product columns: Référence (mono) · Produit (name, category
-muted below) · Fournisseur · Stock (right-aligned + status badge) · Seuil · Prix unitaire
-· Valeur · Classe · Couverture (jours) · actions menu.
+(« 60 produits ») and primary action; toolbar on one row — search (280 px) and filter
+popovers on the left, export and column visibility on the right; when the toolbar is
+narrow the filters collapse into one « Filtres » button; active filters shown as
+removable chips with « Réinitialiser »; table; footer « 1–25 sur 60 » + page size.
+Columns marked `priority: "low"` are hidden below 1366 px (still available in
+« Colonnes »); the actions column is pinned on the right (`pin: "right"`) with an edge
+when the table scrolls sideways. Product columns: Référence (mono) · Produit (name,
+category muted below) · Fournisseur (low) · État (stock status badge) · Stock
+(right-aligned, « seuil 25 » muted below) · Prix unitaire · Valeur (low) · Classe ·
+Couverture (jours) · actions menu.
 
 **Product detail**: header with name, reference, status badge, category; actions
 « Enregistrer une entrée », « Enregistrer une sortie » (primary), menu (Modifier,
@@ -298,9 +303,14 @@ side panel with the advice for the selected cell.
    typography, buttons, inputs, badges, a table, empty / loading / error states and
    example charts in light and dark. Send me its screenshots and wait for my approval
    before building feature pages.
-2. **Every page, before it is done**: Playwright screenshots at 1440×900 and 390×844, light
-   and dark, saved in `docs/screenshots/<page>/` (reused in the user guide). Look at them
-   and check:
+2. **Every page, before it is done** (per feature): one Playwright screenshot at 1280×720
+   in light mode — the real viewport (1920×1080 at 150 %, projectors are similar). Check
+   that nothing is broken: no horizontal overflow, no cut-off content (a pinned column
+   covering another, a clipped toolbar), no console errors. Every layout must work at
+   1280 px. Polish ideas go to `docs/design-backlog.md`, not into the feature.
+3. **Full visual review, once in Phase 8**: Playwright screenshots of every page at
+   1280×720, 1366×768, 1440×900 and 390×844, light and dark, saved in
+   `docs/screenshots/<page>/` (reused in the user guide). Look at them and check:
    - aligned to the 8 px grid, consistent heights, nothing touching the edges
    - one primary button per view
    - numbers right-aligned, `tabular-nums`, fr-FR format
@@ -308,10 +318,12 @@ side panel with the advice for the selected cell.
    - no English or untranslated text; French accents correct (é, è, à, ç)
    - no layout shift while loading; empty and error states designed
    - only token colors; status colors follow the mapping
-   Fix what fails, then take the screenshots again.
-3. **Visual regression**: Playwright `toHaveScreenshot()` on the main pages with seeded
-   data; baselines are updated only on purpose.
-4. **Feels fast**: the dashboard's first data is rendered on the server; no page that is
+   Fix what fails and work through `docs/design-backlog.md`, then take the screenshots
+   again.
+4. **Visual regression (Phase 8)**: Playwright `toHaveScreenshot()` on the main pages with
+   seeded data; baselines are created once the polish pass is done and updated only on
+   purpose.
+5. **Feels fast**: the dashboard's first data is rendered on the server; no page that is
    only a spinner; links prefetched; the dashboard shows data in under 1 s with the demo
    data.
 
