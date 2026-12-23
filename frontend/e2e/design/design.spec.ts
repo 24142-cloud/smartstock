@@ -7,6 +7,8 @@ import { expect, test, type Page } from "@playwright/test";
 const SCREENSHOTS = fileURLToPath(new URL("../../../docs/screenshots/design", import.meta.url));
 const THEMES = ["light", "dark"] as const;
 const VIEWPORTS = [
+  // The usual laptop / projector viewport (1920×1080 at 150 %).
+  { name: "1280", width: 1280, height: 720 },
   { name: "1440", width: 1440, height: 900 },
   { name: "390", width: 390, height: 844 },
 ] as const;
