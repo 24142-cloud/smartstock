@@ -48,6 +48,8 @@ frontend/test-results/
 frontend/playwright-report/
 frontend/blob-report/
 frontend/playwright/.cache/
+# Signed-in sessions saved by e2e/auth.setup.ts (they hold tokens)
+frontend/e2e/.auth/
 
 # ─── Node / Next.js ───────────────────────────────────────────────────
 node_modules/
@@ -91,3 +93,6 @@ $RECYCLE.BIN/
 
 # Third-party design references (inspiration only, not ours to publish)
 docs/design/references/
+
+# Playwright MCP browser session output (local screenshots and logs)
+.playwright-mcp/
