@@ -5,10 +5,11 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * SmartStock design tokens — frontend/CLAUDE.md « Design system ».
+ * SmartStock design tokens — frontend/CLAUDE.md « Design system » (lavender, plum and lime).
  * Defined once here as CSS variables (light in :root, dark in .dark) and exposed to
  * Tailwind through @theme. Components use the semantic names (bg-card, text-muted-foreground,
- * text-warning…), never raw palette colors, except the status badges (see status-badge.tsx).
+ * text-warning, bg-system-green/14…), never raw hex values. Every text / background pair
+ * below was checked for WCAG AA (4.5:1).
  */
 
 @theme inline {
@@ -17,6 +18,7 @@
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
+  --color-raised: var(--raised);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-muted: var(--muted);
@@ -28,28 +30,45 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-link: var(--link);
 
-  /* Brand accent (teal) */
+  /* Primary (deep plum), lavender and lime accents */
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
-  --color-primary-subtle: var(--primary-subtle);
+  --color-lavender: var(--lavender);
+  --color-lime: var(--lime);
+  --color-lime-foreground: var(--lime-foreground);
+  --color-brand-tile: var(--brand-tile);
 
-  /* Semantic states */
+  /* Semantic states, as text: darker than the system colors so they pass WCAG AA */
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-destructive: var(--destructive);
+  --color-destructive-solid: var(--destructive-solid);
   --color-info: var(--info);
 
+  /* System colors, for tints, dots, switches and charts (never small text on white) */
+  --color-system-green: var(--system-green);
+  --color-system-orange: var(--system-orange);
+  --color-system-red: var(--system-red);
+  --color-system-blue: var(--system-blue);
+  --color-system-gray: var(--system-gray);
+
+  /* Translucent materials: sidebar, top bar, sticky table header only */
+  --color-material: var(--material);
+  --color-material-sidebar: var(--material-sidebar);
+  --color-material-card: var(--material-card);
+
   /* Sidebar */
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar: var(--material-sidebar);
+  --color-sidebar-foreground: var(--foreground);
+  --color-sidebar-primary: var(--primary);
+  --color-sidebar-primary-foreground: var(--primary-foreground);
+  --color-sidebar-accent: var(--primary);
+  --color-sidebar-accent-foreground: var(--primary-foreground);
+  --color-sidebar-border: var(--border);
+  --color-sidebar-ring: var(--ring);
 
   /* Charts (read by components/charts/theme.ts) */
   --color-chart-1: var(--chart-1);
@@ -57,120 +76,154 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-chart-lime: var(--chart-lime);
 
-  /* Typography: Geist Sans everywhere, Geist Mono for codes and references */
-  --font-sans: var(--font-geist-sans);
+  /* Typography: Plus Jakarta Sans everywhere (bold headings), Geist Mono for references */
+  --font-sans: var(--font-jakarta);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-geist-sans);
+  --font-heading: var(--font-jakarta);
   --text-table: 0.8125rem; /* 13 px table cells */
   --text-table--line-height: 1.25rem;
+  --text-title: 2rem; /* 32 px bold page titles */
+  --text-title--line-height: 2.5rem;
+  --text-title--letter-spacing: -0.02em;
+  --text-headline: 1.125rem; /* 18 px bold section titles */
+  --text-headline--line-height: 1.75rem;
+  --text-headline--letter-spacing: -0.01em;
+  --text-kpi: 2rem; /* 32 px bold KPI values */
+  --text-kpi--line-height: 2.5rem;
+  --text-kpi--letter-spacing: -0.02em;
 
-  /* Radii: 6 px buttons / inputs / badges, 8 px cards / dialogs */
-  --radius-sm: 0.25rem;
-  --radius-md: 0.375rem;
-  --radius-lg: 0.375rem;
-  --radius-xl: 0.5rem;
-  --radius-2xl: 0.5rem;
-  --radius-3xl: 0.5rem;
-  --radius-4xl: 0.375rem;
+  /* Radii: pill buttons, badges and segments (rounded-full), 12 px inputs, 16 px menus,
+     24 px cards and dialogs */
+  --radius-sm: 0.5rem; /* 8 px: menu items */
+  --radius-md: 0.75rem; /* 12 px: inputs */
+  --radius-lg: 1rem; /* 16 px: menus, popovers */
+  --radius-xl: 1.5rem; /* 24 px: cards, dialogs, groups */
+  --radius-2xl: 1.75rem;
+  --radius-3xl: 2rem;
+  --radius-4xl: 2.25rem;
+
+  /* Depth: background + very soft shadow instead of borders */
+  --shadow-card: 0 1px 2px rgb(43 33 64 / 0.04), 0 8px 24px rgb(43 33 64 / 0.06);
+  --shadow-raised: 0 4px 12px rgb(43 33 64 / 0.08), 0 16px 32px rgb(43 33 64 / 0.1);
+  --shadow-popover: 0 8px 20px rgb(43 33 64 / 0.12), 0 24px 48px rgb(43 33 64 / 0.14);
+  --shadow-thumb: 0 1px 2px rgb(43 33 64 / 0.14), 0 3px 8px rgb(43 33 64 / 0.1);
 
   /* Layout */
   --spacing-sidebar: 15rem; /* 240 px */
-  --spacing-sidebar-collapsed: 3.5rem; /* 56 px */
+  --spacing-sidebar-collapsed: 4rem; /* 64 px icon rail */
   --spacing-topbar: 3.5rem; /* 56 px */
   --container-content: 87.5rem; /* 1400 px */
 
-  /* Motion */
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --default-transition-duration: 150ms;
+  /* Motion: short and soft */
+  --ease-out: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --default-transition-duration: 200ms;
+  --default-transition-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 
 :root {
-  --radius: 0.375rem;
+  --radius: 0.75rem;
 
-  --background: #fafafa; /* zinc-50 */
-  --foreground: #18181b; /* zinc-900 */
+  --background: #ecebfa; /* light lavender */
+  --foreground: #241d35; /* deep plum text: 13.7:1 on the background */
   --card: #ffffff;
-  --card-foreground: #18181b;
+  --card-foreground: #241d35;
+  --raised: #ffffff;
   --popover: #ffffff;
-  --popover-foreground: #18181b;
-  --muted: #f4f4f5; /* zinc-100 */
-  --muted-foreground: #71717a; /* zinc-500 */
-  --secondary: #f4f4f5;
-  --secondary-foreground: #18181b;
-  --accent: #f4f4f5; /* hover surface of menus and ghost buttons */
-  --accent-foreground: #18181b;
-  --border: #e4e4e7; /* zinc-200 */
-  --input: #e4e4e7;
-  --ring: #0f766e;
+  --popover-foreground: #241d35;
+  --muted: #e6e5fa; /* pale lavender: chips, inactive pills, segment tracks, skeletons */
+  --muted-foreground: #5e5775; /* 5.5:1 on pale lavender, 5.8:1 on the background */
+  --secondary: #e6e5fa;
+  --secondary-foreground: #241d35;
+  --accent: rgb(43 33 64 / 0.05); /* hover of rows, menu items, ghost buttons */
+  --accent-foreground: #241d35;
+  --border: rgb(36 29 53 / 0.08); /* hairline separators */
+  --input: rgb(36 29 53 / 0.16); /* field outlines */
+  --ring: #6461c4;
+  --link: #4a46b0;
 
-  --primary: #0f766e; /* teal-700 */
-  --primary-hover: #115e59; /* teal-800 */
+  --primary: #2b2140; /* deep plum, white text 15:1 */
+  --primary-hover: #3a2e55;
   --primary-foreground: #ffffff;
-  --primary-subtle: #f0fdfa; /* teal-50: active navigation item */
+  --lavender: #8f8dd6; /* fills, chart series, accents only: never behind small text */
+  --lime: #d7f36b; /* highlight, plum text on it (13:1); never a status color */
+  --lime-foreground: #241d35;
+  --brand-tile: #2b2140;
 
-  --success: #059669; /* emerald-600 */
-  --warning: #d97706; /* amber-600 */
-  --destructive: #dc2626; /* red-600 */
-  --info: #0284c7; /* sky-600 */
+  --success: #11633f; /* status text on its 14 % tint (6.2:1) */
+  --warning: #854600;
+  --destructive: #ae2a22;
+  --destructive-solid: #b42f26; /* white text 6.2:1 */
+  --info: #3b3896;
 
-  --sidebar: #ffffff;
-  --sidebar-foreground: #18181b;
-  --sidebar-primary: #0f766e;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f0fdfa;
-  --sidebar-accent-foreground: #0f766e;
-  --sidebar-border: #e4e4e7;
-  --sidebar-ring: #0f766e;
+  --system-green: #1f9d6a; /* status fills and tints */
+  --system-orange: #e8930c;
+  --system-red: #e5534b;
+  --system-blue: #6461c4;
+  --system-gray: #8a8499;
 
-  --chart-1: #0d9488; /* main series, forecast, interval: teal-600 */
-  --chart-2: #a1a1aa; /* comparison / baseline: zinc-400 */
-  --chart-3: #18181b; /* actual values: zinc-900 */
-  --chart-4: #f59e0b; /* seuil minimal: amber-500 */
-  --chart-5: #e4e4e7; /* grid lines */
+  --material: rgb(236 235 250 / 0.72);
+  --material-sidebar: rgb(255 255 255 / 0.45);
+  --material-card: rgb(255 255 255 / 0.82); /* sticky table header */
+
+  --chart-1: #6f6ccf; /* main series (lavender), forecast, interval */
+  --chart-2: #c9c7f0; /* comparison / pale lavender */
+  --chart-3: #241d35; /* actual values */
+  --chart-4: #e8930c; /* seuil minimal */
+  --chart-5: rgb(36 29 53 / 0.06); /* grid lines */
+  --chart-lime: #bfe24a; /* lime series on white cards */
 }
 
 .dark {
-  --background: #09090b; /* zinc-950 */
-  --foreground: #fafafa; /* zinc-50 */
-  --card: #18181b; /* zinc-900 */
-  --card-foreground: #fafafa;
-  --popover: #18181b;
-  --popover-foreground: #fafafa;
-  --muted: #27272a; /* zinc-800 */
-  --muted-foreground: #a1a1aa; /* zinc-400 */
-  --secondary: #27272a;
-  --secondary-foreground: #fafafa;
-  --accent: #27272a;
-  --accent-foreground: #fafafa;
-  --border: #27272a; /* zinc-800 */
-  --input: #27272a;
-  --ring: #2dd4bf;
+  --background: #14111c;
+  --foreground: #f3f1fa;
+  --card: #1f1a2b;
+  --card-foreground: #f3f1fa;
+  --raised: #2a2438;
+  --popover: #2a2438;
+  --popover-foreground: #f3f1fa;
+  --muted: #2f2940;
+  --muted-foreground: #ada6c2; /* 6:1 on muted, 7.3:1 on cards */
+  --secondary: #2f2940;
+  --secondary-foreground: #f3f1fa;
+  --accent: rgb(255 255 255 / 0.05);
+  --accent-foreground: #f3f1fa;
+  --border: rgb(255 255 255 / 0.08);
+  --input: rgb(255 255 255 / 0.14);
+  --ring: #b4b1f4;
+  --link: #b4b1f4;
 
-  --primary: #2dd4bf; /* teal-400 */
-  --primary-hover: #5eead4; /* teal-300 */
-  --primary-foreground: #09090b; /* zinc-950 */
-  --primary-subtle: rgb(45 212 191 / 0.1);
+  --primary: #b4b1f4; /* plum would vanish on near-black: light lavender, plum text 8.9:1 */
+  --primary-hover: #c4c2f7;
+  --primary-foreground: #1b1528;
+  --lavender: #a9a7f0;
+  --lime: #d7f36b;
+  --lime-foreground: #1b1528;
+  --brand-tile: #2b2140;
 
-  --success: #34d399; /* emerald-400 */
-  --warning: #fbbf24; /* amber-400 */
-  --destructive: #f87171; /* red-400 */
-  --info: #38bdf8; /* sky-400 */
+  --success: #6fddb0;
+  --warning: #f7c46c;
+  --destructive: #ff9c94;
+  --destructive-solid: #b42f26;
+  --info: #c3c1f7;
 
-  --sidebar: #18181b;
-  --sidebar-foreground: #fafafa;
-  --sidebar-primary: #2dd4bf;
-  --sidebar-primary-foreground: #09090b;
-  --sidebar-accent: rgb(45 212 191 / 0.1);
-  --sidebar-accent-foreground: #2dd4bf;
-  --sidebar-border: #27272a;
-  --sidebar-ring: #2dd4bf;
+  --system-green: #2bb57d;
+  --system-orange: #f0a030;
+  --system-red: #f0645c;
+  --system-blue: #9e9bef;
+  --system-gray: #8a8499;
 
-  --chart-1: #2dd4bf; /* teal-400 reads on zinc-900 */
-  --chart-2: #71717a; /* zinc-500 */
-  --chart-3: #f4f4f5; /* zinc-100 */
-  --chart-4: #f59e0b;
-  --chart-5: #27272a;
+  --material: rgb(20 17 28 / 0.72);
+  --material-sidebar: rgb(31 26 43 / 0.6);
+  --material-card: rgb(31 26 43 / 0.82);
+
+  --chart-1: #a9a7f0;
+  --chart-2: #4a4466;
+  --chart-3: #f3f1fa;
+  --chart-4: #f0a030;
+  --chart-5: rgb(255 255 255 / 0.07);
+  --chart-lime: #d7f36b;
 }
 
 @layer base {
@@ -186,12 +239,19 @@
   }
   body {
     @apply bg-background text-sm text-foreground antialiased;
-    font-feature-settings: "cv11";
   }
   /* Every number lines up in columns. */
   table,
   [data-numeric] {
     font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer utilities {
+  /* The translucent material of the sidebar, top bar and sticky table header only. */
+  .material {
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
   }
 }
 

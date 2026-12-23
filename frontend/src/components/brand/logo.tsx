@@ -1,10 +1,11 @@
 import { cn } from "@/lib/utils";
 
-/** Bar geometry of the mark, shared with src/app/icon.svg (viewBox 0 0 24 24). */
+/** Geometry of the mark, shared with src/app/icon.svg (viewBox 0 0 32 32). */
+export const MARK_TILE_RADIUS = 10;
 export const MARK_BARS = [
-  { x: 7, y: 4.5, width: 10 },
-  { x: 5, y: 10, width: 14 },
-  { x: 3, y: 15.5, width: 18 },
+  { x: 11, y: 8, width: 10 },
+  { x: 9, y: 14, width: 14 },
+  { x: 7, y: 20, width: 18 },
 ] as const;
 
 type MarkProps = React.SVGProps<SVGSVGElement> & {
@@ -12,26 +13,37 @@ type MarkProps = React.SVGProps<SVGSVGElement> & {
   title?: string;
 };
 
-/** The SmartStock mark: three stacked rounded bars, widest at the bottom, in the accent color. */
+/**
+ * The SmartStock mark: three stacked lime bars, widest at the bottom (stock on a shelf),
+ * on a deep plum rounded tile — readable on the lavender and the dark backgrounds.
+ */
 export function SmartStockMark({ title, className, ...props }: MarkProps) {
   return (
     <svg
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      className={cn("size-6 shrink-0 text-primary", className)}
+      viewBox="0 0 32 32"
+      className={cn("size-8 shrink-0", className)}
       role={title ? "img" : undefined}
       aria-hidden={title ? undefined : true}
       {...props}
     >
       {title ? <title>{title}</title> : null}
+      <rect width={32} height={32} rx={MARK_TILE_RADIUS} className="fill-brand-tile" />
       {MARK_BARS.map((bar) => (
-        <rect key={bar.y} x={bar.x} y={bar.y} width={bar.width} height={4} rx={2} />
+        <rect
+          key={bar.y}
+          x={bar.x}
+          y={bar.y}
+          width={bar.width}
+          height={4}
+          rx={2}
+          className="fill-lime"
+        />
       ))}
     </svg>
   );
 }
 
-/** Mark + « SmartStock » in Geist semibold. `collapsed` keeps only the mark. */
+/** Mark + « SmartStock » in Plus Jakarta Sans bold. `collapsed` keeps only the mark. */
 export function SmartStockWordmark({
   className,
   collapsed = false,
@@ -40,12 +52,10 @@ export function SmartStockWordmark({
   collapsed?: boolean;
 }) {
   return (
-    <span className={cn("inline-flex items-center gap-2", className)}>
+    <span className={cn("inline-flex items-center gap-2.5", className)}>
       <SmartStockMark title={collapsed ? "SmartStock" : undefined} />
       {collapsed ? null : (
-        <span className="text-[0.9375rem] font-semibold tracking-tight text-foreground">
-          SmartStock
-        </span>
+        <span className="text-base font-bold tracking-tight text-foreground">SmartStock</span>
       )}
     </span>
   );
