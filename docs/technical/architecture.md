@@ -169,7 +169,7 @@ rien. Voir `docs/uml/sequences.md` § 2.
 | CSRF | Les requêtes d'écriture passent par les route handlers de même origine ; `SameSite=Lax` bloque l'envoi des cookies sur les requêtes POST intersites ; le BFF refuse en plus toute requête d'écriture dont l'en-tête `Origin` ne correspond pas à l'application |
 | Déconnexion | `auth/logout/` met le refresh en liste noire ; le BFF efface les cookies |
 | Changement de mot de passe, désactivation | Révocation de tous les refresh de l'utilisateur |
-| Limitation | `auth/login/` : 5 tentatives / minute / IP ; global : 1000 requêtes / heure / utilisateur |
+| Limitation | `auth/login/` : 5 tentatives / minute / IP ; global : 120 requêtes / minute / utilisateur |
 | Autorisations | Appliquées **par l'API** sur chaque endpoint (`IsAuthenticatedStaff`, `IsAdminOrReadOnly`, `IsAdmin`) ; le frontend masque seulement ce qu'un rôle ne peut pas utiliser (confort, pas sécurité) |
 | Traçabilité | `LOGIN`, `LOGIN_FAILED`, `LOGOUT`, `PASSWORD_CHANGE` dans `AuditLog` |
 

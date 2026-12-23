@@ -108,7 +108,7 @@ Toute erreur (4xx, 5xx) a le même format, produit par le gestionnaire d'excepti
 
 ### 1.6 Codes communs
 
-Sauf mention contraire, chaque endpoint authentifié peut renvoyer **401** (non authentifié), **403** (rôle insuffisant, pour les endpoints Admin), **404** (pour les routes `{id}`), **405** (méthode non listée) et **429** (limitation globale : 1000 requêtes / heure / utilisateur). Les tableaux ci-dessous listent les codes de succès et les codes spécifiques.
+Sauf mention contraire, chaque endpoint authentifié peut renvoyer **401** (non authentifié), **403** (rôle insuffisant, pour les endpoints Admin), **404** (pour les routes `{id}`), **405** (méthode non listée) et **429** (limitation globale : 120 requêtes / minute / utilisateur). Les tableaux ci-dessous listent les codes de succès et les codes spécifiques.
 
 ### 1.7 Journalisation
 

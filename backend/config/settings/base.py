@@ -141,7 +141,9 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_THROTTLE_RATES": {
         "anon": "300/hour",
-        "user": "1000/hour",
+        # Per minute, not per hour: polling (an analytics run every 2 s, notifications
+        # every 60 s) and a busy working session must never reach it; a script does.
+        "user": "120/minute",
         "login": "5/minute",
         "login_email": "10/minute",
     },

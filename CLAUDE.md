@@ -329,6 +329,11 @@ Add one line per important decision: `YYYY-MM-DD — decision — why`.
 - 2026-12-23 — With `cacheComponents`, per-user data is read inside `<Suspense>` (the
   session in the `(app)` layout) or on the client with TanStack Query behind skeletons;
   pages stay synchronous so their static shell prerenders.
+- 2026-12-23 — Global API limit 120 requests / minute / user (was 1000 / hour) — the
+  2 s polling of an analytics run alone makes 1 800 requests an hour, and the E2E suite
+  used up the hourly quota of the demo admin; per minute still stops a runaway script.
+  Development settings (local and CI E2E) allow 3000 / minute: the suite runs several
+  browsers as the same demo user. Login limits are the same everywhere.
 - 2026-12-23 — Playwright runs against the real Django API with the demo accounts (CI
   starts PostgreSQL, Redis and `runserver`); each test sends its own `X-Forwarded-For` so
   the login limit applies per test.
