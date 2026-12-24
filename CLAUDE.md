@@ -348,3 +348,18 @@ Add one line per important decision: `YYYY-MM-DD — decision — why`.
   par » filter — a gestionnaire cannot read `users/`.
 - 2026-12-24 — The « Niveau de stock » chart is a stepped line of end-of-day stock, rebuilt
   backwards from the current quantity — stock changes by steps, not along a curve.
+- 2026-12-24 — Order numbers come from the highest number of the year compared by length,
+  then text; an order total is capped at 999 999 999 999,99 — « CMD-2026-10000 » sorts
+  before « 9999 » as text, and a larger total could not be shown in the order list.
+- 2026-12-24 — A reception may not precede its order, compared at the minute; when the
+  proposed date and time are kept, the UI sends no `received_at` and the API uses its own
+  clock — the time field has no seconds, and goods may arrive the minute they are ordered.
+- 2026-12-24 — Time of day is typed in a 24 h text field (`TimeField`, « 14:05 »), not the
+  native `<input type="time">` — the native field follows the browser language (« 2:05 PM »).
+- 2026-12-24 — Table headers stick under the top bar only when the table box does not
+  scroll sideways; data the header may already hold (alert counts) is shown on a page
+  once hydrated (`useHydrated`) — a sticky offset inside a scrolling box covered the first
+  row, and a count loaded by the bell before a streamed section hydrated broke hydration.
+- 2026-12-24 — « Créer la commande » on an alert opens `/commandes/nouveau?produit=ID`
+  (supplier and cost from the product); quantity is left to the user until the
+  replenishment recommendations of Phase 7 can suggest one.
