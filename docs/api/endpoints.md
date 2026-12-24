@@ -685,31 +685,44 @@ Les 9 cellules sont toujours présentes (`product_count = 0` si vide). `needs_at
 
 ## 12. Rapports — `reports/`
 
-Cahier §5.8. Le format est choisi par `?format=` (renderers DRF personnalisés) : `json` (défaut, aperçu), `pdf` (ReportLab, `application/pdf`), `xlsx` (openpyxl, `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`). Les fichiers sont envoyés avec `Content-Disposition: attachment; filename="etat-du-stock-2026-12-22.pdf"`.
+Cahier §5.8. Le format est choisi par `?format=` (renderers DRF personnalisés) : `json` (défaut, aperçu), `pdf` (ReportLab, A4 paysage, `application/pdf`), `xlsx` (openpyxl, `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`). Les fichiers sont envoyés avec `Content-Disposition: attachment; filename="etat-du-stock-2026-12-24.pdf"` (date de génération, fuseau `Africa/Nouakchott`). Un même constructeur (`apps/reports/selectors.py`) produit les données ; les trois formats les rendent.
 
 | Méthode | Chemin | Rôles | Paramètres | Contenu | Codes |
 |---|---|---|---|---|---|
-| GET | `reports/stock-state/` | Tous | `format`, `category`, `supplier`, `stock_status`, `abc_class` | Par produit : référence, nom, catégorie, fournisseur, quantité, seuil, prix, valeur, statut ; totaux (produits, valeur, ruptures, stocks faibles) | 200 ; 400 (filtre ou format inconnu) |
-| GET | `reports/product-performance/` | Tous | `format`, `date_from`, `date_to` (défaut : 90 derniers jours), `category`, `abc_class` | Par produit : demande (quantité, valeur), rotation, couverture (jours), jours de rupture, classes ABC/XYZ, précision de prévision ; graphiques Matplotlib dans le PDF | 200 ; 400 dates incohérentes, période > 3 ans ou format inconnu |
-| GET | `reports/movements/` | Tous | `format`, `date_from`, `date_to` (obligatoires), `movement_type`, `reason`, `product`, `category`, `created_by` | Historique des entrées / sorties / ajustements de la période ; totaux par type et par motif | 200 ; 400 (dates manquantes ou incohérentes, format inconnu) |
+| GET | `reports/stock-state/` | Tous | `format`, `category`, `supplier`, `stock_status` (`ok,low,out`) | Par produit actif : référence, nom, catégorie, fournisseur, quantité, seuil, prix, valeur, état ; totaux (produits, valeur, ruptures, stocks faibles) ; répartition par catégorie ; graphique « Valeur du stock par catégorie » (PDF) | 200 ; 400 (filtre ou format inconnu) |
+| GET | `reports/product-performance/` | Tous | `format`, `date_from`, `date_to` (défaut : les 90 jours jusqu'à aujourd'hui), `category`, `supplier` | Par produit actif : demande (unités, valeur), stock moyen, rotation, stock actuel, couverture (jours), jours de rupture ; répartition par catégorie ; graphiques « Demande par jour / semaine / mois » et « 10 produits les plus demandés » (PDF) | 200 ; 400 (dates incohérentes, dans le futur, période > 3 ans, format inconnu) |
+| GET | `reports/movements/` | Tous | `format`, `date_from`, `date_to` (obligatoires), `movement_type`, `reason`, `product`, `category`, `created_by` | Mouvements de la période par date (quantité signée, stock après, fournisseur / commande, auteur, commentaire) ; totaux par type et sorties par motif ; graphique « Entrées et sorties » (PDF) | 200 ; 400 (dates manquantes ou incohérentes, période > 3 ans, format inconnu, fichier trop long) |
 
-Un `format` inconnu renvoie **400** `validation_error` (`errors.format` : « Format inconnu : choisissez json, pdf ou xlsx. »), grâce à une classe de négociation de contenu personnalisée (DRF renverrait 404 par défaut).
+Plusieurs valeurs d'un filtre sont séparées par des virgules (`?category=1,3`) ; un identifiant inconnu est un 400 sur le champ (« Catégorie inconnue : 9. »). Un `format` inconnu renvoie **400** `validation_error` (`errors.format` : « Format inconnu : choisissez json, pdf ou xlsx. »), grâce à une classe de négociation de contenu personnalisée (DRF renverrait 404). Toute erreur est rendue en JSON, même quand un fichier était demandé.
+
+Définitions (rappelées dans chaque fichier) : **demande** = sorties `SALE` et `INTERNAL_USE`, valorisées au prix unitaire actuel ; **stock moyen** = moyenne des stocks de fin de journée (à partir de la création du produit) ; **rotation** = demande ÷ stock moyen ; **couverture** = stock actuel ÷ demande moyenne par jour de la période ; **jours de rupture** = jours où le stock a été nul à un moment de la journée. Les colonnes classes ABC/XYZ (filtre `abc_class`) et précision des prévisions s'ajoutent avec les analyses (Phase 7).
+
+Limites (exports synchrones) : période de 3 ans au plus ; l'aperçu JSON contient les 200 premières lignes (`row_count`, `rows_truncated`) ; un PDF au plus 5 000 lignes, un fichier Excel 100 000 (écrit en continu) — au-delà, 400 sur `format` (« Trop de lignes pour un PDF : 12 345 mouvements, 5 000 au plus. Réduisez la période, filtrez, ou téléchargez le fichier Excel. »).
 
 Réponse JSON commune :
 
 ```json
 {
-  "title": "État du stock", "company_name": "SmartStock", "currency": "MRU",
-  "generated_at": "2026-12-22T14:05:00+00:00",
-  "filters": {"category": null, "stock_status": null},
+  "slug": "etat-du-stock", "title": "État du stock",
+  "description": "Quantité, valeur et état de chaque produit actif, à l'instant de la génération.",
+  "company_name": "Comptoir Ennour", "currency": "MRU",
+  "generated_at": "2026-12-24T14:05:00+00:00",
   "period": null,
-  "totals": {"products": 60, "stock_value": "4835120.00", "out_of_stock": 2, "low_stock": 7},
-  "columns": [{"key": "reference", "label": "Référence"}, {"key": "value", "label": "Valeur (MRU)"}],
-  "rows": [{"reference": "PRD-00012", "name": "Riz parfumé 5 kg", "value": "18900.00"}]
+  "filters": [{"label": "États", "value": "Stock faible, Rupture"}],
+  "totals": [{"key": "stock_value", "label": "Valeur du stock", "kind": "money", "value": "4835120.00"}],
+  "table": {
+    "key": "products", "title": "Produits",
+    "columns": [{"key": "reference", "label": "Référence", "kind": "code", "choices": null},
+                {"key": "status", "label": "État", "kind": "choice", "choices": {"ok": "En stock", "low": "Stock faible", "out": "Rupture"}}],
+    "rows": [{"reference": "ALI-012", "status": "low"}],
+    "row_count": 16, "rows_truncated": false, "empty": "Aucun produit actif pour ces filtres."
+  },
+  "sections": [{"key": "categories", "title": "Par catégorie", "columns": [], "rows": [], "row_count": 8, "rows_truncated": false, "empty": "…"}],
+  "notes": ["Valeur = quantité × prix unitaire actuel."]
 }
 ```
 
-L'aperçu de l'interface affiche exactement `columns` / `rows`, qui sont aussi ceux du fichier généré.
+`kind` dit comment afficher une valeur : `text`, `code`, `int`, `signed_int`, `money` (texte « 1234.50 »), `decimal` (« 2.4 »), `percent` (part « 0.4250 »), `date`, `datetime`, `choice` (code + `choices`). L'aperçu de l'interface affiche exactement `table.columns` / `table.rows`, qui sont aussi ceux du fichier généré.
 
 ---
 
@@ -723,13 +736,13 @@ Cahier §4 (« Gérer les paramètres du système »), §7 (« Traçabilité »)
 | PATCH | `settings/` | Admin | sous-ensemble des champs | `SystemSettings` | 200 ; 400 (contraintes croisées : `abc_threshold_a < abc_threshold_b`, somme des poids = 1…) ; 403 |
 | GET | `settings/public/` | Tous | — | `{company_name, currency, timezone, forecast_horizon_weeks, working_days, working_hours_start, working_hours_end}` — `timezone` vient du réglage serveur `TIME_ZONE` (`Africa/Nouakchott`) | 200 |
 | GET | `audit-logs/` | Admin | `actor`, `action`, `target_type`, `target_id`, `date_from`, `date_to` ; `search` (`target_repr`) ; `ordering` (`created_at`, défaut `-created_at`) | paginée `AuditLog` | 200 ; 403 |
-| GET | `audit-logs/{id}/` | Admin | — | `AuditLog` | 200 ; 403 ; 404 |
+| GET | `audit-logs/{id}/` | Admin | — | `AuditLog` + `change_rows` | 200 ; 403 ; 404 |
 | GET | `notifications/summary/` | Tous | — | `NotificationSummary` | 200 |
 | GET | `health/` | Public | — | `{status, database, redis}` | 200 ; 503 |
 
 Hors base `/api/v1/` : `GET /api/schema/` (OpenAPI 3) et `GET /api/docs/` (Swagger UI) — publics en développement, réservés aux administrateurs en production ; `/admin/` (admin Django, `is_staff`).
 
-`AuditLog` : `{id, actor: {id, full_name} | null, action, action_display, target_type, target_id, target_repr, changes, ip, created_at}`.
+`AuditLog` : `{id, actor: {id, full_name} | null, action, action_display, target_type, target_type_display, target_id, target_repr, changes, ip, created_at}` — `target_type_display` est le nom français du modèle (« Produit », « Commande fournisseur »). Le détail ajoute `change_rows: [{field, label, before, after}]` : `changes` en français, prêt à afficher (identifiants et codes remplacés par les noms et libellés, dates et nombres au format fr-FR ; `before` vaut `null` quand l'entrée enregistre une valeur et non un changement).
 
 `NotificationSummary` (cloche de l'en-tête, interrogée toutes les 60 s) — les compteurs portent sur toutes les alertes ouvertes, `items` sur les 20 plus récentes ; les anomalies (`new_high_risk_anomalies_count`, éléments `ANOMALY`) arrivent avec la détection (Phase 7), le compteur vaut 0 d'ici là :
 

@@ -61,6 +61,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/audit-logs/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Journal d'audit
+         * @description Toutes les écritures (créations, modifications, mouvements, réceptions, connexions, paramètres…), les plus récentes d'abord. Filtres : auteur, action, type et identifiant de l'objet, période ; `search` sur le libellé de l'objet.
+         */
+        get: operations["audit_logs_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit-logs/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Entrée du journal
+         * @description Avec `change_rows` : les changements en français (libellé, avant, après), les identifiants remplacés par les noms.
+         */
+        get: operations["audit_logs_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/change-password/": {
         parameters: {
             query?: never;
@@ -586,6 +626,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/movements/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rapport : historique des mouvements
+         * @description Mouvements de la période (au plus 3 ans), par date ; totaux par type et par motif. L'aperçu JSON montre les 200 premières lignes ; un PDF en contient au plus 5 000, un fichier Excel 100 000.
+         */
+        get: operations["reports_movements_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/product-performance/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rapport : performance des produits
+         * @description Par produit actif sur la période (défaut : 90 derniers jours, au plus 3 ans) : demande (unités, valeur), stock moyen, rotation, couverture et jours de rupture. Les classes ABC/XYZ et la précision des prévisions s'ajoutent avec les analyses.
+         */
+        get: operations["reports_product_performance_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/stock-state/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rapport : état du stock
+         * @description Chaque produit actif : quantité, seuil, prix, valeur et état, à l'instant de la génération ; totaux et répartition par catégorie.
+         */
+        get: operations["reports_stock_state_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/settings/": {
         parameters: {
             query?: never;
@@ -803,6 +903,27 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * @description * `CREATE` - Création
+         *     * `UPDATE` - Modification
+         *     * `ARCHIVE` - Archivage
+         *     * `DELETE` - Suppression
+         *     * `LOGIN` - Connexion
+         *     * `LOGIN_FAILED` - Échec de connexion
+         *     * `LOGOUT` - Déconnexion
+         *     * `PASSWORD_CHANGE` - Changement de mot de passe
+         *     * `STOCK_MOVEMENT` - Mouvement de stock
+         *     * `PO_RECEIVE` - Réception de commande
+         *     * `PO_CANCEL` - Annulation de commande
+         *     * `RECOMMENDATION_ORDER` - Commande depuis une recommandation
+         *     * `RECOMMENDATION_DISMISS` - Recommandation ignorée
+         *     * `ANOMALY_REVIEW` - Vérification d'anomalie
+         *     * `ALERT_RESOLVE` - Clôture d'alerte
+         *     * `ANALYTICS_RUN` - Analyse lancée
+         *     * `SETTINGS_CHANGE` - Changement de paramètres
+         * @enum {string}
+         */
+        ActionEnum: "CREATE" | "UPDATE" | "ARCHIVE" | "DELETE" | "LOGIN" | "LOGIN_FAILED" | "LOGOUT" | "PASSWORD_CHANGE" | "STOCK_MOVEMENT" | "PO_RECEIVE" | "PO_CANCEL" | "RECOMMENDATION_ORDER" | "RECOMMENDATION_DISMISS" | "ANOMALY_REVIEW" | "ALERT_RESOLVE" | "ANALYTICS_RUN" | "SETTINGS_CHANGE";
+        /**
          * @description Alerte (``Alert``) ; ``resolved_by`` vide avec ``resolved_at`` = résolution
          *     automatique.
          */
@@ -838,6 +959,65 @@ export interface components {
          * @enum {string}
          */
         AlertTypeEnum: "LOW_STOCK" | "OUT_OF_STOCK" | "CLASS_CHANGE";
+        AuditActor: {
+            id: number;
+            full_name: string;
+        };
+        AuditChange: {
+            field: string;
+            label: string;
+            /** @description Valeur avant ; `null` quand l'entrée enregistre une valeur. */
+            before: string | null;
+            /** @description Valeur après, ou valeur enregistrée. */
+            after: string;
+        };
+        /** @description ``AuditLog`` (``endpoints.md`` § 13). */
+        AuditLog: {
+            readonly id: number;
+            readonly actor: components["schemas"]["AuditActor"] | null;
+            readonly action: components["schemas"]["ActionEnum"];
+            readonly action_display: string;
+            /** Type de l'objet */
+            readonly target_type: string;
+            readonly target_type_display: string;
+            /** Identifiant de l'objet */
+            readonly target_id: number | null;
+            /** Objet */
+            readonly target_repr: string;
+            /** Changements */
+            readonly changes: unknown;
+            /** Adresse IP */
+            readonly ip: string | null;
+            /**
+             * Date
+             * Format: date-time
+             */
+            readonly created_at: string;
+        };
+        /** @description With ``change_rows``: ``changes`` in French, ready to show (names, labels, dates). */
+        AuditLogDetail: {
+            readonly id: number;
+            readonly actor: components["schemas"]["AuditActor"] | null;
+            readonly action: components["schemas"]["ActionEnum"];
+            readonly action_display: string;
+            /** Type de l'objet */
+            readonly target_type: string;
+            readonly target_type_display: string;
+            /** Identifiant de l'objet */
+            readonly target_id: number | null;
+            /** Objet */
+            readonly target_repr: string;
+            /** Changements */
+            readonly changes: unknown;
+            /** Adresse IP */
+            readonly ip: string | null;
+            /**
+             * Date
+             * Format: date-time
+             */
+            readonly created_at: string;
+            readonly change_rows: components["schemas"]["AuditChange"][];
+        };
         CancelRequest: {
             reason: string;
         };
@@ -1036,7 +1216,7 @@ export interface components {
         MovementCreateRequest: {
             product: number;
             movement_type: components["schemas"]["MovementTypeEnum"];
-            /** @description Entrée ou sortie : ≥ 1. Ajustement : delta signé, différent de 0. */
+            /** @description Entrée ou sortie : de 1 à 1 000 000. Ajustement : delta signé, différent de 0, au plus 1 000 000 en valeur absolue. */
             quantity: number;
             /**
              * Format: date-time
@@ -1177,6 +1357,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Alert"][];
+        };
+        PaginatedAuditLogList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["AuditLog"][];
         };
         PaginatedCategoryList: {
             /** @example 123 */
@@ -1740,6 +1935,76 @@ export interface components {
         RefreshRequest: {
             refresh: string;
         };
+        Report: {
+            slug: string;
+            title: string;
+            description: string;
+            company_name: string;
+            currency: string;
+            /** Format: date-time */
+            generated_at: string;
+            period: components["schemas"]["ReportPeriod"] | null;
+            filters: components["schemas"]["ReportFilter"][];
+            totals: components["schemas"]["ReportTotal"][];
+            table: components["schemas"]["ReportTable"];
+            sections: components["schemas"]["ReportTable"][];
+            notes: string[];
+        };
+        ReportColumn: {
+            key: string;
+            label: string;
+            kind: components["schemas"]["ReportValueKindEnum"];
+            /** @description Code → libellé (`choice`). */
+            choices: {
+                [key: string]: string;
+            } | null;
+        };
+        ReportFilter: {
+            label: string;
+            value: string;
+        };
+        ReportPeriod: {
+            /** Format: date */
+            date_from: string;
+            /** Format: date */
+            date_to: string;
+        };
+        ReportTable: {
+            key: string;
+            title: string;
+            columns: components["schemas"]["ReportColumn"][];
+            /** @description Une ligne par objet ; clés = `columns[].key`. Montants et décimaux en texte. */
+            rows: {
+                [key: string]: unknown;
+            }[];
+            /** @description Lignes du tableau complet (celles du fichier). */
+            row_count: number;
+            /** @description Vrai quand l'aperçu ne montre que les premières lignes. */
+            rows_truncated: boolean;
+            /** @description Phrase à afficher quand le tableau est vide. */
+            empty: string;
+        };
+        ReportTotal: {
+            key: string;
+            label: string;
+            kind: components["schemas"]["ReportValueKindEnum"];
+            /** @description Entier, ou montant en texte (« 1234.50 »). */
+            value: unknown;
+        };
+        /**
+         * @description * `text` - text
+         *     * `code` - code
+         *     * `int` - int
+         *     * `signed_int` - signed_int
+         *     * `money` - money
+         *     * `decimal` - decimal
+         *     * `percent` - percent
+         *     * `date` - date
+         *     * `datetime` - datetime
+         *     * `choice` - choice
+         * @enum {string}
+         */
+        ReportValueKindEnum: "text" | "code" | "int" | "signed_int" | "money" | "decimal" | "percent" | "date" | "datetime" | "choice";
         /**
          * @description * `archived` - Archivé
          * @enum {string}
@@ -2210,6 +2475,113 @@ export interface operations {
             };
             /** @description Alerte de stock, ou alerte déjà résolue. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    audit_logs_list: {
+        parameters: {
+            query?: {
+                /** @description Actions : CREATE, UPDATE, ARCHIVE, DELETE, LOGIN, LOGIN_FAILED, LOGOUT, PASSWORD_CHANGE, STOCK_MOVEMENT, PO_RECEIVE, PO_CANCEL, RECOMMENDATION_ORDER, RECOMMENDATION_DISMISS, ANOMALY_REVIEW, ALERT_RESOLVE, ANALYTICS_RUN, SETTINGS_CHANGE. */
+                action?: string[];
+                /** @description Identifiants des auteurs (séparés par des virgules). */
+                actor?: number[];
+                /** @description Depuis ce jour (inclus). */
+                date_from?: string;
+                /** @description Jusqu'à ce jour (inclus). */
+                date_to?: string;
+                /** @description Quel champ utiliser pour classer les résultats. */
+                ordering?: string;
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+                /** @description Nombre de résultats à retourner par page. */
+                page_size?: number;
+                /** @description Un terme de recherche. */
+                search?: string;
+                /** @description Identifiant de l'objet. */
+                target_id?: number;
+                /** @description Types d'objets (`catalog.product`, `inventory.purchaseorder`…). */
+                target_type?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedAuditLogList"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Réservé aux administrateurs. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    audit_logs_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) valeur entière unique identifiant ce(cette) entrée du journal. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditLogDetail"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Réservé aux administrateurs. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Entrée inconnue. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3828,6 +4200,160 @@ export interface operations {
             };
             /** @description Commande reçue ou annulée. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    reports_movements_retrieve: {
+        parameters: {
+            query: {
+                /** @description Identifiants de catégories. */
+                category?: string;
+                /** @description Identifiants des utilisateurs qui ont saisi. */
+                created_by?: string;
+                /** @description Premier jour (inclus). */
+                date_from: string;
+                /** @description Dernier jour (inclus). */
+                date_to: string;
+                /** @description `json` (défaut, aperçu), `pdf` ou `xlsx` (fichier en pièce jointe). */
+                format?: "json" | "pdf" | "xlsx";
+                /** @description Types : IN, OUT, ADJUSTMENT. */
+                movement_type?: string;
+                /** @description Identifiants de produits. */
+                product?: string;
+                /** @description Motifs de sortie : SALE, INTERNAL_USE, LOSS, RETURN_TO_SUPPLIER. */
+                reason?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
+                    "application/pdf": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Filtre, période ou format invalide ; fichier trop long. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    reports_product_performance_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Identifiants de catégories, séparés par des virgules. */
+                category?: string;
+                /** @description Premier jour (défaut : 90 jours avant `date_to`). */
+                date_from?: string;
+                /** @description Dernier jour (défaut : aujourd'hui). */
+                date_to?: string;
+                /** @description `json` (défaut, aperçu), `pdf` ou `xlsx` (fichier en pièce jointe). */
+                format?: "json" | "pdf" | "xlsx";
+                /** @description Identifiants de fournisseurs, séparés par des virgules. */
+                supplier?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
+                    "application/pdf": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Filtre, période ou format invalide ; fichier trop long. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    reports_stock_state_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Identifiants de catégories, séparés par des virgules. */
+                category?: string;
+                /** @description `json` (défaut, aperçu), `pdf` ou `xlsx` (fichier en pièce jointe). */
+                format?: "json" | "pdf" | "xlsx";
+                /** @description États : ok, low, out (séparés par des virgules). */
+                stock_status?: string;
+                /** @description Identifiants de fournisseurs, séparés par des virgules. */
+                supplier?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
+                    "application/pdf": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Filtre, période ou format invalide ; fichier trop long. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

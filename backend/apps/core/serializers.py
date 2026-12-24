@@ -3,10 +3,11 @@
 from decimal import Decimal
 from typing import Any
 
-from drf_spectacular.utils import inline_serializer
+from drf_spectacular.utils import extend_schema_field, inline_serializer
 from rest_framework import serializers
 
-from apps.core.models import SystemSettings
+from apps.core import audit
+from apps.core.models import AuditLog, SystemSettings
 
 # Standard error body. Built inline because a serializer class cannot declare a field
 # named ``errors`` (it would shadow ``Serializer.errors``).
@@ -112,3 +113,59 @@ class PublicSettingsSerializer(serializers.Serializer):
     working_days = serializers.ListField(child=serializers.IntegerField())
     working_hours_start = serializers.TimeField()
     working_hours_end = serializers.TimeField()
+
+
+class AuditActorSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    full_name = serializers.CharField(source="get_full_name")
+
+
+class AuditLogSerializer(serializers.ModelSerializer):
+    """``AuditLog`` (``endpoints.md`` § 13)."""
+
+    actor = AuditActorSerializer(allow_null=True, read_only=True)
+    action_display = serializers.CharField(source="get_action_display", read_only=True)
+    target_type_display = serializers.SerializerMethodField()
+
+    class Meta:
+        model = AuditLog
+        fields = [
+            "id",
+            "actor",
+            "action",
+            "action_display",
+            "target_type",
+            "target_type_display",
+            "target_id",
+            "target_repr",
+            "changes",
+            "ip",
+            "created_at",
+        ]
+        read_only_fields = fields
+
+    def get_target_type_display(self, entry: AuditLog) -> str:
+        return audit.target_type_label(entry.target_type)
+
+
+class AuditChangeSerializer(serializers.Serializer):
+    field = serializers.CharField()
+    label = serializers.CharField()  # pyright: ignore[reportAssignmentType]
+    before = serializers.CharField(
+        allow_null=True, help_text="Valeur avant ; `null` quand l'entrée enregistre une valeur."
+    )
+    after = serializers.CharField(help_text="Valeur après, ou valeur enregistrée.")
+
+
+class AuditLogDetailSerializer(AuditLogSerializer):
+    """With ``change_rows``: ``changes`` in French, ready to show (names, labels, dates)."""
+
+    change_rows = serializers.SerializerMethodField()
+
+    class Meta(AuditLogSerializer.Meta):
+        fields = [*AuditLogSerializer.Meta.fields, "change_rows"]
+        read_only_fields = fields
+
+    @extend_schema_field(AuditChangeSerializer(many=True))
+    def get_change_rows(self, entry: AuditLog) -> list[audit.ChangeRow]:
+        return audit.change_rows(entry)

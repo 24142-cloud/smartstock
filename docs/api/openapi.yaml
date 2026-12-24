@@ -176,6 +176,150 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: Alerte de stock, ou alerte déjà résolue.
+  /api/v1/audit-logs/:
+    get:
+      operationId: audit_logs_list
+      description: 'Toutes les écritures (créations, modifications, mouvements, réceptions,
+        connexions, paramètres…), les plus récentes d''abord. Filtres : auteur, action,
+        type et identifiant de l''objet, période ; `search` sur le libellé de l''objet.'
+      summary: Journal d'audit
+      parameters:
+      - in: query
+        name: action
+        schema:
+          type: array
+          items:
+            type: string
+        description: 'Actions : CREATE, UPDATE, ARCHIVE, DELETE, LOGIN, LOGIN_FAILED,
+          LOGOUT, PASSWORD_CHANGE, STOCK_MOVEMENT, PO_RECEIVE, PO_CANCEL, RECOMMENDATION_ORDER,
+          RECOMMENDATION_DISMISS, ANOMALY_REVIEW, ALERT_RESOLVE, ANALYTICS_RUN, SETTINGS_CHANGE.'
+        explode: false
+        style: form
+      - in: query
+        name: actor
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Identifiants des auteurs (séparés par des virgules).
+        explode: false
+        style: form
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+        description: Depuis ce jour (inclus).
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+        description: Jusqu'à ce jour (inclus).
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      - in: query
+        name: target_id
+        schema:
+          type: integer
+        description: Identifiant de l'objet.
+      - in: query
+        name: target_type
+        schema:
+          type: array
+          items:
+            type: string
+        description: Types d'objets (`catalog.product`, `inventory.purchaseorder`…).
+        explode: false
+        style: form
+      tags:
+      - Système
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAuditLogList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Réservé aux administrateurs.
+  /api/v1/audit-logs/{id}/:
+    get:
+      operationId: audit_logs_retrieve
+      description: 'Avec `change_rows` : les changements en français (libellé, avant,
+        après), les identifiants remplacés par les noms.'
+      summary: Entrée du journal
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un(une) valeur entière unique identifiant ce(cette) entrée du
+          journal.
+        required: true
+      tags:
+      - Système
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditLogDetail'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Entrée inconnue.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Réservé aux administrateurs.
   /api/v1/auth/change-password/:
     post:
       operationId: auth_change_password
@@ -1969,6 +2113,236 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: Commande reçue ou annulée.
+  /api/v1/reports/movements/:
+    get:
+      operationId: reports_movements_retrieve
+      description: Mouvements de la période (au plus 3 ans), par date ; totaux par
+        type et par motif. L'aperçu JSON montre les 200 premières lignes ; un PDF
+        en contient au plus 5 000, un fichier Excel 100 000.
+      summary: 'Rapport : historique des mouvements'
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: string
+          minLength: 1
+        description: Identifiants de catégories.
+      - in: query
+        name: created_by
+        schema:
+          type: string
+          minLength: 1
+        description: Identifiants des utilisateurs qui ont saisi.
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+        description: Premier jour (inclus).
+        required: true
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+        description: Dernier jour (inclus).
+        required: true
+      - in: query
+        name: format
+        schema:
+          type: string
+          enum:
+          - json
+          - pdf
+          - xlsx
+        description: '`json` (défaut, aperçu), `pdf` ou `xlsx` (fichier en pièce jointe).'
+      - in: query
+        name: movement_type
+        schema:
+          type: string
+          minLength: 1
+        description: 'Types : IN, OUT, ADJUSTMENT.'
+      - in: query
+        name: product
+        schema:
+          type: string
+          minLength: 1
+        description: Identifiants de produits.
+      - in: query
+        name: reason
+        schema:
+          type: string
+          minLength: 1
+        description: 'Motifs de sortie : SALE, INTERNAL_USE, LOSS, RETURN_TO_SUPPLIER.'
+      tags:
+      - Rapports
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Filtre, période ou format invalide ; fichier trop long.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+  /api/v1/reports/product-performance/:
+    get:
+      operationId: reports_product_performance_retrieve
+      description: 'Par produit actif sur la période (défaut : 90 derniers jours,
+        au plus 3 ans) : demande (unités, valeur), stock moyen, rotation, couverture
+        et jours de rupture. Les classes ABC/XYZ et la précision des prévisions s''ajoutent
+        avec les analyses.'
+      summary: 'Rapport : performance des produits'
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: string
+          minLength: 1
+        description: Identifiants de catégories, séparés par des virgules.
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+        description: 'Premier jour (défaut : 90 jours avant `date_to`).'
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+        description: 'Dernier jour (défaut : aujourd''hui).'
+      - in: query
+        name: format
+        schema:
+          type: string
+          enum:
+          - json
+          - pdf
+          - xlsx
+        description: '`json` (défaut, aperçu), `pdf` ou `xlsx` (fichier en pièce jointe).'
+      - in: query
+        name: supplier
+        schema:
+          type: string
+          minLength: 1
+        description: Identifiants de fournisseurs, séparés par des virgules.
+      tags:
+      - Rapports
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Filtre, période ou format invalide ; fichier trop long.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+  /api/v1/reports/stock-state/:
+    get:
+      operationId: reports_stock_state_retrieve
+      description: 'Chaque produit actif : quantité, seuil, prix, valeur et état,
+        à l''instant de la génération ; totaux et répartition par catégorie.'
+      summary: 'Rapport : état du stock'
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: string
+          minLength: 1
+        description: Identifiants de catégories, séparés par des virgules.
+      - in: query
+        name: format
+        schema:
+          type: string
+          enum:
+          - json
+          - pdf
+          - xlsx
+        description: '`json` (défaut, aperçu), `pdf` ou `xlsx` (fichier en pièce jointe).'
+      - in: query
+        name: stock_status
+        schema:
+          type: string
+          minLength: 1
+        description: 'États : ok, low, out (séparés par des virgules).'
+      - in: query
+        name: supplier
+        schema:
+          type: string
+          minLength: 1
+        description: Identifiants de fournisseurs, séparés par des virgules.
+      tags:
+      - Rapports
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Filtre, période ou format invalide ; fichier trop long.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
   /api/v1/settings/:
     get:
       operationId: settings_retrieve
@@ -2740,6 +3114,44 @@ paths:
           description: Utilisateur introuvable.
 components:
   schemas:
+    ActionEnum:
+      enum:
+      - CREATE
+      - UPDATE
+      - ARCHIVE
+      - DELETE
+      - LOGIN
+      - LOGIN_FAILED
+      - LOGOUT
+      - PASSWORD_CHANGE
+      - STOCK_MOVEMENT
+      - PO_RECEIVE
+      - PO_CANCEL
+      - RECOMMENDATION_ORDER
+      - RECOMMENDATION_DISMISS
+      - ANOMALY_REVIEW
+      - ALERT_RESOLVE
+      - ANALYTICS_RUN
+      - SETTINGS_CHANGE
+      type: string
+      description: |-
+        * `CREATE` - Création
+        * `UPDATE` - Modification
+        * `ARCHIVE` - Archivage
+        * `DELETE` - Suppression
+        * `LOGIN` - Connexion
+        * `LOGIN_FAILED` - Échec de connexion
+        * `LOGOUT` - Déconnexion
+        * `PASSWORD_CHANGE` - Changement de mot de passe
+        * `STOCK_MOVEMENT` - Mouvement de stock
+        * `PO_RECEIVE` - Réception de commande
+        * `PO_CANCEL` - Annulation de commande
+        * `RECOMMENDATION_ORDER` - Commande depuis une recommandation
+        * `RECOMMENDATION_DISMISS` - Recommandation ignorée
+        * `ANOMALY_REVIEW` - Vérification d'anomalie
+        * `ALERT_RESOLVE` - Clôture d'alerte
+        * `ANALYTICS_RUN` - Analyse lancée
+        * `SETTINGS_CHANGE` - Changement de paramètres
     Alert:
       type: object
       description: |-
@@ -2832,6 +3244,162 @@ components:
         * `LOW_STOCK` - Stock faible
         * `OUT_OF_STOCK` - Rupture de stock
         * `CLASS_CHANGE` - Changement de classe
+    AuditActor:
+      type: object
+      properties:
+        id:
+          type: integer
+        full_name:
+          type: string
+      required:
+      - full_name
+      - id
+    AuditChange:
+      type: object
+      properties:
+        field:
+          type: string
+        label:
+          type: string
+        before:
+          type: string
+          nullable: true
+          description: Valeur avant ; `null` quand l'entrée enregistre une valeur.
+        after:
+          type: string
+          description: Valeur après, ou valeur enregistrée.
+      required:
+      - after
+      - before
+      - field
+      - label
+    AuditLog:
+      type: object
+      description: '``AuditLog`` (``endpoints.md`` § 13).'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        actor:
+          allOf:
+          - $ref: '#/components/schemas/AuditActor'
+          readOnly: true
+          nullable: true
+        action:
+          allOf:
+          - $ref: '#/components/schemas/ActionEnum'
+          readOnly: true
+        action_display:
+          type: string
+          readOnly: true
+        target_type:
+          type: string
+          readOnly: true
+          title: Type de l'objet
+        target_type_display:
+          type: string
+          readOnly: true
+        target_id:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Identifiant de l'objet
+        target_repr:
+          type: string
+          readOnly: true
+          title: Objet
+        changes:
+          readOnly: true
+          title: Changements
+        ip:
+          type: string
+          readOnly: true
+          nullable: true
+          title: Adresse IP
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Date
+      required:
+      - action
+      - action_display
+      - actor
+      - changes
+      - created_at
+      - id
+      - ip
+      - target_id
+      - target_repr
+      - target_type
+      - target_type_display
+    AuditLogDetail:
+      type: object
+      description: 'With ``change_rows``: ``changes`` in French, ready to show (names,
+        labels, dates).'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        actor:
+          allOf:
+          - $ref: '#/components/schemas/AuditActor'
+          readOnly: true
+          nullable: true
+        action:
+          allOf:
+          - $ref: '#/components/schemas/ActionEnum'
+          readOnly: true
+        action_display:
+          type: string
+          readOnly: true
+        target_type:
+          type: string
+          readOnly: true
+          title: Type de l'objet
+        target_type_display:
+          type: string
+          readOnly: true
+        target_id:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Identifiant de l'objet
+        target_repr:
+          type: string
+          readOnly: true
+          title: Objet
+        changes:
+          readOnly: true
+          title: Changements
+        ip:
+          type: string
+          readOnly: true
+          nullable: true
+          title: Adresse IP
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Date
+        change_rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditChange'
+          readOnly: true
+      required:
+      - action
+      - action_display
+      - actor
+      - change_rows
+      - changes
+      - created_at
+      - id
+      - ip
+      - target_id
+      - target_repr
+      - target_type
+      - target_type_display
     CancelRequest:
       type: object
       properties:
@@ -3277,8 +3845,8 @@ components:
           $ref: '#/components/schemas/MovementTypeEnum'
         quantity:
           type: integer
-          description: 'Entrée ou sortie : ≥ 1. Ajustement : delta signé, différent
-            de 0.'
+          description: 'Entrée ou sortie : de 1 à 1 000 000. Ajustement : delta signé,
+            différent de 0, au plus 1 000 000 en valeur absolue.'
         occurred_at:
           type: string
           format: date-time
@@ -3559,6 +4127,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Alert'
+    PaginatedAuditLogList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLog'
     PaginatedCategoryList:
       type: object
       required:
@@ -4637,6 +5228,174 @@ components:
           minLength: 1
       required:
       - refresh
+    Report:
+      type: object
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        company_name:
+          type: string
+        currency:
+          type: string
+        generated_at:
+          type: string
+          format: date-time
+        period:
+          allOf:
+          - $ref: '#/components/schemas/ReportPeriod'
+          nullable: true
+        filters:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportFilter'
+        totals:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportTotal'
+        table:
+          $ref: '#/components/schemas/ReportTable'
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportTable'
+        notes:
+          type: array
+          items:
+            type: string
+      required:
+      - company_name
+      - currency
+      - description
+      - filters
+      - generated_at
+      - notes
+      - period
+      - sections
+      - slug
+      - table
+      - title
+      - totals
+    ReportColumn:
+      type: object
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        kind:
+          $ref: '#/components/schemas/ReportValueKindEnum'
+        choices:
+          type: object
+          additionalProperties:
+            type: string
+          nullable: true
+          description: Code → libellé (`choice`).
+      required:
+      - choices
+      - key
+      - kind
+      - label
+    ReportFilter:
+      type: object
+      properties:
+        label:
+          type: string
+        value:
+          type: string
+      required:
+      - label
+      - value
+    ReportPeriod:
+      type: object
+      properties:
+        date_from:
+          type: string
+          format: date
+        date_to:
+          type: string
+          format: date
+      required:
+      - date_from
+      - date_to
+    ReportTable:
+      type: object
+      properties:
+        key:
+          type: string
+        title:
+          type: string
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportColumn'
+        rows:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          description: Une ligne par objet ; clés = `columns[].key`. Montants et décimaux
+            en texte.
+        row_count:
+          type: integer
+          description: Lignes du tableau complet (celles du fichier).
+        rows_truncated:
+          type: boolean
+          description: Vrai quand l'aperçu ne montre que les premières lignes.
+        empty:
+          type: string
+          description: Phrase à afficher quand le tableau est vide.
+      required:
+      - columns
+      - empty
+      - key
+      - row_count
+      - rows
+      - rows_truncated
+      - title
+    ReportTotal:
+      type: object
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        kind:
+          $ref: '#/components/schemas/ReportValueKindEnum'
+        value:
+          description: Entier, ou montant en texte (« 1234.50 »).
+      required:
+      - key
+      - kind
+      - label
+      - value
+    ReportValueKindEnum:
+      enum:
+      - text
+      - code
+      - int
+      - signed_int
+      - money
+      - decimal
+      - percent
+      - date
+      - datetime
+      - choice
+      type: string
+      description: |-
+        * `text` - text
+        * `code` - code
+        * `int` - int
+        * `signed_int` - signed_int
+        * `money` - money
+        * `decimal` - decimal
+        * `percent` - percent
+        * `date` - date
+        * `datetime` - datetime
+        * `choice` - choice
     ResultEnum:
       enum:
       - archived

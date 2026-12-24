@@ -125,6 +125,14 @@ ENDPOINTS: list[tuple[str, str, dict[str, Any], set[str]]] = [
     ("get", "/api/v1/alerts/{alert}/", {}, ALL),
     ("post", "/api/v1/alerts/{class_alert}/resolve/", {}, ALL),
     ("get", "/api/v1/notifications/summary/", {}, ALL),
+    ("get", "/api/v1/dashboard/summary/", {}, ALL),
+    ("get", "/api/v1/dashboard/movements-chart/", {}, ALL),
+    ("get", "/api/v1/dashboard/top-products/", {}, ALL),
+    ("get", "/api/v1/reports/stock-state/", {}, ALL),
+    ("get", "/api/v1/reports/stock-state/?format=pdf", {}, ALL),
+    ("get", "/api/v1/reports/product-performance/?format=xlsx", {}, ALL),
+    ("get", "/api/v1/reports/movements/?date_from=2026-01-01&date_to=2026-01-31", {}, ALL),
+    ("get", "/api/v1/audit-logs/", {}, ADMIN),
 ]
 SUCCESS = {"get": 200, "patch": 200, "post": 201, "delete": 204}
 #: Actions answering 200 or 204 to a POST.

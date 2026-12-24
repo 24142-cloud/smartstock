@@ -5,7 +5,8 @@ from typing import Any
 from django.conf import settings
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.views import defaults
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiResponse, extend_schema, extend_schema_view
+from rest_framework import mixins, viewsets
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -13,10 +14,13 @@ from rest_framework.views import APIView
 
 from apps.core import selectors, services
 from apps.core.exceptions import ServiceUnavailable, error_payload
+from apps.core.filters import AuditLogFilter
 from apps.core.messages import NOT_FOUND_MESSAGE, SERVER_ERROR_MESSAGE
-from apps.core.models import SystemSettings
+from apps.core.models import AuditLog, SystemSettings
 from apps.core.permissions import IsAdmin
 from apps.core.serializers import (
+    AuditLogDetailSerializer,
+    AuditLogSerializer,
     ErrorSerializer,
     HealthSerializer,
     PublicSettingsSerializer,
@@ -136,3 +140,42 @@ def server_error(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpRespons
     if _is_api(request):
         return JsonResponse(error_payload("server_error", SERVER_ERROR_MESSAGE), status=500)
     return defaults.server_error(request)
+
+
+AUDIT_ERRORS = {
+    401: OpenApiResponse(ErrorSerializer, description="Non authentifié."),
+    403: OpenApiResponse(ErrorSerializer, description="Réservé aux administrateurs."),
+}
+
+
+@extend_schema_view(
+    list=extend_schema(
+        summary="Journal d'audit",
+        description="Toutes les écritures (créations, modifications, mouvements, réceptions, "
+        "connexions, paramètres…), les plus récentes d'abord. Filtres : auteur, action, type "
+        "et identifiant de l'objet, période ; `search` sur le libellé de l'objet.",
+        tags=["Système"],
+        responses={200: AuditLogSerializer(many=True), **AUDIT_ERRORS},
+    ),
+    retrieve=extend_schema(
+        summary="Entrée du journal",
+        description="Avec `change_rows` : les changements en français (libellé, avant, après), "
+        "les identifiants remplacés par les noms.",
+        tags=["Système"],
+        responses={
+            200: AuditLogDetailSerializer,
+            404: OpenApiResponse(ErrorSerializer, description="Entrée inconnue."),
+            **AUDIT_ERRORS,
+        },
+    ),
+)
+class AuditLogViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    permission_classes = [IsAdmin]
+    queryset = AuditLog.objects.select_related("actor")
+    filterset_class = AuditLogFilter
+    search_fields = ["target_repr"]
+    ordering_fields = ["created_at"]
+    ordering = ["-created_at", "-id"]
+
+    def get_serializer_class(self):  # pyright: ignore[reportIncompatibleMethodOverride]
+        return AuditLogDetailSerializer if self.action == "retrieve" else AuditLogSerializer
