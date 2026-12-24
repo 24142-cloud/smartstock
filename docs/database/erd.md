@@ -584,7 +584,7 @@ Règles applicatives (non exprimables en `CHECK`, car elles portent sur plusieur
 | quantity | integer | non | — | CK `po_line_quantity_gt_0` : `quantity > 0` | Quantité commandée |
 | quantity_received | integer | non | `0` | CK `po_line_received_range` : `quantity_received BETWEEN 0 AND quantity` | Quantité déjà reçue (somme des mouvements `IN` liés) |
 | unit_cost | numeric(12,2) | non | — | CK `po_line_unit_cost_gte_0` | Coût unitaire d'achat |
-| recommendation_id | bigint | oui | `NULL` | FK→`analytics_recommendation` (SET NULL), UQ | Recommandation d'origine (une ligne au plus par recommandation) |
+| recommendation_id | bigint | oui | `NULL` | FK→`analytics_recommendation` (SET NULL), UQ | Recommandation d'origine (une ligne au plus par recommandation) ; colonne ajoutée avec la table `analytics_recommendation` (Phase 7) |
 
 UQ `po_line_order_product_unique (order_id, product_id)` : un produit apparaît une seule fois par commande. Le `CASCADE` vers la commande ne joue jamais en pratique : une commande ne se supprime pas (405), et une ligne référencée par un mouvement est protégée (`PROTECT`).
 

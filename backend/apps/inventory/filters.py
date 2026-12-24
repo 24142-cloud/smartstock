@@ -1,4 +1,5 @@
-"""Filters of movements and alerts (``endpoints.md`` § 7 and 9).
+"""Filters of movements, purchase orders, supply history and alerts (``endpoints.md``
+§ 5, 7, 8 and 9).
 
 Several values are separated by commas (``?movement_type=IN,ADJUSTMENT``). Dates are
 calendar days in the business time zone, both ends included.
@@ -11,10 +12,20 @@ from typing import Any
 
 import django_filters as filters
 from django import forms
-from django.db.models import QuerySet
+from django.db.models import Exists, OuterRef, QuerySet
 from django.utils import timezone
 
-from apps.inventory.models import Alert, AlertType, MovementType, OutReason, StockMovement
+from apps.inventory.models import (
+    OPEN_ORDER_STATUSES,
+    Alert,
+    AlertType,
+    MovementType,
+    OrderStatus,
+    OutReason,
+    PurchaseOrder,
+    PurchaseOrderLine,
+    StockMovement,
+)
 
 
 class NumberInFilter(filters.BaseInFilter, filters.NumberFilter):
@@ -69,10 +80,60 @@ class MovementFilter(DateRangeFilterSet):
     )
     supplier = NumberInFilter(help_text="Identifiants de fournisseurs (entrées).")
     created_by = NumberInFilter(help_text="Identifiants des utilisateurs qui ont saisi.")
+    purchase_order = NumberInFilter(
+        field_name="purchase_order_line__order",
+        help_text="Identifiants de commandes (entrées de leurs réceptions).",
+    )
 
     class Meta(DateRangeFilterSet.Meta):
         model = StockMovement
-        fields = ["movement_type", "reason", "product", "category", "supplier", "created_by"]
+        fields = [
+            "movement_type",
+            "reason",
+            "product",
+            "category",
+            "supplier",
+            "created_by",
+            "purchase_order",
+        ]
+
+
+class PurchaseOrderFilter(DateRangeFilterSet):
+    date_field = "ordered_at"
+    status = CharInFilter(help_text=f"Statuts : {', '.join(OrderStatus.values)}.")
+    supplier = NumberInFilter(help_text="Identifiants de fournisseurs.")
+    product = NumberInFilter(
+        method="filter_product", help_text="Commandes contenant l'un de ces produits."
+    )
+    overdue = filters.BooleanFilter(
+        method="filter_overdue",
+        help_text="`true` : en cours et livraison prévue dépassée ; `false` : les autres.",
+    )
+
+    class Meta(DateRangeFilterSet.Meta):
+        model = PurchaseOrder
+        fields = ["status", "supplier", "product", "overdue"]
+
+    def filter_product(
+        self, queryset: QuerySet[PurchaseOrder], name: str, value: list[int]
+    ) -> QuerySet[PurchaseOrder]:
+        lines = PurchaseOrderLine.objects.filter(order=OuterRef("pk"), product__in=value)
+        return queryset.filter(Exists(lines))
+
+    def filter_overdue(
+        self, queryset: QuerySet[PurchaseOrder], name: str, value: bool
+    ) -> QuerySet[PurchaseOrder]:
+        late = {"status__in": OPEN_ORDER_STATUSES, "expected_at__lt": timezone.localdate()}
+        return queryset.filter(**late) if value else queryset.exclude(**late)
+
+
+class SupplyHistoryFilter(DateRangeFilterSet):
+    date_field = "occurred_at"
+    product = NumberInFilter(help_text="Identifiants de produits.")
+
+    class Meta(DateRangeFilterSet.Meta):
+        model = StockMovement
+        fields = ["product"]
 
 
 class AlertFilter(DateRangeFilterSet):

@@ -1,13 +1,15 @@
-"""Serializers of stock movements, alerts and notifications (``endpoints.md`` § 7, 9, 13).
+"""Serializers of stock movements, purchase orders, alerts and notifications
+(``endpoints.md`` § 5, 7, 8, 9 and 13).
 
-French messages throughout. The create serializer only validates the shape of the
-request (types, required fields per movement type, date window); the stock rules
-(archived product, insufficient stock) belong to ``services.record_movement``.
+French messages throughout. Input serializers only validate the shape of a request
+(types, required fields, date windows); the business rules (archived product,
+insufficient stock, product of another supplier, order status) belong to the services.
 """
 
 from __future__ import annotations
 
 from datetime import timedelta
+from decimal import Decimal
 from typing import Any
 
 from django.utils import timezone
@@ -16,7 +18,16 @@ from rest_framework import serializers
 
 from apps.accounts.models import User
 from apps.catalog.models import Product, StockStatus, Supplier, stock_status_of
-from apps.inventory.models import Alert, AlertType, MovementType, OutReason, StockMovement
+from apps.inventory.models import (
+    Alert,
+    AlertType,
+    MovementType,
+    OrderStatus,
+    OutReason,
+    PurchaseOrder,
+    PurchaseOrderLine,
+    StockMovement,
+)
 
 #: A movement may be entered late, but at most this far back (decision 2026-12-22).
 MAX_BACKDATE = timedelta(days=7)
@@ -47,7 +58,28 @@ class UserRefSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+def _check_not_future(value: Any) -> Any:
+    if value > timezone.now() + FUTURE_TOLERANCE:
+        raise serializers.ValidationError("La date ne peut pas être dans le futur.")
+    return value
+
+
+def _check_backdate(value: Any) -> Any:
+    _check_not_future(value)
+    if value < timezone.now() - MAX_BACKDATE:
+        raise serializers.ValidationError("La date ne peut pas remonter à plus de 7 jours.")
+    return value
+
+
 # ─── Movements ────────────────────────────────────────────────────────
+
+
+class MovementOrderLineSerializer(serializers.Serializer):
+    """La ligne de commande réceptionnée par une entrée."""
+
+    id = serializers.IntegerField()
+    order_id = serializers.IntegerField()
+    order_number = serializers.CharField(source="order.number")
 
 
 class MovementSerializer(serializers.ModelSerializer):
@@ -60,6 +92,7 @@ class MovementSerializer(serializers.ModelSerializer):
         source="get_movement_type_display", read_only=True
     )
     reason_display = serializers.SerializerMethodField()
+    purchase_order_line = MovementOrderLineSerializer(read_only=True, allow_null=True)
 
     class Meta:
         model = StockMovement
@@ -74,6 +107,7 @@ class MovementSerializer(serializers.ModelSerializer):
             "quantity_after",
             "occurred_at",
             "supplier",
+            "purchase_order_line",
             "created_by",
             "comment",
             "created_at",
@@ -132,12 +166,7 @@ class MovementCreateSerializer(serializers.Serializer):
     )
 
     def validate_occurred_at(self, value: Any) -> Any:
-        now = timezone.now()
-        if value > now + FUTURE_TOLERANCE:
-            raise serializers.ValidationError("La date ne peut pas être dans le futur.")
-        if value < now - MAX_BACKDATE:
-            raise serializers.ValidationError("La date ne peut pas remonter à plus de 7 jours.")
-        return value
+        return _check_backdate(value)
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         kind = attrs["movement_type"]
@@ -165,6 +194,357 @@ class MovementCreateSerializer(serializers.Serializer):
         if errors:
             raise serializers.ValidationError(errors)
         return attrs
+
+
+# ─── Purchase orders ──────────────────────────────────────────────────
+
+MAX_ORDER_LINES = 100
+MAX_LINE_QUANTITY = 1_000_000
+
+
+class OrderSupplierSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Supplier
+        fields = ["id", "name"]
+        read_only_fields = fields
+
+
+class PurchaseOrderSerializer(serializers.ModelSerializer):
+    """Commande fournisseur (``PurchaseOrder``, liste). ``is_overdue`` : en cours et
+    livraison prévue dépassée."""
+
+    supplier = OrderSupplierSerializer(read_only=True)
+    status_display = serializers.CharField(source="get_status_display", read_only=True)
+    is_overdue = serializers.SerializerMethodField()
+    lines_count = serializers.IntegerField(read_only=True)
+    total_qty = serializers.IntegerField(read_only=True)
+    received_qty = serializers.IntegerField(read_only=True)
+    total_cost = serializers.DecimalField(max_digits=14, decimal_places=2, read_only=True)
+    created_by = UserRefSerializer(read_only=True)
+
+    class Meta:
+        model = PurchaseOrder
+        fields = [
+            "id",
+            "number",
+            "supplier",
+            "status",
+            "status_display",
+            "is_overdue",
+            "lines_count",
+            "total_qty",
+            "received_qty",
+            "total_cost",
+            "ordered_at",
+            "expected_at",
+            "received_at",
+            "cancelled_at",
+            "created_by",
+            "notes",
+        ]
+        read_only_fields = fields
+
+    def get_is_overdue(self, order: PurchaseOrder) -> bool:
+        return bool(
+            order.is_open and order.expected_at and order.expected_at < timezone.localdate()
+        )
+
+
+class PurchaseOrderLineSerializer(serializers.ModelSerializer):
+    product = ProductRefSerializer(read_only=True)
+    remaining_qty = serializers.IntegerField(read_only=True)
+    line_total = serializers.SerializerMethodField()
+    recommendation_id = serializers.SerializerMethodField(
+        help_text="Recommandation d'origine (Phase 7 ; toujours vide d'ici là)."
+    )
+
+    class Meta:
+        model = PurchaseOrderLine
+        fields = [
+            "id",
+            "product",
+            "quantity",
+            "quantity_received",
+            "remaining_qty",
+            "unit_cost",
+            "line_total",
+            "recommendation_id",
+        ]
+        read_only_fields = fields
+
+    @extend_schema_field(serializers.DecimalField(max_digits=14, decimal_places=2))
+    def get_line_total(self, line: PurchaseOrderLine) -> str:
+        return f"{line.quantity * line.unit_cost:.2f}"
+
+    def get_recommendation_id(self, line: PurchaseOrderLine) -> int | None:
+        return None
+
+
+class PurchaseOrderDetailSerializer(PurchaseOrderSerializer):
+    """``PurchaseOrder`` + ses lignes et ses réceptions (entrées liées)."""
+
+    lines = serializers.SerializerMethodField()
+    receptions = serializers.SerializerMethodField()
+
+    class Meta(PurchaseOrderSerializer.Meta):
+        fields = [*PurchaseOrderSerializer.Meta.fields, "lines", "receptions"]
+        read_only_fields = fields
+
+    @extend_schema_field(PurchaseOrderLineSerializer(many=True))
+    def get_lines(self, order: PurchaseOrder) -> list[dict[str, Any]]:
+        from apps.inventory.selectors import order_lines
+
+        return PurchaseOrderLineSerializer(order_lines(order), many=True).data  # pyright: ignore[reportReturnType]
+
+    @extend_schema_field(MovementSerializer(many=True))
+    def get_receptions(self, order: PurchaseOrder) -> list[dict[str, Any]]:
+        from apps.inventory.selectors import order_receptions
+
+        return MovementSerializer(order_receptions(order), many=True).data  # pyright: ignore[reportReturnType]
+
+
+class PurchaseOrderLineInputSerializer(serializers.Serializer):
+    product = serializers.PrimaryKeyRelatedField(
+        queryset=Product.objects.all(),
+        error_messages={
+            "does_not_exist": "Ce produit n'existe pas.",
+            "required": "Choisissez un produit.",
+            "null": "Choisissez un produit.",
+        },
+    )
+    quantity = serializers.IntegerField(
+        min_value=1,
+        max_value=MAX_LINE_QUANTITY,
+        error_messages={
+            "min_value": "La quantité doit être au moins 1.",
+            "max_value": "La quantité ne peut pas dépasser 1 000 000.",
+            "invalid": "Saisissez un nombre entier.",
+            "required": "Saisissez une quantité.",
+        },
+    )
+    unit_cost = serializers.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        min_value=Decimal("0"),
+        required=False,
+        allow_null=True,
+        help_text="Par défaut le prix unitaire du produit.",
+        error_messages={
+            "min_value": "Le coût ne peut pas être négatif.",
+            "invalid": "Saisissez un montant, par exemple 410 ou 410.50.",
+            "max_decimal_places": "Deux décimales au plus.",
+            "max_digits": "Montant trop grand.",
+        },
+    )
+
+
+def _order_lines_field(*, required: bool) -> Any:
+    # ``many=True`` builds a ListSerializer, which takes ``max_length`` (not in the stubs).
+    # Empty lists are refused by ``_check_not_empty``: a plain message on ``lines``.
+    return PurchaseOrderLineInputSerializer(
+        many=True,
+        required=required,
+        max_length=MAX_ORDER_LINES,  # pyright: ignore[reportCallIssue]
+        error_messages={
+            "required": "Ajoutez au moins une ligne.",
+            "max_length": f"Une commande compte au plus {MAX_ORDER_LINES} lignes.",
+        },
+    )
+
+
+def _check_not_empty(lines: list[Any]) -> list[Any]:
+    if not lines:
+        raise serializers.ValidationError("Ajoutez au moins une ligne.")
+    return lines
+
+
+class PurchaseOrderCreateSerializer(serializers.Serializer):
+    """Nouvelle commande : un fournisseur, une ou plusieurs lignes."""
+
+    supplier = serializers.PrimaryKeyRelatedField(
+        queryset=Supplier.objects.all(),
+        error_messages={
+            "does_not_exist": "Ce fournisseur n'existe pas.",
+            "required": "Choisissez un fournisseur.",
+            "null": "Choisissez un fournisseur.",
+        },
+    )
+    expected_at = serializers.DateField(
+        required=False,
+        allow_null=True,
+        help_text="Par défaut aujourd'hui + délai effectif du fournisseur.",
+    )
+    notes = serializers.CharField(required=False, allow_blank=True, max_length=2000, default="")
+    lines = _order_lines_field(required=True)
+
+    def validate_lines(self, value: list[Any]) -> list[Any]:
+        return _check_not_empty(value)
+
+    def validate_expected_at(self, value: Any) -> Any:
+        if value is not None and value < timezone.localdate():
+            raise serializers.ValidationError("La livraison prévue ne peut pas être passée.")
+        return value
+
+
+class PurchaseOrderUpdateSerializer(serializers.Serializer):
+    """Modification : date prévue, remarques, ou toutes les lignes (commande en attente)."""
+
+    expected_at = serializers.DateField(required=False)
+    notes = serializers.CharField(required=False, allow_blank=True, max_length=2000)
+    lines = _order_lines_field(required=False)
+
+    def validate_lines(self, value: list[Any]) -> list[Any]:
+        return _check_not_empty(value)
+
+    def validate_expected_at(self, value: Any) -> Any:
+        order = self.instance
+        if order is not None and value < timezone.localtime(order.ordered_at).date():
+            raise serializers.ValidationError(
+                "La livraison prévue ne peut pas précéder la date de commande."
+            )
+        return value
+
+
+class ReceptionLineSerializer(serializers.Serializer):
+    line = serializers.IntegerField(
+        help_text="Identifiant de la ligne de commande.",
+        error_messages={"required": "Ligne manquante.", "invalid": "Ligne inconnue."},
+    )
+    quantity = serializers.IntegerField(
+        min_value=0,
+        max_value=MAX_LINE_QUANTITY,
+        help_text="Quantité reçue maintenant (0 = rien).",
+        error_messages={
+            "min_value": "La quantité ne peut pas être négative.",
+            "max_value": "La quantité ne peut pas dépasser 1 000 000.",
+            "invalid": "Saisissez un nombre entier.",
+            "required": "Saisissez une quantité.",
+        },
+    )
+
+
+class ReceiveSerializer(serializers.Serializer):
+    """Réception : une quantité par ligne ; partielle autorisée."""
+
+    received_at = serializers.DateTimeField(
+        required=False,
+        help_text="Par défaut maintenant ; au plus 7 jours dans le passé, jamais dans le futur.",
+    )
+    comment = serializers.CharField(required=False, allow_blank=True, max_length=1000, default="")
+    lines = ReceptionLineSerializer(
+        many=True,
+        error_messages={"required": "Saisissez au moins une quantité à recevoir."},
+    )
+
+    def validate_received_at(self, value: Any) -> Any:
+        return _check_backdate(value)
+
+    def validate_lines(self, value: list[dict[str, int]]) -> list[dict[str, int]]:
+        if not any(line["quantity"] > 0 for line in value):
+            raise serializers.ValidationError("Saisissez au moins une quantité à recevoir.")
+        return value
+
+
+class CancelSerializer(serializers.Serializer):
+    reason = serializers.CharField(
+        max_length=500,
+        error_messages={
+            "required": "Indiquez le motif de l'annulation.",
+            "blank": "Indiquez le motif de l'annulation.",
+        },
+    )
+
+
+# ─── Supplier history and lead time ───────────────────────────────────
+
+
+class SupplyOrderSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    number = serializers.CharField()
+    status = serializers.ChoiceField(choices=OrderStatus.choices)
+    line_id = serializers.IntegerField()
+
+
+class SupplyEntrySerializer(serializers.Serializer):
+    """Une entrée de stock venant du fournisseur (avec sa commande s'il y en a une)."""
+
+    movement_id = serializers.IntegerField(source="id")
+    occurred_at = serializers.DateTimeField()
+    product = ProductRefSerializer()
+    quantity = serializers.IntegerField()
+    purchase_order = serializers.SerializerMethodField()
+    unit_cost = serializers.SerializerMethodField(help_text="Coût de la ligne de commande.")
+    total_cost = serializers.SerializerMethodField()
+    created_by = UserRefSerializer()
+
+    @extend_schema_field(SupplyOrderSerializer(allow_null=True))
+    def get_purchase_order(self, movement: StockMovement) -> dict[str, Any] | None:
+        line = movement.purchase_order_line
+        if line is None:
+            return None
+        order = line.order
+        return {"id": order.pk, "number": order.number, "status": order.status, "line_id": line.pk}
+
+    @extend_schema_field(serializers.DecimalField(max_digits=12, decimal_places=2, allow_null=True))
+    def get_unit_cost(self, movement: StockMovement) -> str | None:
+        line = movement.purchase_order_line
+        return f"{line.unit_cost:.2f}" if line else None
+
+    @extend_schema_field(serializers.DecimalField(max_digits=14, decimal_places=2, allow_null=True))
+    def get_total_cost(self, movement: StockMovement) -> str | None:
+        line = movement.purchase_order_line
+        return f"{line.unit_cost * movement.quantity:.2f}" if line else None
+
+
+LEAD_TIME_SOURCES = [("HISTORY", "Historique"), ("DECLARED", "Déclaré")]
+
+
+class MeasuredLeadTimeSerializer(serializers.Serializer):
+    mean_days = serializers.FloatField(allow_null=True)
+    std_days = serializers.FloatField(allow_null=True, help_text="Écart type (échantillon).")
+    min_days = serializers.FloatField(allow_null=True)
+    max_days = serializers.FloatField(allow_null=True)
+    sample_size = serializers.IntegerField(help_text="Commandes reçues en totalité.")
+
+
+class MonthlyLeadTimeSerializer(serializers.Serializer):
+    month = serializers.CharField(help_text="AAAA-MM.")
+    mean_days = serializers.FloatField(allow_null=True)
+    orders = serializers.IntegerField()
+
+
+class LeadTimeStatsSerializer(serializers.Serializer):
+    """Délai de livraison mesuré (commande → réception complète) sur la période."""
+
+    declared_days = serializers.IntegerField()
+    measured = MeasuredLeadTimeSerializer()
+    effective_days = serializers.FloatField(
+        help_text="Moyenne mesurée dès 3 commandes reçues, sinon délai déclaré."
+    )
+    # Declared fields leave the class namespace (DRF metaclass): no clash with Field.source.
+    source = serializers.ChoiceField(choices=LEAD_TIME_SOURCES)  # pyright: ignore[reportAssignmentType]
+    on_time_rate = serializers.DecimalField(
+        max_digits=4, decimal_places=3, allow_null=True, help_text="Part reçue à la date prévue."
+    )
+    orders_received = serializers.IntegerField()
+    orders_pending = serializers.IntegerField(help_text="Commandes en cours (toutes dates).")
+    received_value = serializers.DecimalField(max_digits=14, decimal_places=2)
+    monthly = MonthlyLeadTimeSerializer(many=True)
+    period_start = serializers.DateField()
+
+
+class LeadTimeQuerySerializer(serializers.Serializer):
+    months = serializers.IntegerField(
+        required=False,
+        default=12,
+        min_value=1,
+        max_value=36,
+        error_messages={
+            "min_value": "Au moins 1 mois.",
+            "max_value": "Au plus 36 mois.",
+            "invalid": "Saisissez un nombre de mois.",
+        },
+    )
 
 
 # ─── Stock history ────────────────────────────────────────────────────

@@ -386,7 +386,7 @@ export interface paths {
         post?: never;
         /**
          * Supprimer un produit
-         * @description Supprimé (204) si rien ne le référence, sinon archivé (200) pour garder l'historique. 409 : il reste du stock.
+         * @description Supprimé (204) si rien ne le référence, sinon archivé (200) pour garder l'historique. 409 : il reste du stock, ou il figure sur une commande en cours.
          */
         delete: operations["products_destroy"];
         options?: never;
@@ -432,6 +432,94 @@ export interface paths {
         get: operations["products_stock_history_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les commandes fournisseurs
+         * @description Les plus récentes d'abord. `overdue=true` : en cours et livraison prévue dépassée. `date_from` / `date_to` portent sur `ordered_at`. Recherche : numéro, nom ou référence d'un produit commandé.
+         */
+        get: operations["purchase_orders_list"];
+        put?: never;
+        /**
+         * Créer une commande fournisseur
+         * @description Un fournisseur, une ou plusieurs lignes (un produit par ligne, fourni par ce fournisseur). Coût unitaire par défaut : prix du produit ; livraison prévue par défaut : aujourd'hui + délai effectif du fournisseur. Numéro `CMD-AAAA-NNNN`.
+         */
+        post: operations["purchase_orders_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Détail d'une commande
+         * @description Avec ses lignes et ses réceptions (entrées liées).
+         */
+        get: operations["purchase_orders_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Modifier une commande
+         * @description Date prévue et remarques tant que la commande est en cours ; `lines` remplace toutes les lignes, uniquement tant qu'elle est en attente (`PENDING`).
+         */
+        patch: operations["purchase_orders_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{id}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Annuler une commande
+         * @description Une commande partiellement reçue annule ses restes ; les quantités reçues restent en stock. Le motif est ajouté aux remarques.
+         */
+        post: operations["purchase_orders_cancel_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{id}/receive/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Réceptionner une commande
+         * @description Une quantité par ligne, partielle autorisée (0 ou absente = rien). Chaque ligne reçue crée une entrée de stock liée ; le statut suit ; `received_at` est fixé quand la dernière ligne est complète. Tout ou rien.
+         */
+        post: operations["purchase_orders_receive_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -526,7 +614,7 @@ export interface paths {
         post?: never;
         /**
          * Supprimer un fournisseur
-         * @description Supprimé (204) si rien ne le référence, sinon archivé (200) pour garder l'historique. 409 : des produits actifs lui sont associés (le message donne leur nombre).
+         * @description Supprimé (204) si rien ne le référence, sinon archivé (200) pour garder l'historique. 409 : des produits actifs lui sont associés ou des commandes sont en cours chez lui (le message donne leur nombre).
          */
         delete: operations["suppliers_destroy"];
         options?: never;
@@ -536,6 +624,46 @@ export interface paths {
          * @description `is_active: false` archive (mêmes règles que la suppression), `is_active: true` restaure.
          */
         patch: operations["suppliers_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/suppliers/{id}/lead-time-stats/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Délai de livraison mesuré
+         * @description Délai commande → réception complète des commandes reçues sur les `months` derniers mois (12 par défaut) : moyenne, écart type, nombre de livraisons, ponctualité. Le délai effectif est la moyenne mesurée dès 3 commandes reçues, sinon le délai déclaré.
+         */
+        get: operations["suppliers_lead_time_stats_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{id}/supply-history/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Historique d'approvisionnement
+         * @description Entrées de stock venant du fournisseur, la plus récente d'abord, avec leur commande et leur coût quand elles viennent d'une réception. `date_from` / `date_to` portent sur `occurred_at`.
+         */
+        get: operations["suppliers_supply_history_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/users/": {
@@ -650,6 +778,9 @@ export interface components {
          * @enum {string}
          */
         AlertTypeEnum: "LOW_STOCK" | "OUT_OF_STOCK" | "CLASS_CHANGE";
+        CancelRequest: {
+            reason: string;
+        };
         /** @description Catégorie (``Category``) ; ``product_count`` = produits actifs. */
         Category: {
             readonly id: number;
@@ -710,6 +841,36 @@ export interface components {
             /** @description « ok » quand Redis répond. */
             redis: string;
         };
+        /**
+         * @description * `HISTORY` - Historique
+         *     * `DECLARED` - Déclaré
+         * @enum {string}
+         */
+        LeadTimeSourceEnum: "HISTORY" | "DECLARED";
+        /** @description Délai de livraison mesuré (commande → réception complète) sur la période. */
+        LeadTimeStats: {
+            declared_days: number;
+            measured: components["schemas"]["MeasuredLeadTime"];
+            /**
+             * Format: double
+             * @description Moyenne mesurée dès 3 commandes reçues, sinon délai déclaré.
+             */
+            effective_days: number;
+            source: components["schemas"]["LeadTimeSourceEnum"];
+            /**
+             * Format: decimal
+             * @description Part reçue à la date prévue.
+             */
+            on_time_rate: string | null;
+            orders_received: number;
+            /** @description Commandes en cours (toutes dates). */
+            orders_pending: number;
+            /** Format: decimal */
+            received_value: string;
+            monthly: components["schemas"]["MonthlyLeadTime"][];
+            /** Format: date */
+            period_start: string;
+        };
         LoginRequest: {
             /** Format: email */
             email: string;
@@ -719,6 +880,28 @@ export interface components {
             access: string;
             refresh: string;
             user: components["schemas"]["UserMe"];
+        };
+        MeasuredLeadTime: {
+            /** Format: double */
+            mean_days: number | null;
+            /**
+             * Format: double
+             * @description Écart type (échantillon).
+             */
+            std_days: number | null;
+            /** Format: double */
+            min_days: number | null;
+            /** Format: double */
+            max_days: number | null;
+            /** @description Commandes reçues en totalité. */
+            sample_size: number;
+        };
+        MonthlyLeadTime: {
+            /** @description AAAA-MM. */
+            month: string;
+            /** Format: double */
+            mean_days: number | null;
+            orders: number;
         };
         /** @description Mouvement de stock (``Movement``). ``quantity`` est signé pour un ajustement. */
         Movement: {
@@ -738,6 +921,7 @@ export interface components {
              */
             readonly occurred_at: string;
             readonly supplier: components["schemas"]["MovementSupplier"] | null;
+            readonly purchase_order_line: components["schemas"]["MovementOrderLine"] | null;
             readonly created_by: components["schemas"]["UserRef"];
             readonly comment: string;
             /** Format: date-time */
@@ -767,6 +951,12 @@ export interface components {
             supplier?: number | null;
             /** @description Obligatoire pour un ajustement. */
             comment?: string;
+        };
+        /** @description La ligne de commande réceptionnée par une entrée. */
+        MovementOrderLine: {
+            id: number;
+            order_id: number;
+            order_number: string;
         };
         MovementSupplier: {
             readonly id: number;
@@ -820,6 +1010,19 @@ export interface components {
             message: string;
             /** Format: date-time */
             created_at: string;
+        };
+        /**
+         * @description * `PENDING` - En attente
+         *     * `PARTIALLY_RECEIVED` - Partiellement reçue
+         *     * `RECEIVED` - Reçue
+         *     * `CANCELLED` - Annulée
+         * @enum {string}
+         */
+        OrderStatusEnum: "PENDING" | "PARTIALLY_RECEIVED" | "RECEIVED" | "CANCELLED";
+        OrderSupplier: {
+            readonly id: number;
+            /** Raison sociale */
+            readonly name: string;
         };
         PaginatedAlertList: {
             /** @example 123 */
@@ -881,6 +1084,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["ProductList"][];
         };
+        PaginatedPurchaseOrderList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["PurchaseOrder"][];
+        };
         PaginatedSupplierList: {
             /** @example 123 */
             count: number;
@@ -895,6 +1113,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Supplier"][];
+        };
+        PaginatedSupplyEntryList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["SupplyEntry"][];
         };
         PaginatedUserList: {
             /** @example 123 */
@@ -948,6 +1181,13 @@ export interface components {
             lead_time_days?: number | null;
             /** Actif */
             is_active?: boolean;
+        };
+        /** @description Modification : date prévue, remarques, ou toutes les lignes (commande en attente). */
+        PatchedPurchaseOrderUpdateRequest: {
+            /** Format: date */
+            expected_at?: string;
+            notes?: string;
+            lines?: components["schemas"]["PurchaseOrderLineInputRequest"][];
         };
         /** @description Modification, archivage (``is_active: false``) ou restauration d'un fournisseur. */
         PatchedSupplierUpdateRequest: {
@@ -1159,6 +1399,8 @@ export interface components {
             readonly effective_lead_time_days: number;
             /** @description Alertes ouvertes, la plus récente d'abord. */
             readonly open_alerts: components["schemas"]["OpenAlert"][];
+            /** @description Unités restant à recevoir sur les commandes en cours. */
+            readonly quantity_on_order: number;
             /**
              * Créé le
              * Format: date-time
@@ -1217,6 +1459,113 @@ export interface components {
             working_hours_end: string;
         };
         /**
+         * @description Commande fournisseur (``PurchaseOrder``, liste). ``is_overdue`` : en cours et
+         *     livraison prévue dépassée.
+         */
+        PurchaseOrder: {
+            readonly id: number;
+            /** @description CMD-AAAA-NNNN. */
+            readonly number: string;
+            readonly supplier: components["schemas"]["OrderSupplier"];
+            readonly status: components["schemas"]["OrderStatusEnum"];
+            readonly status_display: string;
+            readonly is_overdue: boolean;
+            readonly lines_count: number;
+            readonly total_qty: number;
+            readonly received_qty: number;
+            /** Format: decimal */
+            readonly total_cost: string;
+            /**
+             * Format: date-time
+             * @description Début du délai de livraison.
+             */
+            readonly ordered_at: string;
+            /**
+             * Format: date
+             * @description Livraison prévue.
+             */
+            readonly expected_at: string | null;
+            /**
+             * Format: date-time
+             * @description Réception qui complète la commande.
+             */
+            readonly received_at: string | null;
+            /** Format: date-time */
+            readonly cancelled_at: string | null;
+            readonly created_by: components["schemas"]["UserRef"];
+            readonly notes: string;
+        };
+        /** @description Nouvelle commande : un fournisseur, une ou plusieurs lignes. */
+        PurchaseOrderCreateRequest: {
+            supplier: number;
+            /**
+             * Format: date
+             * @description Par défaut aujourd'hui + délai effectif du fournisseur.
+             */
+            expected_at?: string | null;
+            /** @default  */
+            notes: string;
+            lines: components["schemas"]["PurchaseOrderLineInputRequest"][];
+        };
+        /** @description ``PurchaseOrder`` + ses lignes et ses réceptions (entrées liées). */
+        PurchaseOrderDetail: {
+            readonly id: number;
+            /** @description CMD-AAAA-NNNN. */
+            readonly number: string;
+            readonly supplier: components["schemas"]["OrderSupplier"];
+            readonly status: components["schemas"]["OrderStatusEnum"];
+            readonly status_display: string;
+            readonly is_overdue: boolean;
+            readonly lines_count: number;
+            readonly total_qty: number;
+            readonly received_qty: number;
+            /** Format: decimal */
+            readonly total_cost: string;
+            /**
+             * Format: date-time
+             * @description Début du délai de livraison.
+             */
+            readonly ordered_at: string;
+            /**
+             * Format: date
+             * @description Livraison prévue.
+             */
+            readonly expected_at: string | null;
+            /**
+             * Format: date-time
+             * @description Réception qui complète la commande.
+             */
+            readonly received_at: string | null;
+            /** Format: date-time */
+            readonly cancelled_at: string | null;
+            readonly created_by: components["schemas"]["UserRef"];
+            readonly notes: string;
+            readonly lines: components["schemas"]["PurchaseOrderLine"][];
+            readonly receptions: components["schemas"]["Movement"][];
+        };
+        PurchaseOrderLine: {
+            readonly id: number;
+            readonly product: components["schemas"]["ProductRef"];
+            readonly quantity: number;
+            readonly quantity_received: number;
+            readonly remaining_qty: number;
+            /** Format: decimal */
+            readonly unit_cost: string;
+            /** Format: decimal */
+            readonly line_total: string;
+            /** @description Recommandation d'origine (Phase 7 ; toujours vide d'ici là). */
+            readonly recommendation_id: number | null;
+        };
+        PurchaseOrderLineInputRequest: {
+            product: number;
+            quantity: number;
+            /**
+             * Format: decimal
+             * @description Par défaut le prix unitaire du produit.
+             */
+            unit_cost?: string | null;
+        };
+        /**
          * @description * `SALE` - Vente
          *     * `INTERNAL_USE` - Usage interne
          *     * `LOSS` - Perte ou casse
@@ -1224,6 +1573,23 @@ export interface components {
          * @enum {string}
          */
         ReasonEnum: "SALE" | "INTERNAL_USE" | "LOSS" | "RETURN_TO_SUPPLIER";
+        /** @description Réception : une quantité par ligne ; partielle autorisée. */
+        ReceiveRequest: {
+            /**
+             * Format: date-time
+             * @description Par défaut maintenant ; au plus 7 jours dans le passé, jamais dans le futur.
+             */
+            received_at?: string;
+            /** @default  */
+            comment: string;
+            lines: components["schemas"]["ReceptionLineRequest"][];
+        };
+        ReceptionLineRequest: {
+            /** @description Identifiant de la ligne de commande. */
+            line: number;
+            /** @description Quantité reçue maintenant (0 = rien). */
+            quantity: number;
+        };
         RefreshRequest: {
             refresh: string;
         };
@@ -1262,7 +1628,10 @@ export interface components {
          * @enum {string}
          */
         StockStatusEnum: "ok" | "low" | "out";
-        /** @description Fournisseur (``Supplier``) ; ``product_count`` = produits actifs fournis. */
+        /**
+         * @description Fournisseur (``Supplier``) ; ``product_count`` = produits actifs fournis,
+         *     ``pending_orders_count`` = commandes en cours.
+         */
         Supplier: {
             readonly id: number;
             /** Raison sociale */
@@ -1280,6 +1649,7 @@ export interface components {
             /** Actif */
             readonly is_active: boolean;
             readonly product_count: number;
+            readonly pending_orders_count: number;
             /**
              * Créé le
              * Format: date-time
@@ -1315,6 +1685,29 @@ export interface components {
             readonly name: string;
             /** Actif */
             readonly is_active: boolean;
+        };
+        /** @description Une entrée de stock venant du fournisseur (avec sa commande s'il y en a une). */
+        SupplyEntry: {
+            movement_id: number;
+            /** Format: date-time */
+            occurred_at: string;
+            product: components["schemas"]["ProductRef"];
+            quantity: number;
+            readonly purchase_order: components["schemas"]["SupplyOrder"] | null;
+            /**
+             * Format: decimal
+             * @description Coût de la ligne de commande.
+             */
+            readonly unit_cost: string | null;
+            /** Format: decimal */
+            readonly total_cost: string | null;
+            created_by: components["schemas"]["UserRef"];
+        };
+        SupplyOrder: {
+            id: number;
+            number: string;
+            status: components["schemas"]["OrderStatusEnum"];
+            line_id: number;
         };
         /**
          * @description Paramètres du système (toutes les colonnes du § 2.14 de l'ERD).
@@ -2274,6 +2667,8 @@ export interface operations {
                 page_size?: number;
                 /** @description Identifiants de produits. */
                 product?: number[];
+                /** @description Identifiants de commandes (entrées de leurs réceptions). */
+                purchase_order?: number[];
                 /** @description Motifs de sortie : SALE, INTERNAL_USE, LOSS, RETURN_TO_SUPPLIER. */
                 reason?: string[];
                 /** @description Un terme de recherche. */
@@ -2404,6 +2799,8 @@ export interface operations {
                 ordering?: string;
                 /** @description Identifiants de produits. */
                 product?: number[];
+                /** @description Identifiants de commandes (entrées de leurs réceptions). */
+                purchase_order?: number[];
                 /** @description Motifs de sortie : SALE, INTERNAL_USE, LOSS, RETURN_TO_SUPPLIER. */
                 reason?: string[];
                 /** @description Un terme de recherche. */
@@ -2644,7 +3041,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description il reste du stock. */
+            /** @description il reste du stock, ou il figure sur une commande en cours. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2715,7 +3112,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description il reste du stock. */
+            /** @description il reste du stock, ou il figure sur une commande en cours. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2747,6 +3144,8 @@ export interface operations {
                 page_size?: number;
                 /** @description Identifiants de produits. */
                 product?: number[];
+                /** @description Identifiants de commandes (entrées de leurs réceptions). */
+                purchase_order?: number[];
                 /** @description Motifs de sortie : SALE, INTERNAL_USE, LOSS, RETURN_TO_SUPPLIER. */
                 reason?: string[];
                 /** @description Un terme de recherche. */
@@ -2833,6 +3232,322 @@ export interface operations {
             };
             /** @description Introuvable. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    purchase_orders_list: {
+        parameters: {
+            query?: {
+                /** @description Depuis ce jour (inclus). */
+                date_from?: string;
+                /** @description Jusqu'à ce jour (inclus). */
+                date_to?: string;
+                /** @description Quel champ utiliser pour classer les résultats. */
+                ordering?: string;
+                /** @description `true` : en cours et livraison prévue dépassée ; `false` : les autres. */
+                overdue?: boolean;
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+                /** @description Nombre de résultats à retourner par page. */
+                page_size?: number;
+                /** @description Commandes contenant l'un de ces produits. */
+                product?: string[];
+                /** @description Un terme de recherche. */
+                search?: string;
+                /** @description Statuts : PENDING, PARTIALLY_RECEIVED, RECEIVED, CANCELLED. */
+                status?: string[];
+                /** @description Identifiants de fournisseurs. */
+                supplier?: number[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedPurchaseOrderList"];
+                };
+            };
+        };
+    };
+    purchase_orders_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseOrderCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderDetail"];
+                };
+            };
+            /** @description Aucune ligne, produit d'un autre fournisseur ou en double (`errors.lines` indexé par position), quantité invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Produit ou fournisseur archivé. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    purchase_orders_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) valeur entière unique identifiant ce(cette) commande fournisseur. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderDetail"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    purchase_orders_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) valeur entière unique identifiant ce(cette) commande fournisseur. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedPurchaseOrderUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderDetail"];
+                };
+            };
+            /** @description Données invalides. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Lignes modifiées après une première réception, ou commande reçue ou annulée. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    purchase_orders_cancel_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) valeur entière unique identifiant ce(cette) commande fournisseur. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderDetail"];
+                };
+            };
+            /** @description Données invalides. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Commande reçue ou annulée. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    purchase_orders_receive_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) valeur entière unique identifiant ce(cette) commande fournisseur. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiveRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderDetail"];
+                };
+            };
+            /** @description Aucune quantité, quantité supérieure au reste à recevoir, ligne d'une autre commande, date future ou antérieure à la commande. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Commande reçue ou annulée. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3125,7 +3840,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description des produits actifs lui sont associés (le message donne leur nombre). */
+            /** @description des produits actifs lui sont associés ou des commandes sont en cours chez lui (le message donne leur nombre). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3196,8 +3911,123 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description des produits actifs lui sont associés (le message donne leur nombre). */
+            /** @description des produits actifs lui sont associés ou des commandes sont en cours chez lui (le message donne leur nombre). */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    suppliers_lead_time_stats_retrieve: {
+        parameters: {
+            query?: {
+                months?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Un(une) valeur entière unique identifiant ce(cette) fournisseur. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeadTimeStats"];
+                };
+            };
+            /** @description Données invalides. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    suppliers_supply_history_list: {
+        parameters: {
+            query?: {
+                /** @description Depuis ce jour (inclus). */
+                date_from?: string;
+                /** @description Jusqu'à ce jour (inclus). */
+                date_to?: string;
+                /** @description Quel champ utiliser pour classer les résultats. */
+                ordering?: string;
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+                /** @description Nombre de résultats à retourner par page. */
+                page_size?: number;
+                /** @description Identifiants de produits. */
+                product?: number[];
+                /** @description Un terme de recherche. */
+                search?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Un(une) valeur entière unique identifiant ce(cette) mouvement de stock. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedSupplyEntryList"];
+                };
+            };
+            /** @description Données invalides. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Introuvable. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

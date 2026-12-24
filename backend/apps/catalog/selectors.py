@@ -25,8 +25,18 @@ def category_list() -> QuerySet[Category]:
 
 
 def supplier_list() -> QuerySet[Supplier]:
-    """Suppliers with ``product_count`` = number of active products supplied."""
-    return Supplier.objects.annotate(product_count=_ACTIVE_PRODUCTS)
+    """Suppliers with ``product_count`` = number of active products supplied and
+    ``pending_orders_count`` = open orders (``PENDING`` or ``PARTIALLY_RECEIVED``)."""
+    from apps.inventory.models import OPEN_ORDER_STATUSES
+
+    return Supplier.objects.annotate(
+        product_count=Count("products", filter=Q(products__is_active=True), distinct=True),
+        pending_orders_count=Count(
+            "purchase_orders",
+            filter=Q(purchase_orders__status__in=OPEN_ORDER_STATUSES),
+            distinct=True,
+        ),
+    )
 
 
 def product_list() -> QuerySet[Product]:

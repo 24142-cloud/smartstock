@@ -187,6 +187,8 @@ SPECTACULAR_SETTINGS = {
         "AlertTypeEnum": "apps.inventory.models.AlertType",
         "NotificationKindEnum": "apps.inventory.serializers.NOTIFICATION_KINDS",
         "NotificationSeverityEnum": "apps.inventory.serializers.NOTIFICATION_SEVERITIES",
+        "OrderStatusEnum": "apps.inventory.models.OrderStatus",
+        "LeadTimeSourceEnum": "apps.inventory.serializers.LEAD_TIME_SOURCES",
     },
 }
 

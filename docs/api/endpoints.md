@@ -194,7 +194,7 @@ Cahier §5.4.
 | GET | `suppliers/{id}/supply-history/` | Tous | `date_from`, `date_to` (sur `occurred_at`), `product` ; `ordering` (`occurred_at`) | paginée `SupplyEntry` | 200 ; 400 dates incohérentes ; 404 |
 | GET | `suppliers/{id}/lead-time-stats/` | Tous | `months` (défaut 12) | `LeadTimeStats` | 200 ; 404 |
 
-`Supplier` : `{id, name, contact_person, phone, email, address, lead_time_days, is_active, product_count, pending_orders_count, created_at, updated_at}` — `pending_orders_count` arrive avec les commandes (Phase 5, partie B). `phone` au format `+222` suivi de 8 chiffres ; `lead_time_days` de 1 à 365.
+`Supplier` : `{id, name, contact_person, phone, email, address, lead_time_days, is_active, product_count, pending_orders_count, created_at, updated_at}` — `pending_orders_count` = commandes en cours (`PENDING`, `PARTIALLY_RECEIVED`). `phone` au format `+222` suivi de 8 chiffres ; `lead_time_days` de 1 à 365.
 
 `SupplyEntry` (une entrée de stock venant de ce fournisseur) :
 
@@ -223,7 +223,7 @@ Cahier §5.4.
 }
 ```
 
-Délai mesuré = `ordered_at → received_at` des commandes `RECEIVED` (réception complète). `source` vaut `DECLARED` quand moins de 3 commandes complètes existent (repli sur `lead_time_days`).
+Délai mesuré = `ordered_at → received_at` des commandes `RECEIVED` (réception complète) dont la réception tombe dans la période : les `months` derniers mois civils, mois en cours compris (`period_start` = premier jour de la période, `monthly` = un élément par mois, `mean_days` vide sans commande). `std_days` est l'écart type d'échantillon (0 pour une seule commande) ; sans aucune commande reçue, les valeurs de `measured` sont vides et `on_time_rate` aussi. `source` vaut `DECLARED` quand moins de 3 commandes complètes existent (repli sur `lead_time_days`) ; ce délai effectif fixe la livraison prévue par défaut d'une nouvelle commande. `on_time_rate` = part des commandes reçues au plus tard à `expected_at` ; `received_value` = valeur (coût de ligne) des entrées issues de commandes sur la période ; `orders_pending` = commandes en cours, toutes dates.
 
 ---
 
@@ -244,7 +244,7 @@ Cahier §5.2, §4 (« Consulter les quantités disponibles »), §6.4 (« Identi
 
 Les objets liés en lecture portent aussi `is_active` (`"category": {"id": 1, "name": "Alimentation", "is_active": true}`). La référence est enregistrée en majuscules et unique sans tenir compte de la casse. Une catégorie ou un fournisseur archivé est refusé (400 sur le champ) à la création, et à la restauration d'un produit. `effective_lead_time_days` = délai du produit, sinon délai déclaré du fournisseur.
 
-Champs livrés par phase : `abc_class`, `xyz_class`, `days_of_cover` (et leurs filtres / tri) avec les analyses (Phase 7) ; `initial_quantity`, `open_alerts`, `movements/` et `stock-history/` avec les mouvements (Phase 5, partie B) ; le refus 409 « ligne dans une commande en cours » avec les commandes (Phase 5, partie C) ; `insights/` avec les analyses (Phase 7). D'ici là ces champs sont absents de la réponse, jamais simulés.
+Champs livrés par phase : `abc_class`, `xyz_class`, `days_of_cover` (et leurs filtres / tri) avec les analyses (Phase 7) ; `initial_quantity`, `open_alerts`, `movements/` et `stock-history/` avec les mouvements (Phase 5, partie B) ; le refus 409 « ligne dans une commande en cours » et `quantity_on_order` avec les commandes (Phase 5, partie C) ; `insights/` avec les analyses (Phase 7). D'ici là ces champs sont absents de la réponse, jamais simulés.
 
 `initial_quantity` (facultatif, > 0) crée dans la même transaction un mouvement `ADJUSTMENT` commenté « Stock initial à la création du produit » — `quantity` n'est jamais écrit directement.
 
@@ -263,7 +263,7 @@ Champs livrés par phase : `abc_class`, `xyz_class`, `days_of_cover` (et leurs f
 }
 ```
 
-`ProductDetail` = `ProductListItem` + `description`, `lead_time_days`, `effective_lead_time_days`, `open_alerts` (liste `Alert` résumée), `created_at`, `updated_at`.
+`ProductDetail` = `ProductListItem` + `description`, `lead_time_days`, `effective_lead_time_days`, `open_alerts` (liste `Alert` résumée), `quantity_on_order` (unités restant à recevoir sur les commandes en cours), `created_at`, `updated_at`.
 
 `ProductInsights` (une seule requête pour la fiche produit) :
 
@@ -334,7 +334,7 @@ Les entrées issues d'une commande fournisseur passent par `purchase-orders/{id}
 
 Conflits (**409**) : sortie ou ajustement négatif supérieur au stock disponible (`InsufficientStockError`, message avec les quantités, aussi rattaché au champ `quantity` dans `errors`) ; produit archivé (`ArchivedObjectError`).
 
-`date_from` postérieure à `date_to` → 400 sur `date_to` (« La date de fin doit être après la date de début. »), ici comme sur `alerts/`. Champs livrés par phase : `purchase_order_line` dans `Movement` et le filtre `purchase_order` avec les commandes (Phase 5, partie C).
+`date_from` postérieure à `date_to` → 400 sur `date_to` (« La date de fin doit être après la date de début. »), ici comme sur `alerts/`. `purchase_order_line` vaut `{"id": 902, "order_id": 311, "order_number": "CMD-2026-0311"}` pour une entrée issue d'une réception, `null` sinon.
 
 ---
 
@@ -370,7 +370,9 @@ Une commande concerne **un fournisseur** et porte **une ou plusieurs lignes** (u
 
 Valeurs par défaut : `unit_cost` = `unit_price` du produit ; `expected_at` = aujourd'hui + délai effectif du fournisseur. Le numéro `CMD-AAAA-NNNN` est attribué par le service. Erreur de ligne : `errors` indexé par position, ex. `{"lines": {"1": {"product": ["Ce produit n'est pas fourni par Société Mauritanienne de Distribution."]}}}`.
 
-Réception (`receive`) : une quantité par ligne, partielle autorisée ; les lignes absentes ou à 0 ne sont pas reçues. Chaque ligne reçue crée un mouvement `IN` lié (`purchase_order_line`) par `record_movement` et incrémente `quantity_received` ; le statut est recalculé ; `received_at` est fixé quand la dernière ligne est complète. Tout se fait dans une transaction. L'annulation d'une commande `PARTIALLY_RECEIVED` annule les restes ; les quantités reçues restent en stock.
+Le numéro suit une séquence annuelle (`CMD-2026-0001`, puis `CMD-2027-0001` au 1er janvier). `expected_at` ne peut pas être passée à la création, ni antérieure à la date de commande en modification ; `notes` et `expected_at` se modifient tant que la commande est en cours, `lines` tant qu'elle est `PENDING`. `recommendation_id` arrive avec les recommandations (Phase 7) ; d'ici là il vaut toujours `null`.
+
+Réception (`receive`) : une quantité par ligne, partielle autorisée ; `received_at` (par défaut maintenant) suit la règle des mouvements (au plus 7 jours dans le passé, jamais dans le futur) et ne peut pas précéder `ordered_at` ; `comment` (par défaut « Réception de la commande CMD-… ») est repris sur chaque entrée ; les lignes absentes ou à 0 ne sont pas reçues. Chaque ligne reçue crée un mouvement `IN` lié (`purchase_order_line`) par `record_movement` et incrémente `quantity_received` ; le statut est recalculé ; `received_at` est fixé quand la dernière ligne est complète. Tout se fait dans une transaction. L'annulation d'une commande `PARTIALLY_RECEIVED` annule les restes ; les quantités reçues restent en stock. Le motif est ajouté aux remarques (« Annulation : … »).
 
 `PurchaseOrder` (liste) :
 

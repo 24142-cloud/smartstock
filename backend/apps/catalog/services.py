@@ -56,6 +56,19 @@ def _check_category_can_leave(category: Category, verb: str) -> None:
 
 
 def _check_supplier_can_leave(supplier: Supplier, verb: str) -> None:
+    from apps.inventory.models import OPEN_ORDER_STATUSES
+
+    open_orders = supplier.purchase_orders.filter(status__in=OPEN_ORDER_STATUSES).count()  # pyright: ignore[reportAttributeAccessIssue]
+    if open_orders:
+        orders = (
+            "1 commande est en cours"
+            if open_orders == 1
+            else f"{open_orders} commandes sont en cours"
+        )
+        raise DomainError(
+            f"Impossible {verb} ce fournisseur : {orders} chez lui. "
+            "Réceptionnez-les ou annulez-les d'abord."
+        )
     count = _active_products(supplier)
     if count:
         attached = (
@@ -70,11 +83,24 @@ def _check_supplier_can_leave(supplier: Supplier, verb: str) -> None:
 
 
 def _check_product_can_leave(product: Product, verb: str) -> None:
+    from apps.inventory.selectors import open_orders_of_product
+
     if product.quantity > 0:
         raise DomainError(
             f"Impossible {verb} ce produit : il reste "
             f"{_plural(product.quantity, 'unité', 'unités')} en stock. "
             "Enregistrez une sortie ou un ajustement d'abord."
+        )
+    orders = open_orders_of_product(product)
+    if orders:
+        listed = ", ".join(orders)
+        on = (
+            f"la commande en cours {listed}"
+            if len(orders) == 1
+            else f"les commandes en cours {listed}"
+        )
+        raise DomainError(
+            f"Impossible {verb} ce produit : il figure sur {on}. Réceptionnez ou annulez d'abord."
         )
 
 

@@ -1,14 +1,15 @@
-"""Stock movements and stock alerts (``docs/database/erd.md`` § 2.5 and § 2.7).
+"""Stock movements, purchase orders and stock alerts (``docs/database/erd.md`` § 2.5 to 2.7).
 
 ``Product.quantity`` changes only through ``services.record_movement``; a movement is
-immutable once written (PostgreSQL trigger ``stockmovement_immutable``).
+immutable once written (PostgreSQL trigger ``stockmovement_immutable``). A purchase
+order's status is derived from its lines by the services, never typed.
 """
 
 from __future__ import annotations
 
 from django.conf import settings
 from django.db import models
-from django.db.models import Q
+from django.db.models import F, Q
 from django.utils import timezone
 
 from apps.catalog.models import Product, Supplier
@@ -46,6 +47,14 @@ class StockMovement(models.Model):
     supplier = models.ForeignKey(
         Supplier, on_delete=models.PROTECT, null=True, blank=True, related_name="movements"
     )
+    purchase_order_line = models.ForeignKey(
+        "PurchaseOrderLine",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="receptions",
+        help_text="Ligne de commande réceptionnée (entrées uniquement).",
+    )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="stock_movements"
     )
@@ -81,6 +90,10 @@ class StockMovement(models.Model):
             models.CheckConstraint(
                 condition=Q(quantity_after__gte=0), name="movement_quantity_after_gte_0"
             ),
+            models.CheckConstraint(
+                condition=Q(purchase_order_line__isnull=True) | Q(movement_type=MovementType.IN),
+                name="movement_po_only_in",
+            ),
         ]
         indexes = [
             models.Index(fields=["product", "occurred_at"], name="movement_product_occurred_ix"),
@@ -90,6 +103,112 @@ class StockMovement(models.Model):
 
     def __str__(self) -> str:
         return f"{self.get_movement_type_display()} de {abs(self.quantity)} · {self.product}"  # pyright: ignore[reportAttributeAccessIssue]
+
+
+class OrderStatus(models.TextChoices):
+    PENDING = "PENDING", "En attente"
+    PARTIALLY_RECEIVED = "PARTIALLY_RECEIVED", "Partiellement reçue"
+    RECEIVED = "RECEIVED", "Reçue"
+    CANCELLED = "CANCELLED", "Annulée"
+
+
+#: « En cours » : lines still expected (stock position, delete guards, overdue orders).
+OPEN_ORDER_STATUSES = (OrderStatus.PENDING, OrderStatus.PARTIALLY_RECEIVED)
+
+
+class PurchaseOrder(models.Model):
+    """A supplier order with one or more lines. Every product on it has the order's
+    supplier as main supplier; the status follows the lines (``services``)."""
+
+    number = models.CharField(max_length=20, help_text="CMD-AAAA-NNNN.")
+    supplier = models.ForeignKey(Supplier, on_delete=models.PROTECT, related_name="purchase_orders")
+    status = models.CharField(
+        max_length=20, choices=OrderStatus.choices, default=OrderStatus.PENDING
+    )
+    ordered_at = models.DateTimeField(
+        default=timezone.now, help_text="Début du délai de livraison."
+    )
+    expected_at = models.DateField(null=True, blank=True, help_text="Livraison prévue.")
+    received_at = models.DateTimeField(
+        null=True, blank=True, help_text="Réception qui complète la commande."
+    )
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="purchase_orders"
+    )
+    notes = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(default=timezone.now)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "commande fournisseur"
+        verbose_name_plural = "commandes fournisseurs"
+        constraints = [
+            models.UniqueConstraint(fields=["number"], name="po_number_unique"),
+            models.CheckConstraint(
+                condition=Q(status__in=OrderStatus.values), name="po_status_valid"
+            ),
+            models.CheckConstraint(
+                condition=Q(status=OrderStatus.RECEIVED, received_at__isnull=False)
+                | (~Q(status=OrderStatus.RECEIVED) & Q(received_at__isnull=True)),
+                name="po_received_consistent",
+            ),
+            models.CheckConstraint(
+                condition=Q(status=OrderStatus.CANCELLED, cancelled_at__isnull=False)
+                | (~Q(status=OrderStatus.CANCELLED) & Q(cancelled_at__isnull=True)),
+                name="po_cancelled_consistent",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["status", "expected_at"], name="po_status_expected_ix"),
+            models.Index(fields=["supplier", "ordered_at"], name="po_supplier_ordered_ix"),
+        ]
+
+    def __str__(self) -> str:
+        return self.number
+
+    @property
+    def is_open(self) -> bool:
+        return self.status in OPEN_ORDER_STATUSES
+
+
+class PurchaseOrderLine(models.Model):
+    """One product of an order. ``quantity_received`` is the sum of its linked entries.
+
+    ``recommendation`` (the replenishment recommendation it comes from) arrives with the
+    analytics models (Phase 7).
+    """
+
+    order = models.ForeignKey(PurchaseOrder, on_delete=models.CASCADE, related_name="lines")
+    product = models.ForeignKey(
+        Product, on_delete=models.PROTECT, related_name="purchase_order_lines"
+    )
+    quantity = models.PositiveIntegerField()
+    quantity_received = models.PositiveIntegerField(default=0)
+    unit_cost = models.DecimalField(max_digits=12, decimal_places=2)
+
+    class Meta:
+        verbose_name = "ligne de commande"
+        verbose_name_plural = "lignes de commande"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["order", "product"], name="po_line_order_product_unique"
+            ),
+            models.CheckConstraint(condition=Q(quantity__gt=0), name="po_line_quantity_gt_0"),
+            models.CheckConstraint(
+                condition=Q(quantity_received__gte=0, quantity_received__lte=F("quantity")),
+                name="po_line_received_range",
+            ),
+            models.CheckConstraint(condition=Q(unit_cost__gte=0), name="po_line_unit_cost_gte_0"),
+        ]
+        indexes = [models.Index(fields=["product"], name="po_line_product_ix")]
+
+    def __str__(self) -> str:
+        return f"{self.order} · {self.product}"
+
+    @property
+    def remaining_qty(self) -> int:
+        return self.quantity - self.quantity_received
 
 
 class AlertType(models.TextChoices):

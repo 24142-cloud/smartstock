@@ -39,11 +39,14 @@ from apps.catalog.serializers import (
 from apps.core.permissions import IsAdminOrReadOnly
 from apps.core.serializers import ErrorSerializer
 from apps.inventory import selectors as inventory_selectors
-from apps.inventory.filters import MovementFilter
+from apps.inventory.filters import MovementFilter, SupplyHistoryFilter
 from apps.inventory.serializers import (
+    LeadTimeQuerySerializer,
+    LeadTimeStatsSerializer,
     MovementSerializer,
     StockHistoryQuerySerializer,
     StockHistorySerializer,
+    SupplyEntrySerializer,
 )
 from apps.inventory.views import MOVEMENT_ORDERING, MOVEMENT_SEARCH
 
@@ -255,22 +258,78 @@ class CategoryViewSet(CatalogViewSet):
     create=SupplierCreateSerializer,
     update=SupplierUpdateSerializer,
     archived=SupplierArchivedSerializer,
-    delete_conflict="des produits actifs lui sont associés (le message donne leur nombre).",
+    delete_conflict="des produits actifs lui sont associés ou des commandes sont en cours chez "
+    "lui (le message donne leur nombre).",
     list_description="Fournisseurs actifs par défaut (`is_active=false` : archivés), avec le "
     "nombre de produits actifs fournis. Recherche : nom, interlocuteur, téléphone, email.",
 )
 class SupplierViewSet(CatalogViewSet):
-    serializer_class = SupplierSerializer
     create_serializer = SupplierCreateSerializer
     update_serializer = SupplierUpdateSerializer
     archived_serializer = SupplierArchivedSerializer
-    filterset_class = SupplierFilter
-    search_fields = ["name", "contact_person", "phone", "email"]
-    ordering_fields = ["name", "lead_time_days", "product_count"]
-    ordering = ["name", "id"]
+    list_actions = ("list", "supply_history")
+
+    # ``supply-history/`` lists entries: it takes their filters and ordering.
+    @property
+    def filterset_class(self) -> Any:  # pyright: ignore[reportIncompatibleVariableOverride]
+        return SupplyHistoryFilter if self.action == "supply_history" else SupplierFilter
+
+    @property
+    def search_fields(self) -> list[str]:
+        if self.action == "supply_history":
+            return ["product__name", "product__reference"]
+        return ["name", "contact_person", "phone", "email"]
+
+    @property
+    def ordering_fields(self) -> list[str]:
+        if self.action == "supply_history":
+            return ["occurred_at"]
+        return ["name", "lead_time_days", "product_count"]
+
+    @property
+    def ordering(self) -> list[str]:
+        return ["-occurred_at", "-id"] if self.action == "supply_history" else ["name", "id"]
 
     def get_queryset(self):  # pyright: ignore[reportIncompatibleMethodOverride]
+        if self.action == "supply_history":
+            return inventory_selectors.movement_list()
         return selectors.supplier_list()
+
+    def get_serializer_class(self):  # pyright: ignore[reportIncompatibleMethodOverride]
+        return SupplyEntrySerializer if self.action == "supply_history" else SupplierSerializer
+
+    @extend_schema(
+        summary="Historique d'approvisionnement",
+        description="Entrées de stock venant du fournisseur, la plus récente d'abord, avec leur "
+        "commande et leur coût quand elles viennent d'une réception. `date_from` / `date_to` "
+        "portent sur `occurred_at`.",
+        tags=["Fournisseurs"],
+        responses={200: SupplyEntrySerializer(many=True), 400: E400, 401: E401, 404: E404},
+    )
+    @action(detail=True, methods=["get"], url_path="supply-history")
+    def supply_history(self, request: Request, pk: str | None = None) -> Response:
+        supplier = get_object_or_404(Supplier, pk=pk)
+        queryset = self.filter_queryset(inventory_selectors.supply_history(supplier))
+        page = self.paginate_queryset(queryset)
+        return self.get_paginated_response(SupplyEntrySerializer(page, many=True).data)
+
+    @extend_schema(
+        summary="Délai de livraison mesuré",
+        description="Délai commande → réception complète des commandes reçues sur les `months` "
+        "derniers mois (12 par défaut) : moyenne, écart type, nombre de livraisons, "
+        "ponctualité. Le délai effectif est la moyenne mesurée dès 3 commandes reçues, sinon "
+        "le délai déclaré.",
+        tags=["Fournisseurs"],
+        parameters=[LeadTimeQuerySerializer],
+        responses={200: LeadTimeStatsSerializer, 400: E400, 401: E401, 404: E404},
+    )
+    @action(detail=True, methods=["get"], url_path="lead-time-stats")
+    def lead_time_stats(self, request: Request, pk: str | None = None) -> Response:
+        supplier = get_object_or_404(Supplier, pk=pk)
+        query = LeadTimeQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        stats = inventory_selectors.lead_time_stats(supplier, query.validated_data["months"])  # pyright: ignore[reportIndexIssue]
+        return Response(LeadTimeStatsSerializer(stats).data)
 
     def create_service(self, request: Request, data: dict[str, Any]) -> Supplier:
         return services.create_supplier(actor=request.user, data=data, request=request)
@@ -297,7 +356,7 @@ PRODUCT_ORDERING = ["name", "reference", "quantity", "unit_price", "stock_value"
     create=ProductCreateSerializer,
     update=ProductUpdateSerializer,
     archived=ProductArchivedSerializer,
-    delete_conflict="il reste du stock.",
+    delete_conflict="il reste du stock, ou il figure sur une commande en cours.",
     list_description="Produits actifs par défaut (`is_active=false` : archivés). Recherche "
     "insensible à la casse sur le nom et la référence. `stock_status` : `ok` (au-dessus du "
     "seuil), `low` (entre 1 et le seuil), `out` (0).",

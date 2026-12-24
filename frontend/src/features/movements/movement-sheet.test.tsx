@@ -36,6 +36,7 @@ function movement(body: Record<string, unknown>, quantityAfter: number): Movemen
     quantity_after: quantityAfter,
     occurred_at: body.occurred_at as string,
     supplier: null,
+    purchase_order_line: null,
     created_by: { id: 2, full_name: "Mariem Mint Ahmed" },
     comment: (body.comment as string) ?? "",
     created_at: body.occurred_at as string,

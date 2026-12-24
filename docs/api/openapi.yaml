@@ -804,6 +804,15 @@ paths:
         explode: false
         style: form
       - in: query
+        name: purchase_order
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Identifiants de commandes (entrées de leurs réceptions).
+        explode: false
+        style: form
+      - in: query
         name: reason
         schema:
           type: array
@@ -975,6 +984,15 @@ paths:
           items:
             type: integer
         description: Identifiants de produits.
+        explode: false
+        style: form
+      - in: query
+        name: purchase_order
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Identifiants de commandes (entrées de leurs réceptions).
         explode: false
         style: form
       - in: query
@@ -1252,11 +1270,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-          description: il reste du stock.
+          description: il reste du stock, ou il figure sur une commande en cours.
     delete:
       operationId: products_destroy
       description: 'Supprimé (204) si rien ne le référence, sinon archivé (200) pour
-        garder l''historique. 409 : il reste du stock.'
+        garder l''historique. 409 : il reste du stock, ou il figure sur une commande
+        en cours.'
       summary: Supprimer un produit
       parameters:
       - in: path
@@ -1301,7 +1320,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-          description: il reste du stock.
+          description: il reste du stock, ou il figure sur une commande en cours.
   /api/v1/products/{id}/movements/:
     get:
       operationId: products_movements_list
@@ -1379,6 +1398,15 @@ paths:
           items:
             type: integer
         description: Identifiants de produits.
+        explode: false
+        style: form
+      - in: query
+        name: purchase_order
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Identifiants de commandes (entrées de leurs réceptions).
         explode: false
         style: form
       - in: query
@@ -1477,6 +1505,338 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: Introuvable.
+  /api/v1/purchase-orders/:
+    get:
+      operationId: purchase_orders_list
+      description: 'Les plus récentes d''abord. `overdue=true` : en cours et livraison
+        prévue dépassée. `date_from` / `date_to` portent sur `ordered_at`. Recherche
+        : numéro, nom ou référence d''un produit commandé.'
+      summary: Lister les commandes fournisseurs
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+        description: Depuis ce jour (inclus).
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+        description: Jusqu'à ce jour (inclus).
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - in: query
+        name: overdue
+        schema:
+          type: boolean
+        description: '`true` : en cours et livraison prévue dépassée ; `false` : les
+          autres.'
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - in: query
+        name: product
+        schema:
+          type: array
+          items:
+            type: string
+        description: Commandes contenant l'un de ces produits.
+        explode: false
+        style: form
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: array
+          items:
+            type: string
+        description: 'Statuts : PENDING, PARTIALLY_RECEIVED, RECEIVED, CANCELLED.'
+        explode: false
+        style: form
+      - in: query
+        name: supplier
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Identifiants de fournisseurs.
+        explode: false
+        style: form
+      tags:
+      - Commandes
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPurchaseOrderList'
+          description: ''
+    post:
+      operationId: purchase_orders_create
+      description: 'Un fournisseur, une ou plusieurs lignes (un produit par ligne,
+        fourni par ce fournisseur). Coût unitaire par défaut : prix du produit ; livraison
+        prévue par défaut : aujourd''hui + délai effectif du fournisseur. Numéro `CMD-AAAA-NNNN`.'
+      summary: Créer une commande fournisseur
+      tags:
+      - Commandes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchaseOrderCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrderDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Aucune ligne, produit d'un autre fournisseur ou en double (`errors.lines`
+            indexé par position), quantité invalide.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Produit ou fournisseur archivé.
+  /api/v1/purchase-orders/{id}/:
+    get:
+      operationId: purchase_orders_retrieve
+      description: Avec ses lignes et ses réceptions (entrées liées).
+      summary: Détail d'une commande
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un(une) valeur entière unique identifiant ce(cette) commande
+          fournisseur.
+        required: true
+      tags:
+      - Commandes
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrderDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Introuvable.
+    patch:
+      operationId: purchase_orders_partial_update
+      description: Date prévue et remarques tant que la commande est en cours ; `lines`
+        remplace toutes les lignes, uniquement tant qu'elle est en attente (`PENDING`).
+      summary: Modifier une commande
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un(une) valeur entière unique identifiant ce(cette) commande
+          fournisseur.
+        required: true
+      tags:
+      - Commandes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPurchaseOrderUpdateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrderDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Données invalides.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Introuvable.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Lignes modifiées après une première réception, ou commande
+            reçue ou annulée.
+  /api/v1/purchase-orders/{id}/cancel/:
+    post:
+      operationId: purchase_orders_cancel_create
+      description: Une commande partiellement reçue annule ses restes ; les quantités
+        reçues restent en stock. Le motif est ajouté aux remarques.
+      summary: Annuler une commande
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un(une) valeur entière unique identifiant ce(cette) commande
+          fournisseur.
+        required: true
+      tags:
+      - Commandes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrderDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Données invalides.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Introuvable.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Commande reçue ou annulée.
+  /api/v1/purchase-orders/{id}/receive/:
+    post:
+      operationId: purchase_orders_receive_create
+      description: Une quantité par ligne, partielle autorisée (0 ou absente = rien).
+        Chaque ligne reçue crée une entrée de stock liée ; le statut suit ; `received_at`
+        est fixé quand la dernière ligne est complète. Tout ou rien.
+      summary: Réceptionner une commande
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un(une) valeur entière unique identifiant ce(cette) commande
+          fournisseur.
+        required: true
+      tags:
+      - Commandes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReceiveRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrderDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Aucune quantité, quantité supérieure au reste à recevoir, ligne
+            d'une autre commande, date future ou antérieure à la commande.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Introuvable.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Commande reçue ou annulée.
   /api/v1/settings/:
     get:
       operationId: settings_retrieve
@@ -1752,13 +2112,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-          description: des produits actifs lui sont associés (le message donne leur
-            nombre).
+          description: des produits actifs lui sont associés ou des commandes sont
+            en cours chez lui (le message donne leur nombre).
     delete:
       operationId: suppliers_destroy
       description: 'Supprimé (204) si rien ne le référence, sinon archivé (200) pour
-        garder l''historique. 409 : des produits actifs lui sont associés (le message
-        donne leur nombre).'
+        garder l''historique. 409 : des produits actifs lui sont associés ou des commandes
+        sont en cours chez lui (le message donne leur nombre).'
       summary: Supprimer un fournisseur
       parameters:
       - in: path
@@ -1803,8 +2163,148 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-          description: des produits actifs lui sont associés (le message donne leur
-            nombre).
+          description: des produits actifs lui sont associés ou des commandes sont
+            en cours chez lui (le message donne leur nombre).
+  /api/v1/suppliers/{id}/lead-time-stats/:
+    get:
+      operationId: suppliers_lead_time_stats_retrieve
+      description: 'Délai commande → réception complète des commandes reçues sur les
+        `months` derniers mois (12 par défaut) : moyenne, écart type, nombre de livraisons,
+        ponctualité. Le délai effectif est la moyenne mesurée dès 3 commandes reçues,
+        sinon le délai déclaré.'
+      summary: Délai de livraison mesuré
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un(une) valeur entière unique identifiant ce(cette) fournisseur.
+        required: true
+      - in: query
+        name: months
+        schema:
+          type: integer
+          maximum: 36
+          minimum: 1
+          default: 12
+      tags:
+      - Fournisseurs
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeadTimeStats'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Données invalides.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Introuvable.
+  /api/v1/suppliers/{id}/supply-history/:
+    get:
+      operationId: suppliers_supply_history_list
+      description: Entrées de stock venant du fournisseur, la plus récente d'abord,
+        avec leur commande et leur coût quand elles viennent d'une réception. `date_from`
+        / `date_to` portent sur `occurred_at`.
+      summary: Historique d'approvisionnement
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+        description: Depuis ce jour (inclus).
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+        description: Jusqu'à ce jour (inclus).
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un(une) valeur entière unique identifiant ce(cette) mouvement
+          de stock.
+        required: true
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - in: query
+        name: product
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Identifiants de produits.
+        explode: false
+        style: form
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - Fournisseurs
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSupplyEntryList'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Données invalides.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Introuvable.
   /api/v1/users/:
     get:
       operationId: users_list
@@ -2200,6 +2700,15 @@ components:
         * `LOW_STOCK` - Stock faible
         * `OUT_OF_STOCK` - Rupture de stock
         * `CLASS_CHANGE` - Changement de classe
+    CancelRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - reason
     Category:
       type: object
       description: Catégorie (``Category``) ; ``product_count`` = produits actifs.
@@ -2326,6 +2835,62 @@ components:
       - database
       - redis
       - status
+    LeadTimeSourceEnum:
+      enum:
+      - HISTORY
+      - DECLARED
+      type: string
+      description: |-
+        * `HISTORY` - Historique
+        * `DECLARED` - Déclaré
+    LeadTimeStats:
+      type: object
+      description: Délai de livraison mesuré (commande → réception complète) sur la
+        période.
+      properties:
+        declared_days:
+          type: integer
+        measured:
+          $ref: '#/components/schemas/MeasuredLeadTime'
+        effective_days:
+          type: number
+          format: double
+          description: Moyenne mesurée dès 3 commandes reçues, sinon délai déclaré.
+        source:
+          $ref: '#/components/schemas/LeadTimeSourceEnum'
+        on_time_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,3})?$
+          nullable: true
+          description: Part reçue à la date prévue.
+        orders_received:
+          type: integer
+        orders_pending:
+          type: integer
+          description: Commandes en cours (toutes dates).
+        received_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        monthly:
+          type: array
+          items:
+            $ref: '#/components/schemas/MonthlyLeadTime'
+        period_start:
+          type: string
+          format: date
+      required:
+      - declared_days
+      - effective_days
+      - measured
+      - monthly
+      - on_time_rate
+      - orders_pending
+      - orders_received
+      - period_start
+      - received_value
+      - source
     LoginRequest:
       type: object
       properties:
@@ -2352,6 +2917,51 @@ components:
       - access
       - refresh
       - user
+    MeasuredLeadTime:
+      type: object
+      properties:
+        mean_days:
+          type: number
+          format: double
+          nullable: true
+        std_days:
+          type: number
+          format: double
+          nullable: true
+          description: Écart type (échantillon).
+        min_days:
+          type: number
+          format: double
+          nullable: true
+        max_days:
+          type: number
+          format: double
+          nullable: true
+        sample_size:
+          type: integer
+          description: Commandes reçues en totalité.
+      required:
+      - max_days
+      - mean_days
+      - min_days
+      - sample_size
+      - std_days
+    MonthlyLeadTime:
+      type: object
+      properties:
+        month:
+          type: string
+          description: AAAA-MM.
+        mean_days:
+          type: number
+          format: double
+          nullable: true
+        orders:
+          type: integer
+      required:
+      - mean_days
+      - month
+      - orders
     Movement:
       type: object
       description: Mouvement de stock (``Movement``). ``quantity`` est signé pour
@@ -2400,6 +3010,11 @@ components:
           - $ref: '#/components/schemas/MovementSupplier'
           readOnly: true
           nullable: true
+        purchase_order_line:
+          allOf:
+          - $ref: '#/components/schemas/MovementOrderLine'
+          readOnly: true
+          nullable: true
         created_by:
           allOf:
           - $ref: '#/components/schemas/UserRef'
@@ -2420,6 +3035,7 @@ components:
       - movement_type_display
       - occurred_at
       - product
+      - purchase_order_line
       - quantity
       - quantity_after
       - reason
@@ -2467,6 +3083,20 @@ components:
       - movement_type
       - product
       - quantity
+    MovementOrderLine:
+      type: object
+      description: La ligne de commande réceptionnée par une entrée.
+      properties:
+        id:
+          type: integer
+        order_id:
+          type: integer
+        order_number:
+          type: string
+      required:
+      - id
+      - order_id
+      - order_number
     MovementSupplier:
       type: object
       properties:
@@ -2576,6 +3206,31 @@ components:
       - message
       - type
       - type_display
+    OrderStatusEnum:
+      enum:
+      - PENDING
+      - PARTIALLY_RECEIVED
+      - RECEIVED
+      - CANCELLED
+      type: string
+      description: |-
+        * `PENDING` - En attente
+        * `PARTIALLY_RECEIVED` - Partiellement reçue
+        * `RECEIVED` - Reçue
+        * `CANCELLED` - Annulée
+    OrderSupplier:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+          title: Raison sociale
+      required:
+      - id
+      - name
     PaginatedAlertList:
       type: object
       required:
@@ -2668,6 +3323,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProductList'
+    PaginatedPurchaseOrderList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseOrder'
     PaginatedSupplierList:
       type: object
       required:
@@ -2691,6 +3369,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Supplier'
+    PaginatedSupplyEntryList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplyEntry'
     PaginatedUserList:
       type: object
       required:
@@ -2790,6 +3491,21 @@ components:
         is_active:
           type: boolean
           title: Actif
+    PatchedPurchaseOrderUpdateRequest:
+      type: object
+      description: 'Modification : date prévue, remarques, ou toutes les lignes (commande
+        en attente).'
+      properties:
+        expected_at:
+          type: string
+          format: date
+        notes:
+          type: string
+          maxLength: 2000
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseOrderLineInputRequest'
     PatchedSupplierUpdateRequest:
       type: object
       description: 'Modification, archivage (``is_active: false``) ou restauration
@@ -3136,6 +3852,10 @@ components:
             $ref: '#/components/schemas/OpenAlert'
           readOnly: true
           description: Alertes ouvertes, la plus récente d'abord.
+        quantity_on_order:
+          type: integer
+          readOnly: true
+          description: Unités restant à recevoir sur les commandes en cours.
         created_at:
           type: string
           format: date-time
@@ -3158,6 +3878,7 @@ components:
       - name
       - open_alerts
       - quantity
+      - quantity_on_order
       - reference
       - stock_status
       - stock_status_display
@@ -3279,6 +4000,273 @@ components:
       - working_days
       - working_hours_end
       - working_hours_start
+    PurchaseOrder:
+      type: object
+      description: |-
+        Commande fournisseur (``PurchaseOrder``, liste). ``is_overdue`` : en cours et
+        livraison prévue dépassée.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+          description: CMD-AAAA-NNNN.
+        supplier:
+          allOf:
+          - $ref: '#/components/schemas/OrderSupplier'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/OrderStatusEnum'
+          readOnly: true
+        status_display:
+          type: string
+          readOnly: true
+        is_overdue:
+          type: boolean
+          readOnly: true
+        lines_count:
+          type: integer
+          readOnly: true
+        total_qty:
+          type: integer
+          readOnly: true
+        received_qty:
+          type: integer
+          readOnly: true
+        total_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        ordered_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Début du délai de livraison.
+        expected_at:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          description: Livraison prévue.
+        received_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: Réception qui complète la commande.
+        cancelled_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_by:
+          allOf:
+          - $ref: '#/components/schemas/UserRef'
+          readOnly: true
+        notes:
+          type: string
+          readOnly: true
+      required:
+      - cancelled_at
+      - created_by
+      - expected_at
+      - id
+      - is_overdue
+      - lines_count
+      - notes
+      - number
+      - ordered_at
+      - received_at
+      - received_qty
+      - status
+      - status_display
+      - supplier
+      - total_cost
+      - total_qty
+    PurchaseOrderCreateRequest:
+      type: object
+      description: 'Nouvelle commande : un fournisseur, une ou plusieurs lignes.'
+      properties:
+        supplier:
+          type: integer
+        expected_at:
+          type: string
+          format: date
+          nullable: true
+          description: Par défaut aujourd'hui + délai effectif du fournisseur.
+        notes:
+          type: string
+          default: ''
+          maxLength: 2000
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseOrderLineInputRequest'
+      required:
+      - lines
+      - supplier
+    PurchaseOrderDetail:
+      type: object
+      description: '``PurchaseOrder`` + ses lignes et ses réceptions (entrées liées).'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+          description: CMD-AAAA-NNNN.
+        supplier:
+          allOf:
+          - $ref: '#/components/schemas/OrderSupplier'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/OrderStatusEnum'
+          readOnly: true
+        status_display:
+          type: string
+          readOnly: true
+        is_overdue:
+          type: boolean
+          readOnly: true
+        lines_count:
+          type: integer
+          readOnly: true
+        total_qty:
+          type: integer
+          readOnly: true
+        received_qty:
+          type: integer
+          readOnly: true
+        total_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        ordered_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Début du délai de livraison.
+        expected_at:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          description: Livraison prévue.
+        received_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: Réception qui complète la commande.
+        cancelled_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_by:
+          allOf:
+          - $ref: '#/components/schemas/UserRef'
+          readOnly: true
+        notes:
+          type: string
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseOrderLine'
+          readOnly: true
+        receptions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Movement'
+          readOnly: true
+      required:
+      - cancelled_at
+      - created_by
+      - expected_at
+      - id
+      - is_overdue
+      - lines
+      - lines_count
+      - notes
+      - number
+      - ordered_at
+      - received_at
+      - received_qty
+      - receptions
+      - status
+      - status_display
+      - supplier
+      - total_cost
+      - total_qty
+    PurchaseOrderLine:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        product:
+          allOf:
+          - $ref: '#/components/schemas/ProductRef'
+          readOnly: true
+        quantity:
+          type: integer
+          readOnly: true
+        quantity_received:
+          type: integer
+          readOnly: true
+        remaining_qty:
+          type: integer
+          readOnly: true
+        unit_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        line_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        recommendation_id:
+          type: integer
+          nullable: true
+          readOnly: true
+          description: Recommandation d'origine (Phase 7 ; toujours vide d'ici là).
+      required:
+      - id
+      - line_total
+      - product
+      - quantity
+      - quantity_received
+      - recommendation_id
+      - remaining_qty
+      - unit_cost
+    PurchaseOrderLineInputRequest:
+      type: object
+      properties:
+        product:
+          type: integer
+        quantity:
+          type: integer
+          maximum: 1000000
+          minimum: 1
+        unit_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+          description: Par défaut le prix unitaire du produit.
+      required:
+      - product
+      - quantity
     ReasonEnum:
       enum:
       - SALE
@@ -3291,6 +4279,39 @@ components:
         * `INTERNAL_USE` - Usage interne
         * `LOSS` - Perte ou casse
         * `RETURN_TO_SUPPLIER` - Retour fournisseur
+    ReceiveRequest:
+      type: object
+      description: 'Réception : une quantité par ligne ; partielle autorisée.'
+      properties:
+        received_at:
+          type: string
+          format: date-time
+          description: Par défaut maintenant ; au plus 7 jours dans le passé, jamais
+            dans le futur.
+        comment:
+          type: string
+          default: ''
+          maxLength: 1000
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReceptionLineRequest'
+      required:
+      - lines
+    ReceptionLineRequest:
+      type: object
+      properties:
+        line:
+          type: integer
+          description: Identifiant de la ligne de commande.
+        quantity:
+          type: integer
+          maximum: 1000000
+          minimum: 0
+          description: Quantité reçue maintenant (0 = rien).
+      required:
+      - line
+      - quantity
     RefreshRequest:
       type: object
       properties:
@@ -3366,8 +4387,9 @@ components:
         * `out` - Rupture
     Supplier:
       type: object
-      description: Fournisseur (``Supplier``) ; ``product_count`` = produits actifs
-        fournis.
+      description: |-
+        Fournisseur (``Supplier``) ; ``product_count`` = produits actifs fournis,
+        ``pending_orders_count`` = commandes en cours.
       properties:
         id:
           type: integer
@@ -3403,6 +4425,9 @@ components:
         product_count:
           type: integer
           readOnly: true
+        pending_orders_count:
+          type: integer
+          readOnly: true
         created_at:
           type: string
           format: date-time
@@ -3422,6 +4447,7 @@ components:
       - is_active
       - lead_time_days
       - name
+      - pending_orders_count
       - phone
       - product_count
       - updated_at
@@ -3492,6 +4518,65 @@ components:
       - id
       - is_active
       - name
+    SupplyEntry:
+      type: object
+      description: Une entrée de stock venant du fournisseur (avec sa commande s'il
+        y en a une).
+      properties:
+        movement_id:
+          type: integer
+        occurred_at:
+          type: string
+          format: date-time
+        product:
+          $ref: '#/components/schemas/ProductRef'
+        quantity:
+          type: integer
+        purchase_order:
+          allOf:
+          - $ref: '#/components/schemas/SupplyOrder'
+          nullable: true
+          readOnly: true
+        unit_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+          readOnly: true
+          description: Coût de la ligne de commande.
+        total_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          readOnly: true
+        created_by:
+          $ref: '#/components/schemas/UserRef'
+      required:
+      - created_by
+      - movement_id
+      - occurred_at
+      - product
+      - purchase_order
+      - quantity
+      - total_cost
+      - unit_cost
+    SupplyOrder:
+      type: object
+      properties:
+        id:
+          type: integer
+        number:
+          type: string
+        status:
+          $ref: '#/components/schemas/OrderStatusEnum'
+        line_id:
+          type: integer
+      required:
+      - id
+      - line_id
+      - number
+      - status
     SystemSettings:
       type: object
       description: |-

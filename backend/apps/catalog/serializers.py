@@ -76,9 +76,11 @@ class CategoryUpdateSerializer(CategoryCreateSerializer):
 
 
 class SupplierSerializer(serializers.ModelSerializer):
-    """Fournisseur (``Supplier``) ; ``product_count`` = produits actifs fournis."""
+    """Fournisseur (``Supplier``) ; ``product_count`` = produits actifs fournis,
+    ``pending_orders_count`` = commandes en cours."""
 
     product_count = serializers.IntegerField(read_only=True)
+    pending_orders_count = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = Supplier
@@ -92,6 +94,7 @@ class SupplierSerializer(serializers.ModelSerializer):
             "lead_time_days",
             "is_active",
             "product_count",
+            "pending_orders_count",
             "created_at",
             "updated_at",
         ]
@@ -211,6 +214,14 @@ class ProductDetailSerializer(ProductListSerializer):
     open_alerts = serializers.SerializerMethodField(
         help_text="Alertes ouvertes, la plus récente d'abord."
     )
+    quantity_on_order = serializers.SerializerMethodField(
+        help_text="Unités restant à recevoir sur les commandes en cours."
+    )
+
+    def get_quantity_on_order(self, product: Product) -> int:
+        from apps.inventory.selectors import quantity_on_order
+
+        return quantity_on_order(product)
 
     @extend_schema_field(OpenAlertSerializer(many=True))
     def get_open_alerts(self, product: Product) -> list[dict[str, Any]]:
@@ -224,6 +235,7 @@ class ProductDetailSerializer(ProductListSerializer):
             "lead_time_days",
             "effective_lead_time_days",
             "open_alerts",
+            "quantity_on_order",
             "created_at",
             "updated_at",
         ]

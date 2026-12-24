@@ -1,12 +1,15 @@
-"""Inventory endpoints: ``movements/``, ``alerts/``, ``notifications/summary/``
-(``endpoints.md`` § 7, 9 and 13).
+"""Inventory endpoints: ``movements/``, ``purchase-orders/``, ``alerts/``,
+``notifications/summary/`` (``endpoints.md`` § 7, 8, 9 and 13).
 
-Both roles record movements and read alerts (``IsAuthenticatedStaff``). Movements are
-immutable: the viewset has no update or delete route, so ``PUT`` / ``PATCH`` / ``DELETE``
-answer 405.
+Both roles record movements, create and receive orders and read alerts
+(``IsAuthenticatedStaff``). Movements are immutable: the viewset has no update or delete
+route, so ``PUT`` / ``PATCH`` / ``DELETE`` answer 405. An order is cancelled, never
+deleted: ``PUT`` and ``DELETE`` answer 405.
 """
 
 from __future__ import annotations
+
+from typing import Any
 
 from drf_spectacular.utils import OpenApiResponse, extend_schema, extend_schema_view
 from rest_framework import mixins, status, viewsets
@@ -18,14 +21,22 @@ from rest_framework.views import APIView
 from apps.core.permissions import IsAuthenticatedStaff
 from apps.core.serializers import ErrorSerializer
 from apps.inventory import selectors, services
-from apps.inventory.filters import AlertFilter, MovementFilter
+from apps.inventory.filters import AlertFilter, MovementFilter, PurchaseOrderFilter
+from apps.inventory.models import PurchaseOrder
 from apps.inventory.serializers import (
     AlertSerializer,
+    CancelSerializer,
     MovementCreateSerializer,
     MovementSerializer,
     NotificationSummarySerializer,
+    PurchaseOrderCreateSerializer,
+    PurchaseOrderDetailSerializer,
+    PurchaseOrderSerializer,
+    PurchaseOrderUpdateSerializer,
+    ReceiveSerializer,
     UserRefSerializer,
 )
+from apps.inventory.services import LineInput
 
 E400 = OpenApiResponse(ErrorSerializer, description="Données invalides.")
 E401 = OpenApiResponse(ErrorSerializer, description="Non authentifié.")
@@ -112,6 +123,184 @@ class MovementViewSet(
         )
         fresh = self.get_queryset().get(pk=movement.pk)
         return Response(MovementSerializer(fresh).data, status=status.HTTP_201_CREATED)
+
+
+def _line_inputs(lines: list[dict[str, Any]]) -> list[LineInput]:
+    return [
+        LineInput(
+            product=line["product"], quantity=line["quantity"], unit_cost=line.get("unit_cost")
+        )
+        for line in lines
+    ]
+
+
+E409_CLOSED = OpenApiResponse(ErrorSerializer, description="Commande reçue ou annulée.")
+
+
+@extend_schema_view(
+    list=extend_schema(
+        summary="Lister les commandes fournisseurs",
+        description="Les plus récentes d'abord. `overdue=true` : en cours et livraison prévue "
+        "dépassée. `date_from` / `date_to` portent sur `ordered_at`. Recherche : numéro, nom "
+        "ou référence d'un produit commandé.",
+        tags=["Commandes"],
+    ),
+    retrieve=extend_schema(
+        summary="Détail d'une commande",
+        description="Avec ses lignes et ses réceptions (entrées liées).",
+        tags=["Commandes"],
+        responses={200: PurchaseOrderDetailSerializer, 401: E401, 404: E404},
+    ),
+    create=extend_schema(
+        summary="Créer une commande fournisseur",
+        description="Un fournisseur, une ou plusieurs lignes (un produit par ligne, fourni par "
+        "ce fournisseur). Coût unitaire par défaut : prix du produit ; livraison prévue par "
+        "défaut : aujourd'hui + délai effectif du fournisseur. Numéro `CMD-AAAA-NNNN`.",
+        tags=["Commandes"],
+        request=PurchaseOrderCreateSerializer,
+        responses={
+            201: PurchaseOrderDetailSerializer,
+            400: OpenApiResponse(
+                ErrorSerializer,
+                description="Aucune ligne, produit d'un autre fournisseur ou en double "
+                "(`errors.lines` indexé par position), quantité invalide.",
+            ),
+            401: E401,
+            409: OpenApiResponse(ErrorSerializer, description="Produit ou fournisseur archivé."),
+        },
+    ),
+    partial_update=extend_schema(
+        summary="Modifier une commande",
+        description="Date prévue et remarques tant que la commande est en cours ; `lines` "
+        "remplace toutes les lignes, uniquement tant qu'elle est en attente (`PENDING`).",
+        tags=["Commandes"],
+        request=PurchaseOrderUpdateSerializer,
+        responses={
+            200: PurchaseOrderDetailSerializer,
+            400: E400,
+            401: E401,
+            404: E404,
+            409: OpenApiResponse(
+                ErrorSerializer,
+                description="Lignes modifiées après une première réception, ou commande reçue "
+                "ou annulée.",
+            ),
+        },
+    ),
+)
+class PurchaseOrderViewSet(
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    viewsets.GenericViewSet,
+):
+    permission_classes = [IsAuthenticatedStaff]
+    http_method_names = ["get", "post", "patch", "head", "options"]
+    filterset_class = PurchaseOrderFilter
+    search_fields = ["number", "lines__product__name", "lines__product__reference"]
+    ordering_fields = ["ordered_at", "expected_at", "total_cost"]
+    ordering = ["-ordered_at", "-id"]
+
+    def get_queryset(self):  # pyright: ignore[reportIncompatibleMethodOverride]
+        return selectors.purchase_order_list()
+
+    def get_serializer_class(self):  # pyright: ignore[reportIncompatibleMethodOverride]
+        return PurchaseOrderSerializer if self.action == "list" else PurchaseOrderDetailSerializer
+
+    def _detail(self, order: PurchaseOrder, code: int = status.HTTP_200_OK) -> Response:
+        fresh = self.get_queryset().get(pk=order.pk)
+        return Response(PurchaseOrderDetailSerializer(fresh).data, status=code)
+
+    def create(self, request: Request) -> Response:
+        serializer = PurchaseOrderCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data: dict[str, Any] = serializer.validated_data  # pyright: ignore[reportAssignmentType]
+        order = services.create_purchase_order(
+            supplier=data["supplier"],
+            lines=_line_inputs(data["lines"]),
+            user=request.user,
+            expected_at=data.get("expected_at"),
+            notes=data.get("notes", ""),
+            request=request,
+        )
+        return self._detail(order, status.HTTP_201_CREATED)
+
+    def partial_update(self, request: Request, pk: str | None = None) -> Response:
+        order = self.get_object()
+        serializer = PurchaseOrderUpdateSerializer(order, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        data: dict[str, Any] = serializer.validated_data  # pyright: ignore[reportAssignmentType]
+        lines = data.get("lines")
+        services.update_purchase_order(
+            order_id=order.pk,
+            user=request.user,
+            expected_at=data.get("expected_at"),
+            notes=data.get("notes"),
+            lines=_line_inputs(lines) if lines is not None else None,
+            request=request,
+        )
+        return self._detail(order)
+
+    @extend_schema(
+        summary="Réceptionner une commande",
+        description="Une quantité par ligne, partielle autorisée (0 ou absente = rien). Chaque "
+        "ligne reçue crée une entrée de stock liée ; le statut suit ; `received_at` est fixé "
+        "quand la dernière ligne est complète. Tout ou rien.",
+        tags=["Commandes"],
+        request=ReceiveSerializer,
+        responses={
+            200: PurchaseOrderDetailSerializer,
+            400: OpenApiResponse(
+                ErrorSerializer,
+                description="Aucune quantité, quantité supérieure au reste à recevoir, ligne "
+                "d'une autre commande, date future ou antérieure à la commande.",
+            ),
+            401: E401,
+            404: E404,
+            409: E409_CLOSED,
+        },
+    )
+    @action(detail=True, methods=["post"])
+    def receive(self, request: Request, pk: str | None = None) -> Response:
+        order = self.get_object()
+        serializer = ReceiveSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data: dict[str, Any] = serializer.validated_data  # pyright: ignore[reportAssignmentType]
+        services.receive_purchase_order(
+            order_id=order.pk,
+            lines=[(line["line"], line["quantity"]) for line in data["lines"]],
+            user=request.user,
+            received_at=data.get("received_at"),
+            comment=data.get("comment", ""),
+            request=request,
+        )
+        return self._detail(order)
+
+    @extend_schema(
+        summary="Annuler une commande",
+        description="Une commande partiellement reçue annule ses restes ; les quantités reçues "
+        "restent en stock. Le motif est ajouté aux remarques.",
+        tags=["Commandes"],
+        request=CancelSerializer,
+        responses={
+            200: PurchaseOrderDetailSerializer,
+            400: E400,
+            401: E401,
+            404: E404,
+            409: E409_CLOSED,
+        },
+    )
+    @action(detail=True, methods=["post"])
+    def cancel(self, request: Request, pk: str | None = None) -> Response:
+        order = self.get_object()
+        serializer = CancelSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        services.cancel_purchase_order(
+            order_id=order.pk,
+            reason=serializer.validated_data["reason"].strip(),  # pyright: ignore[reportIndexIssue]
+            user=request.user,
+            request=request,
+        )
+        return self._detail(order)
 
 
 @extend_schema_view(

@@ -28,6 +28,7 @@ export const SUPPLIER: Supplier = {
   lead_time_days: 7,
   is_active: true,
   product_count: 2,
+  pending_orders_count: 1,
   created_at: "2026-12-01T09:00:00Z",
   updated_at: "2026-12-01T09:00:00Z",
 };
@@ -59,6 +60,7 @@ export const PRODUCT_DETAIL: ProductDetail = {
   lead_time_days: null,
   effective_lead_time_days: 7,
   open_alerts: [],
+  quantity_on_order: 0,
   created_at: "2026-12-01T09:00:00Z",
   updated_at: "2026-12-20T14:05:00Z",
 };

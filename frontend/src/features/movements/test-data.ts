@@ -14,6 +14,7 @@ export const MOVEMENT_OUT: Movement = {
   quantity_after: 34,
   occurred_at: "2026-12-22T10:12:00Z",
   supplier: null,
+  purchase_order_line: null,
   created_by: { id: 2, full_name: "Ahmed Vall" },
   comment: "",
   created_at: "2026-12-22T10:12:03Z",

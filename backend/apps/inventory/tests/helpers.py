@@ -50,3 +50,15 @@ def stocked(quantity: int, user: Any, **product_fields: Any) -> Product:
         receive(product, quantity, user)
     product.refresh_from_db()
     return product
+
+
+def order(supplier: Any, lines: list[tuple[Product, int]], user: Any, **fields: Any) -> Any:
+    """A ``PENDING`` order of ``(product, quantity)`` lines, through the service."""
+    from apps.inventory.services import LineInput, create_purchase_order
+
+    return create_purchase_order(
+        supplier=supplier,
+        lines=[LineInput(product=product, quantity=quantity) for product, quantity in lines],
+        user=user,
+        **fields,
+    )
