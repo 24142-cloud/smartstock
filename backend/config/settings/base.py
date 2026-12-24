@@ -189,6 +189,7 @@ SPECTACULAR_SETTINGS = {
         "NotificationSeverityEnum": "apps.inventory.serializers.NOTIFICATION_SEVERITIES",
         "OrderStatusEnum": "apps.inventory.models.OrderStatus",
         "LeadTimeSourceEnum": "apps.inventory.serializers.LEAD_TIME_SOURCES",
+        "ReportValueKindEnum": "apps.reports.serializers.KIND_CHOICES",
     },
 }
 
