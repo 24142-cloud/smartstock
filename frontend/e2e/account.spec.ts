@@ -20,7 +20,7 @@ test("modifier son téléphone et son mot de passe", async ({ page, browser, bas
   await admin.close();
 
   await signIn(page, email, "Premier-secret-2026");
-  await expect(page).toHaveURL(/\/produits$/);
+  await expect(page).toHaveURL(/\/tableau-de-bord$/);
   await page.goto("/compte");
 
   await page.getByLabel("Téléphone").fill("+222 22 33 44 55");
@@ -45,6 +45,6 @@ test("modifier son téléphone et son mot de passe", async ({ page, browser, bas
   await signIn(page, email, "Premier-secret-2026");
   await expect(formAlert(page)).toHaveText("Email ou mot de passe incorrect.");
   await signIn(page, email, "Second-secret-2027");
-  await expect(page).toHaveURL(/\/produits$/);
+  await expect(page).toHaveURL(/\/tableau-de-bord$/);
   expect(problems).toEqual([]);
 });

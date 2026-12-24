@@ -174,7 +174,7 @@ test.describe("gestionnaire", () => {
 
     // The form pages send them back, and the API refuses every write (403).
     await page.goto(`/produits/${product.id}/modifier`);
-    await expect(page).toHaveURL(/\/produits$/);
+    await expect(page).toHaveURL(/\/tableau-de-bord$/);
     const origin = { Origin: new URL(baseURL).origin };
     const writes = [
       page.request.post("/api/backend/categories", { data: { name: `X ${tag}` }, headers: origin }),

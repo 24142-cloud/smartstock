@@ -34,7 +34,11 @@ describe("SidebarNav", () => {
     const link = within(nav).getByRole("link", { name: "Utilisateurs" });
     expect(link).toHaveAttribute("href", "/utilisateurs");
     expect(link).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: "Tableau de bord" })).toHaveAttribute(
+      "href",
+      "/tableau-de-bord",
+    );
     // Pages of later phases are not links yet.
-    expect(within(nav).queryByRole("link", { name: /Tableau de bord/ })).toBeNull();
+    expect(within(nav).queryByRole("link", { name: /Rapports/ })).toBeNull();
   });
 });

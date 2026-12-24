@@ -1,0 +1,220 @@
+import { screen, within } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { API } from "@/features/catalog/test-data";
+import { MovementSheetProvider } from "@/features/movements/movement-sheet";
+import { SessionProvider, type SessionUser } from "@/lib/auth/session";
+import { navigation, router } from "@/test/next-navigation";
+import { renderWithProviders } from "@/test/render";
+import { server } from "@/test/server";
+
+import type { DashboardSummary, MovementsChartData, TopProduct } from "./api";
+import { DashboardView } from "./dashboard-view";
+
+vi.mock("next/navigation", () => import("@/test/next-navigation"));
+// Chart.js needs a real canvas: the chart is replaced by its text alternative.
+// Testing Library reads no-break spaces as plain spaces.
+vi.mock("@/components/charts/movements-chart", () => ({
+  MovementsChart: ({ summary, labels }: { summary: string; labels: string[] }) => (
+    <figure role="img" aria-label={summary} data-labels={labels.join(",")} />
+  ),
+}));
+
+const USER = {
+  id: 1,
+  email: "admin@smartstock.mr",
+  first_name: "Mariem",
+  last_name: "Sidi",
+  full_name: "Mariem Sidi",
+  phone: "",
+  role: "ADMIN",
+} as SessionUser;
+
+const SUMMARY: DashboardSummary = {
+  generated_at: "2026-12-24T14:05:00Z",
+  kpis: {
+    active_products: 63,
+    products_added_this_month: 3,
+    categories: 8,
+    categories_with_open_alerts: 0,
+    suppliers: 10,
+    open_orders: 8,
+    late_orders: 2,
+    stock_value: "2553450.00",
+    stock_value_30_days_ago: "3054595.00",
+    out_of_stock: 2,
+    out_of_stock_on_order: 2,
+    low_stock: 16,
+    low_stock_on_order: 12,
+  },
+  to_process: {
+    open_alerts: {
+      count: 1,
+      items: [
+        {
+          id: 5,
+          product: {
+            id: 12,
+            reference: "ALI-012",
+            name: "Dattes Deglet Nour",
+            quantity: 0,
+            min_threshold: 26,
+            stock_status: "out",
+          },
+          type: "OUT_OF_STOCK",
+          type_display: "Rupture de stock",
+          message: "Rupture",
+          context: {},
+          created_at: "2026-12-24T09:00:00Z",
+          resolved_at: null,
+          resolved_by: null,
+        },
+      ],
+    },
+    due_orders: { count: 0, items: [] },
+  },
+  recent_movements: [],
+};
+
+function chart(period: string): MovementsChartData {
+  const monthly = period === "12m";
+  return {
+    period: period as MovementsChartData["period"],
+    granularity: monthly ? "month" : "day",
+    points: [
+      {
+        date: monthly ? "2026-11-01" : "2026-12-23",
+        in_qty: 40,
+        out_qty: 30,
+        in_value: "4000.00",
+        out_value: "3000.00",
+      },
+      {
+        date: monthly ? "2026-12-01" : "2026-12-24",
+        in_qty: 0,
+        out_qty: 25,
+        in_value: "0.00",
+        out_value: "2500.00",
+      },
+    ],
+    totals: { in_qty: 40, out_qty: 1255, in_value: "4000.00", out_value: "5500.00" },
+    previous_totals: monthly
+      ? null
+      : { in_qty: 10, out_qty: 1000, in_value: "1000.00", out_value: "5000.00" },
+  };
+}
+
+const TOP: TopProduct[] = [
+  {
+    product: {
+      id: 3,
+      reference: "BOI-001",
+      name: "Eau minérale 1,5 L",
+      quantity: 400,
+      min_threshold: 120,
+      stock_status: "ok",
+    },
+    demand_qty: 545,
+    demand_value: "65400.00",
+    trend: [10, 30, 25],
+  },
+];
+
+let chartPeriods: string[] = [];
+
+beforeEach(() => {
+  chartPeriods = [];
+  navigation.pathname = "/tableau-de-bord";
+  navigation.search = new URLSearchParams();
+  router.replace.mockClear();
+  server.use(
+    http.get(`${API}/dashboard/summary`, () => HttpResponse.json(SUMMARY)),
+    http.get(`${API}/dashboard/movements-chart`, ({ request }) => {
+      const period = new URL(request.url).searchParams.get("period") ?? "30d";
+      chartPeriods.push(period);
+      return HttpResponse.json(chart(period));
+    }),
+    http.get(`${API}/dashboard/top-products`, () => HttpResponse.json(TOP)),
+  );
+});
+
+function renderView() {
+  return renderWithProviders(
+    <SessionProvider user={USER}>
+      <MovementSheetProvider>
+        <DashboardView />
+      </MovementSheetProvider>
+    </SessionProvider>,
+  );
+}
+
+describe("DashboardView", () => {
+  it("greets the user and states when the figures were computed", async () => {
+    renderView();
+
+    expect(screen.getByRole("heading", { level: 1, name: "Bonjour Mariem" })).toBeInTheDocument();
+    expect(await screen.findByText("Situation au 24/12/2026 à 14:05")).toBeInTheDocument();
+    expect(await screen.findByText("Sorties sur les 30 derniers jours")).toBeInTheDocument();
+    expect(screen.getByText("dont 2 en retard")).toBeInTheDocument();
+  });
+
+  it("gives each KPI its secondary line and its filtered list", async () => {
+    renderView();
+    const tiles = await screen.findByRole("region", { name: "Indicateurs" });
+    const tile = (label: RegExp) => within(tiles).getByRole("link", { name: label });
+
+    expect(await within(tiles).findByText("+3 ce mois")).toBeInTheDocument();
+    expect(tile(/^Catégories/)).toHaveTextContent("Aucune alerte ouverte");
+    expect(tile(/^Fournisseurs/)).toHaveTextContent("8 commandes en cours, dont 2 en retard");
+    expect(tile(/^Valeur du stock/)).toHaveTextContent("2,6 M MRU");
+    expect(tile(/^Valeur du stock/)).toHaveTextContent("−16 % sur 30 jours");
+    expect(tile(/^Valeur du stock/)).toHaveAttribute("href", "/produits?tri=-stock_value");
+    expect(tile(/^En rupture/)).toHaveTextContent("sur 63 produits, tous déjà en commande");
+    expect(tile(/^En rupture/)).toHaveAttribute("href", "/produits?etat=out");
+    expect(tile(/^Stock faible/)).toHaveTextContent("12 déjà en commande");
+    expect(tile(/^Stock faible/)).toHaveAttribute("href", "/produits?etat=low");
+  });
+
+  it("compares the exits with the period before, when the history covers it", async () => {
+    renderView();
+
+    expect(
+      await screen.findByText(/Sorties \+26 % par rapport à la période précédente\./),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("img")).toHaveAttribute("data-labels", "23/12,24/12");
+  });
+
+  it("reads the period from the URL and writes the new one", async () => {
+    navigation.search = new URLSearchParams("periode=12m");
+    renderView();
+
+    const figure = await screen.findByRole("img", { name: /par mois sur les 12 derniers mois/ });
+    expect(figure).toHaveAttribute("data-labels", "nov. 26,déc. 26");
+    // No comparison: the history does not cover the 12 months before.
+    expect(screen.queryByText(/par rapport à la période précédente/)).toBeNull();
+    expect(chartPeriods).toContain("12m");
+
+    screen.getByRole("radio", { name: "7 j" }).click();
+    expect(router.replace).toHaveBeenCalledWith("/tableau-de-bord?periode=7j", { scroll: false });
+    screen.getByRole("radio", { name: "30 j" }).click();
+    expect(router.replace).toHaveBeenLastCalledWith("/tableau-de-bord", { scroll: false });
+  });
+
+  it("lists what to process and the most requested products", async () => {
+    renderView();
+
+    const alerts = await screen.findByRole("region", { name: "Alertes ouvertes" });
+    expect(await within(alerts).findByRole("link", { name: "Dattes Deglet Nour" })).toHaveAttribute(
+      "href",
+      "/produits/12",
+    );
+    expect(within(alerts).getByText("Rupture")).toBeInTheDocument();
+    expect(
+      screen.getByText("Aucune livraison attendue aujourd'hui ni en retard."),
+    ).toBeInTheDocument();
+    expect(await screen.findAllByRole("link", { name: "Eau minérale 1,5 L" })).toHaveLength(2);
+    expect(screen.getAllByText("545 unités")).toHaveLength(2);
+    expect(screen.getByText("Aucun mouvement enregistré")).toBeInTheDocument();
+  });
+});

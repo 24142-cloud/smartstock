@@ -17,8 +17,8 @@ describe("navigation by role", () => {
 
   it("lists only the pages that exist (no dead link)", () => {
     const stock = ["Produits", "Catégories", "Mouvements", "Alertes", "Fournisseurs", "Commandes"];
-    expect(titles("ADMIN")).toEqual([...stock, "Utilisateurs"]);
-    expect(titles("MANAGER")).toEqual(stock);
+    expect(titles("ADMIN")).toEqual(["Tableau de bord", ...stock, "Utilisateurs"]);
+    expect(titles("MANAGER")).toEqual(["Tableau de bord", ...stock]);
     for (const group of navGroupsFor("ADMIN")) expect(group.items.length).toBeGreaterThan(0);
   });
 
@@ -27,9 +27,9 @@ describe("navigation by role", () => {
     expect(titles("ADMIN", true)).toHaveLength(planned);
   });
 
-  it("lands each role on its first available page", () => {
-    expect(landingPath("ADMIN")).toBe("/produits");
-    expect(landingPath("MANAGER")).toBe("/produits");
+  it("lands both roles on the dashboard", () => {
+    expect(landingPath("ADMIN")).toBe("/tableau-de-bord");
+    expect(landingPath("MANAGER")).toBe("/tableau-de-bord");
   });
 
   it("knows the administrator pages and their sub-pages", () => {

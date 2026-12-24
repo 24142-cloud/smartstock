@@ -53,8 +53,8 @@ describe("proxy.ts", () => {
     const form = await proxy(request("/produits/nouveau", session("MANAGER")));
     const list = await proxy(request("/produits", session("MANAGER")));
 
-    expect(new URL(response.headers.get("location")!).pathname).toBe("/produits");
-    expect(new URL(form.headers.get("location")!).pathname).toBe("/produits");
+    expect(new URL(response.headers.get("location")!).pathname).toBe("/tableau-de-bord");
+    expect(new URL(form.headers.get("location")!).pathname).toBe("/tableau-de-bord");
     expect(list.headers.get("x-middleware-next")).toBe("1");
     expect(setCookies(response).get("ss_notice")).toContain("admin-only");
   });
@@ -64,8 +64,8 @@ describe("proxy.ts", () => {
     const manager = await proxy(request("/connexion", session("MANAGER")));
     const next = await proxy(request("/connexion?next=%2Fcompte", session("ADMIN")));
 
-    expect(new URL(admin.headers.get("location")!).pathname).toBe("/produits");
-    expect(new URL(manager.headers.get("location")!).pathname).toBe("/produits");
+    expect(new URL(admin.headers.get("location")!).pathname).toBe("/tableau-de-bord");
+    expect(new URL(manager.headers.get("location")!).pathname).toBe("/tableau-de-bord");
     expect(new URL(next.headers.get("location")!).pathname).toBe("/compte");
   });
 

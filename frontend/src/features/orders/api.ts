@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { dashboardKeys } from "@/features/dashboard/api";
 import { alertKeys, notificationKeys } from "@/features/alerts/api";
 import { catalogKeys } from "@/features/catalog/api";
 import { movementKeys } from "@/features/movements/api";
@@ -109,9 +110,14 @@ function useInvalidateAfterOrder() {
   const client = useQueryClient();
   return () =>
     Promise.all(
-      [orderKeys.all, catalogKeys.all, movementKeys.all, alertKeys.all, notificationKeys.all].map(
-        (queryKey) => client.invalidateQueries({ queryKey }),
-      ),
+      [
+        orderKeys.all,
+        catalogKeys.all,
+        movementKeys.all,
+        alertKeys.all,
+        notificationKeys.all,
+        dashboardKeys.all,
+      ].map((queryKey) => client.invalidateQueries({ queryKey })),
     );
 }
 

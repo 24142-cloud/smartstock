@@ -4,7 +4,7 @@ test.describe("authentification", () => {
   test("connexion administrateur", async ({ page, problems }) => {
     await signIn(page, ACCOUNTS.admin.email);
 
-    await expect(page).toHaveURL(/\/produits$/);
+    await expect(page).toHaveURL(/\/tableau-de-bord$/);
     const sidebar = page.getByRole("navigation", { name: "Navigation principale" });
     await expect(sidebar.getByRole("link", { name: "Utilisateurs" })).toBeVisible();
     await expect(page.getByText(ACCOUNTS.admin.name).first()).toBeVisible();
@@ -15,9 +15,9 @@ test.describe("authentification", () => {
   test("connexion gestionnaire", async ({ page, problems }) => {
     await signIn(page, ACCOUNTS.manager.email);
 
-    // The gestionnaire lands on the first page of their navigation.
-    await expect(page).toHaveURL(/\/produits$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Produits" })).toBeVisible();
+    // Both roles land on the dashboard.
+    await expect(page).toHaveURL(/\/tableau-de-bord$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Bonjour Ahmed" })).toBeVisible();
     await expect(page.getByText("Gestionnaire de stock").first()).toBeVisible();
     await expect(page.getByRole("link", { name: "Utilisateurs" })).toHaveCount(0);
     expect(problems).toEqual([]);
@@ -45,7 +45,7 @@ test.describe("authentification", () => {
 
   test("déconnexion puis retour impossible sans reconnexion", async ({ page, problems }) => {
     await signIn(page, ACCOUNTS.admin.email);
-    await expect(page).toHaveURL(/\/produits$/);
+    await expect(page).toHaveURL(/\/tableau-de-bord$/);
 
     await page.getByRole("button", { name: `Menu de ${ACCOUNTS.admin.name}` }).click();
     await page.getByRole("menuitem", { name: "Se déconnecter" }).click();
@@ -62,7 +62,7 @@ test.describe("authentification", () => {
 
   test("aucun jeton dans localStorage ni dans les cookies lisibles", async ({ page }) => {
     await signIn(page, ACCOUNTS.manager.email);
-    await expect(page).toHaveURL(/\/produits$/);
+    await expect(page).toHaveURL(/\/tableau-de-bord$/);
 
     const storage = await page.evaluate(() => ({
       local: JSON.stringify({ ...localStorage }),
@@ -90,7 +90,7 @@ test.describe("gestionnaire", () => {
   }) => {
     for (const path of ["/utilisateurs", "/parametres", "/journal", "/utilisateurs/nouveau"]) {
       await page.goto(path);
-      await expect(page).toHaveURL(/\/produits$/);
+      await expect(page).toHaveURL(/\/tableau-de-bord$/);
       await expect(
         page
           .getByRole("listitem")

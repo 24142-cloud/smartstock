@@ -45,7 +45,12 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: "Pilotage",
     items: [
-      { title: "Tableau de bord", href: "/tableau-de-bord", icon: LayoutDashboard },
+      {
+        title: "Tableau de bord",
+        href: "/tableau-de-bord",
+        icon: LayoutDashboard,
+        built: true,
+      },
       { title: "Rapports", href: "/rapports", icon: FileText },
     ],
   },

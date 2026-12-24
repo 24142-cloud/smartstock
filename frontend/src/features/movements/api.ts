@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { dashboardKeys } from "@/features/dashboard/api";
 import { alertKeys, notificationKeys } from "@/features/alerts/api";
 import { catalogKeys } from "@/features/catalog/api";
 import { api, unwrap, type Schemas } from "@/lib/api/client";
@@ -106,9 +107,13 @@ export function useRecordMovement() {
       unwrap(await api.POST("/api/v1/movements/", { body })),
     onSuccess: () =>
       Promise.all(
-        [catalogKeys.all, movementKeys.all, alertKeys.all, notificationKeys.all].map((queryKey) =>
-          client.invalidateQueries({ queryKey }),
-        ),
+        [
+          catalogKeys.all,
+          movementKeys.all,
+          alertKeys.all,
+          notificationKeys.all,
+          dashboardKeys.all,
+        ].map((queryKey) => client.invalidateQueries({ queryKey })),
       ),
   });
 }
