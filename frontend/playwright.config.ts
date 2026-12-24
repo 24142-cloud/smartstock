@@ -30,6 +30,9 @@ export default defineConfig({
     baseURL,
     locale: "fr-FR",
     timezoneId: "Africa/Nouakchott",
+    // No transitions or animations (globals.css honours reduced motion): axe must never
+    // read a color halfway through a theme switch or a fade-in.
+    reducedMotion: "reduce",
     trace: "on-first-retry",
     screenshot: "only-on-failure",
   },

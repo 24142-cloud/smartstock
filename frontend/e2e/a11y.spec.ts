@@ -110,6 +110,29 @@ for (const theme of ["light", "dark"] as const) {
         await expectAccessible(page, "[role=alertdialog]");
       });
 
+      test("/rapports, avec un aperçu ouvert", async ({ page }) => {
+        await page.goto("/rapports");
+        await expect(page.getByRole("heading", { level: 1, name: "Rapports" })).toBeVisible();
+        const card = page.getByRole("region", { name: "Historique des mouvements" });
+        await card.getByRole("button", { name: "Aperçu" }).click();
+        await expect(card.getByRole("table", { name: "Mouvements" })).toBeVisible();
+        await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+        await expectAccessible(page);
+      });
+
+      test("/journal et une entrée", async ({ page }) => {
+        await page.goto("/journal");
+        await expect(page.getByRole("heading", { level: 1, name: "Journal" })).toBeVisible();
+        await expect(page.getByRole("row").nth(1)).toBeVisible();
+        await expectAccessible(page);
+        await page
+          .getByRole("button", { name: /^Détails : / })
+          .first()
+          .click();
+        await expect(page.getByRole("dialog").getByText("Changements")).toBeVisible();
+        await expectAccessible(page, "[role=dialog]");
+      });
+
       test("page 404", async ({ page }) => {
         const response = await page.goto("/cette-page-n-existe-pas");
         expect(response?.status()).toBe(404);

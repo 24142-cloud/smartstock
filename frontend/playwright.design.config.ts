@@ -20,6 +20,9 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     locale: "fr-FR",
     timezoneId: "Africa/Nouakchott",
+    // No transitions or animations (globals.css honours reduced motion): axe must never
+    // read a color halfway through a theme switch or a fade-in.
+    reducedMotion: "reduce",
     trace: "retain-on-failure",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
