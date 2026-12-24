@@ -152,7 +152,12 @@ export function DataTable<TData>({
           scrolling.overflows ? "xl:overflow-x-auto" : "xl:overflow-x-visible",
         )}
       >
-        <TableHeader>
+        <TableHeader
+          // A sticky cell sticks inside its scroll box: in a box that scrolls sideways, the
+          // top-bar offset would slide the header over the first rows. There the header
+          // drops its vertical offset (the pinned actions cell still sticks to the right).
+          className={cn("max-xl:[&_th]:top-auto", scrolling.overflows && "[&_th]:top-auto")}
+        >
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow key={headerGroup.id} className="hover:bg-transparent">
               {headerGroup.headers.map((header) => {
