@@ -134,6 +134,39 @@ def test_quantity_at_least_one_for_in_and_out(
     assert errors["quantity"] == ["La quantité doit être au moins 1."]
 
 
+@pytest.mark.parametrize(
+    ("kind", "quantity"),
+    [("IN", 1_000_001), ("OUT", 1_000_001), ("ADJUSTMENT", -1_000_001), ("ADJUSTMENT", 1_000_001)],
+)
+def test_quantity_is_capped_at_one_million(
+    manager_client: APIClient, manager_user: User, kind: str, quantity: int
+) -> None:
+    product = stocked(10, manager_user)
+    extra: dict[str, Any] = {"OUT": {"reason": "SALE"}, "ADJUSTMENT": {"comment": "Inventaire"}}
+
+    errors = _errors(
+        _post(
+            manager_client,
+            product=product.pk,
+            movement_type=kind,
+            quantity=quantity,
+            **extra.get(kind, {}),
+        )
+    )
+
+    assert errors == {"quantity": ["La quantité ne peut pas dépasser 1 000 000."]}
+    assert StockMovement.objects.filter(product=product).count() == 1
+
+
+def test_one_million_is_accepted(manager_client: APIClient) -> None:
+    response = _post(
+        manager_client, product=ProductFactory().pk, movement_type="IN", quantity=1_000_000
+    )
+
+    assert response.status_code == 201, response.content
+    assert response.json()["quantity_after"] == 1_000_000
+
+
 def test_adjustment_requires_comment(manager_client: APIClient, manager_user: User) -> None:
     product = stocked(10, manager_user)
 

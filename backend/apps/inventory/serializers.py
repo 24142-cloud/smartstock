@@ -33,6 +33,9 @@ from apps.inventory.models import (
 MAX_BACKDATE = timedelta(days=7)
 #: Clock difference tolerated between the browser and the server.
 FUTURE_TOLERANCE = timedelta(minutes=5)
+#: Largest quantity of a movement (an adjustment's delta in absolute value) or an order line.
+MAX_LINE_QUANTITY = 1_000_000
+QUANTITY_CAP_MESSAGE = "La quantité ne peut pas dépasser 1 000 000."
 
 
 class ProductRefSerializer(serializers.ModelSerializer):
@@ -134,7 +137,8 @@ class MovementCreateSerializer(serializers.Serializer):
         error_messages={"invalid_choice": "Type de mouvement inconnu."},
     )
     quantity = serializers.IntegerField(
-        help_text="Entrée ou sortie : ≥ 1. Ajustement : delta signé, différent de 0.",
+        help_text="Entrée ou sortie : de 1 à 1 000 000. Ajustement : delta signé, différent de 0, "
+        "au plus 1 000 000 en valeur absolue.",
         error_messages={
             "invalid": "Saisissez un nombre entier.",
             "required": "Saisissez une quantité.",
@@ -184,6 +188,8 @@ class MovementCreateSerializer(serializers.Serializer):
                 errors["comment"] = ["Expliquez la raison de l'ajustement."]
         elif quantity < 1:
             errors["quantity"] = ["La quantité doit être au moins 1."]
+        if abs(quantity) > MAX_LINE_QUANTITY:
+            errors["quantity"] = [QUANTITY_CAP_MESSAGE]
 
         if kind == MovementType.OUT and not reason:
             errors["reason"] = ["Choisissez le motif de la sortie."]
@@ -199,7 +205,6 @@ class MovementCreateSerializer(serializers.Serializer):
 # ─── Purchase orders ──────────────────────────────────────────────────
 
 MAX_ORDER_LINES = 100
-MAX_LINE_QUANTITY = 1_000_000
 
 
 class OrderSupplierSerializer(serializers.ModelSerializer):
@@ -317,7 +322,7 @@ class PurchaseOrderLineInputSerializer(serializers.Serializer):
         max_value=MAX_LINE_QUANTITY,
         error_messages={
             "min_value": "La quantité doit être au moins 1.",
-            "max_value": "La quantité ne peut pas dépasser 1 000 000.",
+            "max_value": QUANTITY_CAP_MESSAGE,
             "invalid": "Saisissez un nombre entier.",
             "required": "Saisissez une quantité.",
         },
@@ -416,7 +421,7 @@ class ReceptionLineSerializer(serializers.Serializer):
         help_text="Quantité reçue maintenant (0 = rien).",
         error_messages={
             "min_value": "La quantité ne peut pas être négative.",
-            "max_value": "La quantité ne peut pas dépasser 1 000 000.",
+            "max_value": QUANTITY_CAP_MESSAGE,
             "invalid": "Saisissez un nombre entier.",
             "required": "Saisissez une quantité.",
         },
