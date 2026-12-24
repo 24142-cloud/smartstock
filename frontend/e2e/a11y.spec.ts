@@ -1,4 +1,12 @@
-import { createCatalog, expect, expectAccessible, STORAGE, test, uniqueTag } from "./fixtures";
+import {
+  apiCreate,
+  createCatalog,
+  expect,
+  expectAccessible,
+  STORAGE,
+  test,
+  uniqueTag,
+} from "./fixtures";
 
 for (const theme of ["light", "dark"] as const) {
   test.describe(`accessibilité (${theme === "light" ? "clair" : "sombre"})`, () => {
@@ -66,6 +74,38 @@ for (const theme of ["light", "dark"] as const) {
         await page.getByRole("button", { name: "Nouvelle catégorie" }).click();
         await expect(page.getByRole("dialog")).toBeVisible();
         await expectAccessible(page, "[role=dialog]");
+      });
+
+      test("commandes : liste, formulaire, fiche et réception", async ({ page }) => {
+        test.setTimeout(90_000);
+        const baseURL = test.info().project.use.baseURL!;
+        const { supplier, product } = await createCatalog(page.request, baseURL, uniqueTag());
+        const order = await apiCreate(page.request, baseURL, "purchase-orders", {
+          supplier: supplier.id,
+          lines: [{ product: product.id, quantity: 24 }],
+        });
+        const pages: [string, string][] = [
+          [`/commandes?fournisseur=${supplier.id}`, "Commandes"],
+          [`/commandes/nouveau?produit=${product.id}`, "Nouvelle commande"],
+          [`/commandes/${order.id}`, order.number as string],
+          [`/commandes/${order.id}/modifier`, `Modifier ${order.number as string}`],
+          [`/fournisseurs/${supplier.id}`, supplier.name],
+        ];
+        for (const [path, title] of pages) {
+          await page.goto(path);
+          await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+          await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+          await expectAccessible(page);
+        }
+
+        await page.goto(`/commandes/${order.id}`);
+        await page.getByRole("button", { name: "Réceptionner" }).click();
+        await expect(page.getByRole("dialog", { name: /^Réceptionner/ })).toBeVisible();
+        await expectAccessible(page, "[role=dialog]");
+        await page.keyboard.press("Escape");
+        await page.getByRole("button", { name: "Annuler la commande" }).click();
+        await expect(page.getByRole("alertdialog")).toBeVisible();
+        await expectAccessible(page, "[role=alertdialog]");
       });
 
       test("page 404", async ({ page }) => {

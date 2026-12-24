@@ -38,7 +38,8 @@ export const test = base.extend<Fixtures>({
       const expected = /Failed to load resource: .* status of 4\d\d/.test(message.text());
       if (message.type() === "error" && !expected) problems.push(`console: ${message.text()}`);
     });
-    page.on("pageerror", (error) => problems.push(`page: ${error.message}`));
+    // The address tells where it happened: a minified React error says nothing else.
+    page.on("pageerror", (error) => problems.push(`page: ${error.message} (${page.url()})`));
     page.on("response", (response) => {
       // 401 / 403 answers are part of the scenarios that check them.
       if (response.status() >= 500) problems.push(`HTTP ${response.status()} ${response.url()}`);

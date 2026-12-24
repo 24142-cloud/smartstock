@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { createCatalog, expect, STORAGE, test, uniqueTag } from "./fixtures";
+import { apiCreate, createCatalog, expect, STORAGE, test, uniqueTag } from "./fixtures";
 
 /**
  * 1280×720 light screenshots of every page of this phase, to check nothing is broken
@@ -121,6 +121,64 @@ test.describe("administrateur", () => {
     await page.getByRole("button", { name: /^Notifications/ }).click();
     await expect(page.getByText("Voir toutes les alertes")).toBeVisible();
     await page.screenshot({ path: `${OUT}/notifications.png` });
+  });
+
+  test("commandes", async ({ page }) => {
+    const baseURL = test.info().project.use.baseURL!;
+    const tag = uniqueTag();
+    const { category, supplier, product } = await createCatalog(page.request, baseURL, tag);
+    const juice = await apiCreate(page.request, baseURL, "products", {
+      name: `Jus d'orange 1 L ${tag}`,
+      reference: `JUS-${tag}`,
+      category: category.id,
+      supplier: supplier.id,
+      unit_price: "95.50",
+      min_threshold: 10,
+    });
+    const partial = await apiCreate(page.request, baseURL, "purchase-orders", {
+      supplier: supplier.id,
+      notes: "Livraison au dépôt de Tevragh Zeina, avant 12:00.",
+      lines: [
+        { product: product.id, quantity: 120 },
+        { product: juice.id, quantity: 48, unit_cost: "92.00" },
+      ],
+    });
+    const lines = partial.lines as { id: number }[];
+    const received = await page.request.post(`/api/backend/purchase-orders/${partial.id}/receive`, {
+      data: {
+        lines: [
+          { line: lines[0]!.id, quantity: 80 },
+          { line: lines[1]!.id, quantity: 0 },
+        ],
+      },
+      headers: { Origin: new URL(baseURL).origin },
+    });
+    expect(received.status()).toBe(200);
+    await apiCreate(page.request, baseURL, "purchase-orders", {
+      supplier: supplier.id,
+      lines: [{ product: juice.id, quantity: 36 }],
+    });
+
+    const shots: [string, string][] = [
+      ["commandes", `/commandes?fournisseur=${supplier.id}`],
+      ["commandes-nouveau", `/commandes/nouveau?produit=${product.id}`],
+      ["commande", `/commandes/${partial.id}`],
+      ["fournisseur-historique", `/fournisseurs/${supplier.id}`],
+    ];
+    for (const [name, path] of shots) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+      await noHorizontalOverflow(page);
+      await page.screenshot({ path: `${OUT}/${name}.png` });
+    }
+    await page.screenshot({ path: `${OUT}/fournisseur-historique-page.png`, fullPage: true });
+
+    await page.goto(`/commandes/${partial.id}`);
+    await page.getByRole("button", { name: "Réceptionner" }).click();
+    await expect(page.getByRole("dialog", { name: /^Réceptionner/ })).toBeVisible();
+    await page.screenshot({ path: `${OUT}/commande-reception.png` });
   });
 
   test("utilisateurs-modifier", async ({ page }) => {
