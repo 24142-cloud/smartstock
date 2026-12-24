@@ -398,3 +398,22 @@ Add one line per important decision: `YYYY-MM-DD — decision — why`.
 - 2026-12-24 — Both roles land on `/tableau-de-bord`; the period (`?periode=7j|30j|90j|12m`)
   drives the chart, the exits headline and the most / least requested products; top
   product trends are daily up to 31 days, weekly up to 120, monthly beyond.
+- 2026-12-24 — Movement quantities capped at 1 000 000 (an adjustment's delta in absolute
+  value), like order lines — a typo cannot turn into an absurd stock or value.
+- 2026-12-24 — Reports: one builder returns plain data (`apps/reports/data.py`), rendered as
+  JSON (preview, first 200 rows), PDF (ReportLab, A4 landscape, DejaVu Sans from Matplotlib,
+  page « n sur N ») or Excel (openpyxl write-only, streamed); periods up to 3 years, PDF up to
+  5 000 rows, Excel up to 100 000, counted before loading — synchronous exports stay fast and
+  memory-flat on an 8 GB machine.
+- 2026-12-24 — Report values at today's unit prices; stock-out day = the stock was nil at some
+  moment of the day, counted from the product's creation; turnover = demand ÷ average
+  end-of-day stock; cover = current stock ÷ average daily demand — one explainable
+  definition, printed in the report's notes.
+- 2026-12-24 — The report JSON carries a `kind` per column and the journal detail carries
+  `change_rows` (labels, names and fr-FR values computed by the API) — the frontend formats
+  nothing by guessing.
+- 2026-12-24 — Workbook text cells are always typed as text; the « Saisi par » report filter
+  accepts only people who recorded movements — no formula injection, no user enumeration.
+- 2026-12-24 — `pypdfium2` (dev only) reads the PDFs in tests and renders their pages to PNG.
+- 2026-12-24 — E2E runs with `reducedMotion: "reduce"` (transitions and animations off) —
+  axe read a dark-mode color mid-transition once (4.47:1); the checks are now deterministic.

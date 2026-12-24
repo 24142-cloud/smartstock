@@ -65,3 +65,11 @@ Each item: what to change, where, and why it matters to the user.
 - [ ] **Dashboard chart on closed days** — days without any movement (Fridays, holidays) leave
   gaps in the 30-day chart; consider hiding closed days from the x axis
   (`components/charts/movements-chart.tsx`).
+- [ ] **Report period next to its chip** — on /rapports the selected period is written as text
+  after the « Période » chip; consider showing the dates in the chip itself on every page
+  (`components/data-table/period-filter.tsx`).
+- [ ] **Report preview on narrow screens** — the main preview table scrolls sideways inside its
+  box at 1280 px for the movement history (10 columns); review column widths in the Phase 8
+  pass (`features/reports/report-preview.tsx`).
+- [ ] **Journal row click** — open the entry sheet by clicking anywhere on the row, not only on
+  « Détails » (`components/data-table/data-table.tsx` has no row action yet).
