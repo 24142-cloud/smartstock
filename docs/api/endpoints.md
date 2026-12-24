@@ -244,7 +244,7 @@ Cahier §5.2, §4 (« Consulter les quantités disponibles »), §6.4 (« Identi
 
 Les objets liés en lecture portent aussi `is_active` (`"category": {"id": 1, "name": "Alimentation", "is_active": true}`). La référence est enregistrée en majuscules et unique sans tenir compte de la casse. Une catégorie ou un fournisseur archivé est refusé (400 sur le champ) à la création, et à la restauration d'un produit. `effective_lead_time_days` = délai du produit, sinon délai déclaré du fournisseur.
 
-Champs livrés par phase : `abc_class`, `xyz_class`, `days_of_cover` (et leurs filtres / tri) avec les analyses (Phase 7) ; `initial_quantity`, `open_alerts` et le refus 409 « ligne dans une commande en cours » avec les mouvements et commandes (Phase 5, partie B) ; `movements/`, `insights/`, `stock-history/` de même. D'ici là ces champs sont absents de la réponse, jamais simulés.
+Champs livrés par phase : `abc_class`, `xyz_class`, `days_of_cover` (et leurs filtres / tri) avec les analyses (Phase 7) ; `initial_quantity`, `open_alerts`, `movements/` et `stock-history/` avec les mouvements (Phase 5, partie B) ; le refus 409 « ligne dans une commande en cours » avec les commandes (Phase 5, partie C) ; `insights/` avec les analyses (Phase 7). D'ici là ces champs sont absents de la réponse, jamais simulés.
 
 `initial_quantity` (facultatif, > 0) crée dans la même transaction un mouvement `ADJUSTMENT` commenté « Stock initial à la création du produit » — `quantity` n'est jamais écrit directement.
 
@@ -284,7 +284,9 @@ Champs livrés par phase : `abc_class`, `xyz_class`, `days_of_cover` (et leurs f
 
 Chaque bloc analytique vaut `null` tant qu'aucune exécution réussie n'existe.
 
-`StockHistory` : `{"product_id": 12, "min_threshold": 50, "reorder_point": 64, "points": [{"date": "2026-06-25", "quantity": 130}]}` — stock de fin de journée reconstitué à partir de `quantity_after`.
+`StockHistory` : `{"product_id": 12, "min_threshold": 50, "reorder_point": 64, "points": [{"date": "2026-06-25", "quantity": 130}]}` — stock de fin de journée (fuseau de l'entreprise), reconstitué à rebours depuis la quantité actuelle et le delta signé des mouvements de chaque jour : un mouvement antidaté compte le jour où il a eu lieu (son `quantity_after` est le stock au moment de la saisie). Les jours antérieurs à la création du produit sont omis ; `reorder_point` vaut `null` jusqu'aux recommandations (Phase 7).
+
+Un produit créé sans `initial_quantity` est en rupture : l'alerte `OUT_OF_STOCK` s'ouvre aussitôt. Modifier `min_threshold`, archiver ou restaurer un produit réévalue ses alertes de stock (un produit archivé n'en garde aucune ouverte).
 
 ---
 
@@ -329,7 +331,9 @@ Les entrées issues d'une commande fournisseur passent par `purchase-orders/{id}
 }
 ```
 
-Conflits (**409**) : sortie ou ajustement négatif supérieur au stock disponible (`InsufficientStockError`, message avec les quantités) ; produit archivé (`ArchivedObjectError`).
+Conflits (**409**) : sortie ou ajustement négatif supérieur au stock disponible (`InsufficientStockError`, message avec les quantités, aussi rattaché au champ `quantity` dans `errors`) ; produit archivé (`ArchivedObjectError`).
+
+`date_from` postérieure à `date_to` → 400 sur `date_to` (« La date de fin doit être après la date de début. »), ici comme sur `alerts/`. Champs livrés par phase : `purchase_order_line` dans `Movement` et le filtre `purchase_order` avec les commandes (Phase 5, partie C).
 
 ---
 
@@ -406,7 +410,7 @@ Cahier §5.6, §4 (« Recevoir les alertes de stock faible »).
 | GET | `alerts/{id}/` | Tous | — | `Alert` | 200 ; 404 |
 | POST | `alerts/{id}/resolve/` | Tous | — | `Alert` | 200 ; 404 ; 409 alerte de stock (résolue automatiquement par une entrée) ou déjà résolue |
 
-Les alertes `LOW_STOCK` et `OUT_OF_STOCK` sont ouvertes et résolues automatiquement par `record_movement` ; seules les alertes `CLASS_CHANGE` (produit de classe A qui change de classe) se clôturent à la main.
+Les alertes `LOW_STOCK` et `OUT_OF_STOCK` sont ouvertes et résolues automatiquement par `record_movement` ; seules les alertes `CLASS_CHANGE` (produit de classe A qui change de classe) se clôturent à la main. Une résolution automatique laisse `resolved_by` à `null`. `open_recommendation_id` arrive avec les recommandations (Phase 7) ; d'ici là il est absent.
 
 `Alert` :
 
@@ -703,7 +707,7 @@ Hors base `/api/v1/` : `GET /api/schema/` (OpenAPI 3) et `GET /api/docs/` (Swagg
 
 `AuditLog` : `{id, actor: {id, full_name} | null, action, action_display, target_type, target_id, target_repr, changes, ip, created_at}`.
 
-`NotificationSummary` (cloche de l'en-tête, interrogée toutes les 60 s) :
+`NotificationSummary` (cloche de l'en-tête, interrogée toutes les 60 s) — les compteurs portent sur toutes les alertes ouvertes, `items` sur les 20 plus récentes ; les anomalies (`new_high_risk_anomalies_count`, éléments `ANOMALY`) arrivent avec la détection (Phase 7), le compteur vaut 0 d'ici là :
 
 ```json
 {

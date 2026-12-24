@@ -38,6 +38,14 @@ from apps.catalog.serializers import (
 )
 from apps.core.permissions import IsAdminOrReadOnly
 from apps.core.serializers import ErrorSerializer
+from apps.inventory import selectors as inventory_selectors
+from apps.inventory.filters import MovementFilter
+from apps.inventory.serializers import (
+    MovementSerializer,
+    StockHistoryQuerySerializer,
+    StockHistorySerializer,
+)
+from apps.inventory.views import MOVEMENT_ORDERING, MOVEMENT_SEARCH
 
 E400 = OpenApiResponse(ErrorSerializer, description="Données invalides.")
 E401 = OpenApiResponse(ErrorSerializer, description="Non authentifié.")
@@ -298,22 +306,72 @@ class ProductViewSet(CatalogViewSet):
     create_serializer = ProductCreateSerializer
     update_serializer = ProductUpdateSerializer
     archived_serializer = ProductArchivedSerializer
-    filterset_class = ProductFilter
-    search_fields = PRODUCT_SEARCH
-    ordering_fields = PRODUCT_ORDERING
-    ordering = ["name", "id"]
+    list_actions = ("list", "movements")
+
+    # ``movements/`` lists movements: it takes their filters, search and ordering.
+    @property
+    def filterset_class(self) -> Any:  # pyright: ignore[reportIncompatibleVariableOverride]
+        return MovementFilter if self.action == "movements" else ProductFilter
+
+    @property
+    def search_fields(self) -> list[str]:
+        return MOVEMENT_SEARCH if self.action == "movements" else PRODUCT_SEARCH
+
+    @property
+    def ordering_fields(self) -> list[str]:
+        return MOVEMENT_ORDERING if self.action == "movements" else PRODUCT_ORDERING
+
+    @property
+    def ordering(self) -> list[str]:
+        return ["-occurred_at", "-id"] if self.action == "movements" else ["name", "id"]
 
     def get_queryset(self):  # pyright: ignore[reportIncompatibleMethodOverride]
+        if self.action == "movements":
+            return inventory_selectors.movement_list()
         return selectors.product_list()
 
     def get_serializer_class(self):  # pyright: ignore[reportIncompatibleMethodOverride]
+        if self.action == "movements":
+            return MovementSerializer
         return ProductListSerializer if self.action == "list" else ProductDetailSerializer
 
     def create_service(self, request: Request, data: dict[str, Any]) -> Product:
-        return services.create_product(actor=request.user, data=data, request=request)
+        initial_quantity = data.pop("initial_quantity", None)
+        return services.create_product(
+            actor=request.user, data=data, request=request, initial_quantity=initial_quantity
+        )
 
     def update_service(self, request: Request, obj: Product, data: dict[str, Any]) -> Product:
         return services.update_product(actor=request.user, product=obj, data=data, request=request)
 
     def delete_service(self, request: Request, obj: Product) -> services.DeleteResult:
         return services.delete_product(actor=request.user, product=obj, request=request)
+
+    @extend_schema(
+        summary="Mouvements d'un produit",
+        description="Mêmes filtres, recherche et tri que `movements/`.",
+        tags=["Produits"],
+        responses={200: MovementSerializer(many=True), 401: E401, 404: E404},
+    )
+    @action(detail=True, methods=["get"])
+    def movements(self, request: Request, pk: str | None = None) -> Response:
+        product = get_object_or_404(Product, pk=pk)
+        queryset = self.filter_queryset(self.get_queryset().filter(product=product))
+        page = self.paginate_queryset(queryset)
+        return self.get_paginated_response(MovementSerializer(page, many=True).data)
+
+    @extend_schema(
+        summary="Historique du niveau de stock",
+        description="Stock en fin de journée sur les `days` derniers jours (180 par défaut, "
+        "730 au plus), avec le seuil minimal.",
+        tags=["Produits"],
+        parameters=[StockHistoryQuerySerializer],
+        responses={200: StockHistorySerializer, 400: E400, 401: E401, 404: E404},
+    )
+    @action(detail=True, methods=["get"], url_path="stock-history")
+    def stock_history(self, request: Request, pk: str | None = None) -> Response:
+        product = get_object_or_404(Product, pk=pk)
+        query = StockHistoryQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        history = inventory_selectors.stock_history(product, query.validated_data["days"])  # pyright: ignore[reportIndexIssue]
+        return Response(StockHistorySerializer(history).data)

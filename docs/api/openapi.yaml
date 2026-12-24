@@ -7,6 +7,175 @@ info:
     réapprovisionnement, détection d''anomalies, classification ABC/XYZ). Toutes les
     erreurs suivent le format {type, detail, errors}.'
 paths:
+  /api/v1/alerts/:
+    get:
+      operationId: alerts_list
+      description: 'Les plus récentes d''abord. `status=open` : en cours ; `status=resolved`
+        : historique. `date_from` / `date_to` portent sur `created_at`.'
+      summary: Lister les alertes
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Identifiants de catégories.
+        explode: false
+        style: form
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+        description: Depuis ce jour (inclus).
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+        description: Jusqu'à ce jour (inclus).
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - in: query
+        name: product
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Identifiants de produits.
+        explode: false
+        style: form
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - open
+          - resolved
+        description: |-
+          `open` : en cours ; `resolved` : historique.
+
+          * `open` - Ouvertes
+          * `resolved` - Résolues
+      - in: query
+        name: type
+        schema:
+          type: array
+          items:
+            type: string
+        description: 'Types : LOW_STOCK, OUT_OF_STOCK, CLASS_CHANGE.'
+        explode: false
+        style: form
+      tags:
+      - Alertes
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAlertList'
+          description: ''
+  /api/v1/alerts/{id}/:
+    get:
+      operationId: alerts_retrieve
+      summary: Détail d'une alerte
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un(une) valeur entière unique identifiant ce(cette) alerte.
+        required: true
+      tags:
+      - Alertes
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Alert'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Introuvable.
+  /api/v1/alerts/{id}/resolve/:
+    post:
+      operationId: alerts_resolve_create
+      description: 'Pour les alertes `CLASS_CHANGE` uniquement : une alerte de stock
+        se résout d''elle-même quand le stock remonte.'
+      summary: Clôturer une alerte
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un(une) valeur entière unique identifiant ce(cette) alerte.
+        required: true
+      tags:
+      - Alertes
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Alert'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Introuvable.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Alerte de stock, ou alerte déjà résolue.
   /api/v1/auth/change-password/:
     post:
       operationId: auth_change_password
@@ -561,6 +730,215 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ''
+  /api/v1/movements/:
+    get:
+      operationId: movements_list
+      description: 'Du plus récent au plus ancien par défaut. Recherche : nom ou référence
+        du produit, commentaire. `date_from` / `date_to` portent sur `occurred_at`.'
+      summary: Lister les mouvements de stock
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Identifiants de catégories.
+        explode: false
+        style: form
+      - in: query
+        name: created_by
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Identifiants des utilisateurs qui ont saisi.
+        explode: false
+        style: form
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+        description: Depuis ce jour (inclus).
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+        description: Jusqu'à ce jour (inclus).
+      - in: query
+        name: movement_type
+        schema:
+          type: array
+          items:
+            type: string
+        description: 'Types : IN, OUT, ADJUSTMENT (séparés par des virgules).'
+        explode: false
+        style: form
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - in: query
+        name: product
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Identifiants de produits.
+        explode: false
+        style: form
+      - in: query
+        name: reason
+        schema:
+          type: array
+          items:
+            type: string
+        description: 'Motifs de sortie : SALE, INTERNAL_USE, LOSS, RETURN_TO_SUPPLIER.'
+        explode: false
+        style: form
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      - in: query
+        name: supplier
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Identifiants de fournisseurs (entrées).
+        explode: false
+        style: form
+      tags:
+      - Mouvements
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMovementList'
+          description: ''
+    post:
+      operationId: movements_create
+      description: Entrée (`IN`, fournisseur par défaut celui du produit), sortie
+        (`OUT`, motif obligatoire) ou ajustement (`ADJUSTMENT`, quantité signée, commentaire
+        obligatoire). Met à jour le stock, les alertes et le journal d'audit en une
+        transaction.
+      summary: Enregistrer un mouvement de stock
+      tags:
+      - Mouvements
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MovementCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Movement'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Données invalides.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Stock insuffisant (le message donne la quantité disponible)
+            ou produit archivé.
+  /api/v1/movements/{id}/:
+    get:
+      operationId: movements_retrieve
+      summary: Détail d'un mouvement
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un(une) valeur entière unique identifiant ce(cette) mouvement
+          de stock.
+        required: true
+      tags:
+      - Mouvements
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Movement'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Introuvable.
+  /api/v1/notifications/summary/:
+    get:
+      operationId: notifications_summary_retrieve
+      description: 'Pour la cloche de l''en-tête (interrogée toutes les 60 s) : nombre
+        d''alertes ouvertes et les 20 plus récentes.'
+      summary: Résumé des notifications
+      tags:
+      - Système
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationSummary'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
   /api/v1/products/:
     get:
       operationId: products_list
@@ -820,6 +1198,181 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: il reste du stock.
+  /api/v1/products/{id}/movements/:
+    get:
+      operationId: products_movements_list
+      description: Mêmes filtres, recherche et tri que `movements/`.
+      summary: Mouvements d'un produit
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Identifiants de catégories.
+        explode: false
+        style: form
+      - in: query
+        name: created_by
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Identifiants des utilisateurs qui ont saisi.
+        explode: false
+        style: form
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+        description: Depuis ce jour (inclus).
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+        description: Jusqu'à ce jour (inclus).
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un(une) valeur entière unique identifiant ce(cette) mouvement
+          de stock.
+        required: true
+      - in: query
+        name: movement_type
+        schema:
+          type: array
+          items:
+            type: string
+        description: 'Types : IN, OUT, ADJUSTMENT (séparés par des virgules).'
+        explode: false
+        style: form
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - in: query
+        name: product
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Identifiants de produits.
+        explode: false
+        style: form
+      - in: query
+        name: reason
+        schema:
+          type: array
+          items:
+            type: string
+        description: 'Motifs de sortie : SALE, INTERNAL_USE, LOSS, RETURN_TO_SUPPLIER.'
+        explode: false
+        style: form
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      - in: query
+        name: supplier
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Identifiants de fournisseurs (entrées).
+        explode: false
+        style: form
+      tags:
+      - Produits
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMovementList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Introuvable.
+  /api/v1/products/{id}/stock-history/:
+    get:
+      operationId: products_stock_history_retrieve
+      description: Stock en fin de journée sur les `days` derniers jours (180 par
+        défaut, 730 au plus), avec le seuil minimal.
+      summary: Historique du niveau de stock
+      parameters:
+      - in: query
+        name: days
+        schema:
+          type: integer
+          maximum: 730
+          minimum: 1
+          default: 180
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un(une) valeur entière unique identifiant ce(cette) produit.
+        required: true
+      tags:
+      - Produits
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockHistory'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Données invalides.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Introuvable.
   /api/v1/settings/:
     get:
       operationId: settings_retrieve
@@ -1451,6 +2004,88 @@ paths:
           description: Utilisateur introuvable.
 components:
   schemas:
+    Alert:
+      type: object
+      description: |-
+        Alerte (``Alert``) ; ``resolved_by`` vide avec ``resolved_at`` = résolution
+        automatique.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        product:
+          allOf:
+          - $ref: '#/components/schemas/AlertProduct'
+          readOnly: true
+        type:
+          allOf:
+          - $ref: '#/components/schemas/TypeEnum'
+          readOnly: true
+        type_display:
+          type: string
+          readOnly: true
+        message:
+          type: string
+          readOnly: true
+        context:
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        resolved_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        resolved_by:
+          allOf:
+          - $ref: '#/components/schemas/UserRef'
+          readOnly: true
+          nullable: true
+      required:
+      - context
+      - created_at
+      - id
+      - message
+      - product
+      - resolved_at
+      - resolved_by
+      - type
+      - type_display
+    AlertProduct:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+          title: Référence
+        name:
+          type: string
+          readOnly: true
+          title: Nom
+        quantity:
+          type: integer
+          readOnly: true
+          title: Quantité disponible
+        min_threshold:
+          type: integer
+          readOnly: true
+          title: Seuil minimal
+        stock_status:
+          allOf:
+          - $ref: '#/components/schemas/StockStatusEnum'
+          readOnly: true
+      required:
+      - id
+      - min_threshold
+      - name
+      - quantity
+      - reference
+      - stock_status
     Category:
       type: object
       description: Catégorie (``Category``) ; ``product_count`` = produits actifs.
@@ -1577,6 +2212,11 @@ components:
       - database
       - redis
       - status
+    KindEnum:
+      enum:
+      - ALERT
+      type: string
+      description: '* `ALERT` - Alerte'
     LoginRequest:
       type: object
       properties:
@@ -1603,6 +2243,240 @@ components:
       - access
       - refresh
       - user
+    Movement:
+      type: object
+      description: Mouvement de stock (``Movement``). ``quantity`` est signé pour
+        un ajustement.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        product:
+          allOf:
+          - $ref: '#/components/schemas/ProductRef'
+          readOnly: true
+        movement_type:
+          allOf:
+          - $ref: '#/components/schemas/MovementTypeEnum'
+          readOnly: true
+        movement_type_display:
+          type: string
+          readOnly: true
+        reason:
+          readOnly: true
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/ReasonEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        reason_display:
+          type: string
+          nullable: true
+          readOnly: true
+        quantity:
+          type: integer
+          readOnly: true
+          description: '> 0 pour une entrée ou une sortie ; delta signé ≠ 0 pour un
+            ajustement.'
+        quantity_after:
+          type: integer
+          readOnly: true
+          description: Stock du produit juste après l'opération.
+        occurred_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Date de l'opération (réception, sortie…).
+        supplier:
+          allOf:
+          - $ref: '#/components/schemas/MovementSupplier'
+          readOnly: true
+          nullable: true
+        created_by:
+          allOf:
+          - $ref: '#/components/schemas/UserRef'
+          readOnly: true
+        comment:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - comment
+      - created_at
+      - created_by
+      - id
+      - movement_type
+      - movement_type_display
+      - occurred_at
+      - product
+      - quantity
+      - quantity_after
+      - reason
+      - reason_display
+      - supplier
+    MovementCreateRequest:
+      type: object
+      description: Enregistrement d'une entrée, d'une sortie ou d'un ajustement.
+      properties:
+        product:
+          type: integer
+        movement_type:
+          $ref: '#/components/schemas/MovementTypeEnum'
+        quantity:
+          type: integer
+          description: 'Entrée ou sortie : ≥ 1. Ajustement : delta signé, différent
+            de 0.'
+        occurred_at:
+          type: string
+          format: date-time
+          description: Par défaut maintenant ; au plus 7 jours dans le passé, jamais
+            dans le futur.
+        reason:
+          nullable: true
+          description: |-
+            Obligatoire pour une sortie, interdit sinon.
+
+            * `SALE` - Vente
+            * `INTERNAL_USE` - Usage interne
+            * `LOSS` - Perte ou casse
+            * `RETURN_TO_SUPPLIER` - Retour fournisseur
+          oneOf:
+          - $ref: '#/components/schemas/ReasonEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        supplier:
+          type: integer
+          nullable: true
+          description: Entrée uniquement ; par défaut le fournisseur principal du
+            produit.
+        comment:
+          type: string
+          description: Obligatoire pour un ajustement.
+          maxLength: 1000
+      required:
+      - movement_type
+      - product
+      - quantity
+    MovementSupplier:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+          title: Raison sociale
+      required:
+      - id
+      - name
+    MovementTypeEnum:
+      enum:
+      - IN
+      - OUT
+      - ADJUSTMENT
+      type: string
+      description: |-
+        * `IN` - Entrée
+        * `OUT` - Sortie
+        * `ADJUSTMENT` - Ajustement
+    NotificationItem:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/KindEnum'
+        id:
+          type: integer
+        severity:
+          $ref: '#/components/schemas/SeverityEnum'
+        title:
+          type: string
+        message:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        link:
+          type: string
+          description: Page de l'interface à ouvrir.
+      required:
+      - created_at
+      - id
+      - kind
+      - link
+      - message
+      - severity
+      - title
+    NotificationSummary:
+      type: object
+      properties:
+        open_alerts_count:
+          type: integer
+        out_of_stock_count:
+          type: integer
+        low_stock_count:
+          type: integer
+        new_high_risk_anomalies_count:
+          type: integer
+          description: Anomalies à risque élevé non vérifiées (Phase 7 ; 0 d'ici là).
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificationItem'
+      required:
+      - items
+      - low_stock_count
+      - new_high_risk_anomalies_count
+      - open_alerts_count
+      - out_of_stock_count
+    NullEnum:
+      enum:
+      - null
+    OpenAlert:
+      type: object
+      description: Alerte ouverte d'un produit (résumé).
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+        type_display:
+          type: string
+        message:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - id
+      - message
+      - type
+      - type_display
+    PaginatedAlertList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Alert'
     PaginatedCategoryList:
       type: object
       required:
@@ -1626,6 +2500,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Category'
+    PaginatedMovementList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Movement'
     PaginatedProductListList:
       type: object
       required:
@@ -1994,8 +2891,9 @@ components:
     ProductCreateRequest:
       type: object
       description: |-
-        Création d'un produit : il commence sans stock (les entrées passent par un
-        mouvement).
+        Création d'un produit. ``initial_quantity`` enregistre le stock de départ comme un
+        ajustement (« Stock initial à la création du produit ») ; sans lui, le produit commence
+        à 0.
       properties:
         name:
           type: string
@@ -2029,6 +2927,13 @@ components:
           minimum: 1
           nullable: true
           description: Délai propre au produit ; vide = délai du fournisseur.
+        initial_quantity:
+          type: integer
+          maximum: 1000000
+          minimum: 1
+          writeOnly: true
+          nullable: true
+          description: Stock de départ, enregistré comme un ajustement ; vide = 0.
       required:
       - category
       - min_threshold
@@ -2103,6 +3008,12 @@ components:
           readOnly: true
           description: Délai propre au produit, sinon délai déclaré du fournisseur
             (jours).
+        open_alerts:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpenAlert'
+          readOnly: true
+          description: Alertes ouvertes, la plus récente d'abord.
         created_at:
           type: string
           format: date-time
@@ -2123,6 +3034,7 @@ components:
       - lead_time_days
       - min_threshold
       - name
+      - open_alerts
       - quantity
       - reference
       - stock_status
@@ -2198,6 +3110,24 @@ components:
       - stock_value
       - supplier
       - unit_price
+    ProductRef:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+          title: Référence
+        name:
+          type: string
+          readOnly: true
+          title: Nom
+      required:
+      - id
+      - name
+      - reference
     PublicSettings:
       type: object
       properties:
@@ -2227,6 +3157,18 @@ components:
       - working_days
       - working_hours_end
       - working_hours_start
+    ReasonEnum:
+      enum:
+      - SALE
+      - INTERNAL_USE
+      - LOSS
+      - RETURN_TO_SUPPLIER
+      type: string
+      description: |-
+        * `SALE` - Vente
+        * `INTERNAL_USE` - Usage interne
+        * `LOSS` - Perte ou casse
+        * `RETURN_TO_SUPPLIER` - Retour fournisseur
     RefreshRequest:
       type: object
       properties:
@@ -2256,6 +3198,48 @@ components:
           minLength: 1
       required:
       - new_password
+    SeverityEnum:
+      enum:
+      - warning
+      - danger
+      type: string
+      description: |-
+        * `warning` - Attention
+        * `danger` - Urgent
+    StockHistory:
+      type: object
+      description: Stock en fin de journée sur la période, reconstruit depuis les
+        mouvements.
+      properties:
+        product_id:
+          type: integer
+        min_threshold:
+          type: integer
+        reorder_point:
+          type: integer
+          nullable: true
+          description: Point de commande de la dernière recommandation (Phase 7).
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockPoint'
+      required:
+      - min_threshold
+      - points
+      - product_id
+      - reorder_point
+    StockPoint:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        quantity:
+          type: integer
+          description: Stock en fin de journée.
+      required:
+      - date
+      - quantity
     StockStatusEnum:
       enum:
       - ok
@@ -2561,6 +3545,16 @@ components:
       required:
       - access
       - refresh
+    TypeEnum:
+      enum:
+      - LOW_STOCK
+      - OUT_OF_STOCK
+      - CLASS_CHANGE
+      type: string
+      description: |-
+        * `LOW_STOCK` - Stock faible
+        * `OUT_OF_STOCK` - Rupture de stock
+        * `CLASS_CHANGE` - Changement de classe
     User:
       type: object
       description: 'Utilisateur vu par un administrateur : ``UserMe`` + statut et
@@ -2713,6 +3707,18 @@ components:
       - phone
       - role
       - role_display
+    UserRef:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        full_name:
+          type: string
+          readOnly: true
+      required:
+      - full_name
+      - id
   securitySchemes:
     jwtAuth:
       type: http

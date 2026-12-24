@@ -202,15 +202,49 @@ def delete_supplier(*, actor: Any, supplier: Supplier, request: Request) -> Dele
 # ─── Products ─────────────────────────────────────────────────────────
 
 
-def create_product(*, actor: Any, data: dict[str, Any], request: Request) -> Product:
-    """A new product starts with no stock: quantities change only through movements."""
-    return _create(Product, actor=actor, data=data, request=request)
+def create_product(
+    *,
+    actor: Any,
+    data: dict[str, Any],
+    request: Request,
+    initial_quantity: int | None = None,
+) -> Product:
+    """Create a product. Its stock starts at 0; ``initial_quantity`` is recorded in the
+    same transaction as an ``ADJUSTMENT`` movement — the quantity is never written
+    directly. The stock alerts follow (a product created without stock is out of stock).
+    """
+    # Imported here: the inventory services build on the catalog models.
+    from apps.inventory import services as inventory
+
+    with transaction.atomic():
+        product = _create(Product, actor=actor, data=data, request=request)
+        if initial_quantity:
+            inventory.record_movement(
+                product_id=product.pk,
+                movement_type="ADJUSTMENT",
+                quantity=initial_quantity,
+                user=actor,
+                comment=inventory.INITIAL_STOCK_COMMENT,
+                request=request,
+            )
+        else:
+            inventory.evaluate_stock_alerts(product)
+    product.refresh_from_db()
+    return product
 
 
 def update_product(
     *, actor: Any, product: Product, data: dict[str, Any], request: Request
 ) -> Product:
-    return _update(product, actor=actor, data=data, request=request)
+    """A new threshold, an archiving or a restore re-evaluates the stock alerts (an
+    archived product keeps none open)."""
+    from apps.inventory import services as inventory
+
+    with transaction.atomic():
+        product = _update(product, actor=actor, data=data, request=request)
+        if {"min_threshold", "is_active"} & data.keys():
+            inventory.evaluate_stock_alerts(product)
+    return product
 
 
 def delete_product(*, actor: Any, product: Product, request: Request) -> DeleteResult:

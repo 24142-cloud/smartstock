@@ -62,6 +62,28 @@ class DomainError(Exception):
         return {self.field: [self.message]} if self.field else {}
 
 
+def _units(count: int) -> str:
+    return f"{count} unité" if count == 1 else f"{count} unités"
+
+
+class InsufficientStockError(DomainError):
+    """A movement would make the stock negative: nothing is recorded (409)."""
+
+    def __init__(self, *, available: int, requested: int) -> None:
+        demanded = "demandée" if requested == 1 else "demandées"
+        available_text = "disponible" if available <= 1 else "disponibles"
+        super().__init__(
+            f"Stock insuffisant : {_units(available)} {available_text}, {requested} {demanded}.",
+            field="quantity",
+        )
+        self.available = available
+        self.requested = requested
+
+
+class ArchivedObjectError(DomainError):
+    """The operation targets an archived object (409)."""
+
+
 class ServiceUnavailable(exceptions.APIException):
     """A dependency (database, Redis) is unreachable → 503, with one entry per failure."""
 

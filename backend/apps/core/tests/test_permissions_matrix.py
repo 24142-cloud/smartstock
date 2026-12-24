@@ -11,6 +11,8 @@ from rest_framework.test import APIClient
 from apps.accounts.models import Role, User
 from apps.accounts.tests.factories import UserFactory
 from apps.catalog.tests.factories import CategoryFactory, ProductFactory, SupplierFactory
+from apps.inventory.models import Alert, AlertType
+from apps.inventory.tests.helpers import receive
 
 pytestmark = pytest.mark.django_db
 
@@ -19,7 +21,9 @@ ADMIN = {"ADMIN"}
 
 # (method, path, body, roles allowed). Placeholders: ``{target}`` a manager account,
 # ``{category}`` / ``{supplier}`` / ``{product}`` catalog objects, ``{empty_category}`` /
-# ``{empty_supplier}`` ones nothing references (deleted for good: 204).
+# ``{empty_supplier}`` ones nothing references (deleted for good: 204), ``{stocked}`` a
+# product holding stock, ``{movement}`` its entry, ``{alert}`` / ``{class_alert}`` a stock
+# alert and an open ``CLASS_CHANGE`` alert.
 ENDPOINTS: list[tuple[str, str, dict[str, Any], set[str]]] = [
     ("get", "/api/v1/auth/me/", {}, ALL),
     ("patch", "/api/v1/auth/me/", {"first_name": "Nouveau"}, ALL),
@@ -76,8 +80,35 @@ ENDPOINTS: list[tuple[str, str, dict[str, Any], set[str]]] = [
     ("get", "/api/v1/products/{product}/", {}, ALL),
     ("patch", "/api/v1/products/{product}/", {"unit_price": "480.00"}, ADMIN),
     ("delete", "/api/v1/products/{product}/", {}, ADMIN),
+    ("get", "/api/v1/products/{stocked}/movements/", {}, ALL),
+    ("get", "/api/v1/products/{stocked}/stock-history/", {}, ALL),
+    ("get", "/api/v1/movements/", {}, ALL),
+    (
+        "post",
+        "/api/v1/movements/",
+        {"product": "{stocked}", "movement_type": "OUT", "quantity": 1, "reason": "SALE"},
+        ALL,
+    ),
+    (
+        "post",
+        "/api/v1/movements/",
+        {
+            "product": "{stocked}",
+            "movement_type": "ADJUSTMENT",
+            "quantity": -1,
+            "comment": "Inventaire",
+        },
+        ALL,
+    ),
+    ("get", "/api/v1/movements/{movement}/", {}, ALL),
+    ("get", "/api/v1/alerts/", {}, ALL),
+    ("get", "/api/v1/alerts/{alert}/", {}, ALL),
+    ("post", "/api/v1/alerts/{class_alert}/resolve/", {}, ALL),
+    ("get", "/api/v1/notifications/summary/", {}, ALL),
 ]
 SUCCESS = {"get": 200, "patch": 200, "post": 201, "delete": 204}
+#: Actions answering 200 or 204 to a POST.
+POST_STATUS = {"set-password/": 204, "resolve/": 200}
 
 
 @pytest.mark.parametrize(("method", "path", "body", "allowed"), ENDPOINTS)
@@ -87,6 +118,8 @@ def test_endpoint_role_matrix(
 ) -> None:
     cache.clear()
     product = ProductFactory()
+    stocked = ProductFactory(min_threshold=5)
+    movement = receive(stocked, 3, UserFactory(role=Role.MANAGER))  # 3 ≤ 5: LOW_STOCK alert
     ids = {
         "target": UserFactory(role=Role.MANAGER).pk,
         "category": product.category.pk,
@@ -94,6 +127,12 @@ def test_endpoint_role_matrix(
         "product": product.pk,
         "empty_category": CategoryFactory().pk,
         "empty_supplier": SupplierFactory().pk,
+        "stocked": stocked.pk,
+        "movement": movement.pk,
+        "alert": Alert.objects.get(product=stocked).pk,
+        "class_alert": Alert.objects.create(
+            product=stocked, type=AlertType.CLASS_CHANGE, message="Passé de A à B."
+        ).pk,
     }
     body = {
         key: value.format(**ids) if isinstance(value, str) else value for key, value in body.items()
@@ -108,7 +147,8 @@ def test_endpoint_role_matrix(
     if role == "anonymous":
         expected = 401
     elif role in allowed:
-        expected = 204 if path.endswith("set-password/") else SUCCESS[method]
+        action = next((key for key in POST_STATUS if path.endswith(key)), None)
+        expected = POST_STATUS[action] if action else SUCCESS[method]
     else:
         expected = 403
     assert response.status_code == expected, response.content

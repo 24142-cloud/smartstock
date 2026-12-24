@@ -199,9 +199,9 @@ Acteurs : **G** = Gestionnaire (et donc aussi Administrateur), **A** = Administr
 | UC-10 | Consulter les produits d'une catégorie | G | §5.3 | `GET categories/{id}/products/` | `/categories` |
 | UC-11 | Ajouter, modifier, supprimer (archiver) un fournisseur | A | §5.4 | `POST/PATCH/DELETE suppliers/…` | `/fournisseurs` |
 | UC-12 | Consulter les fournisseurs, leurs produits, l'historique d'approvisionnement et le délai mesuré | G | §5.4 | `GET suppliers/`, `suppliers/{id}/supply-history/`, `suppliers/{id}/lead-time-stats/` | `/fournisseurs`, `/fournisseurs/[id]` |
-| UC-13 | Enregistrer une entrée (quantité, date de réception, fournisseur) | G | §5.5 | `POST movements/` (`IN`) | `/mouvements/nouveau`, panneau latéral |
-| UC-14 | Enregistrer une sortie (quantité, motif, date, responsable) après vérification de la disponibilité | G | §5.5 | `POST movements/` (`OUT`) | `/mouvements/nouveau`, panneau latéral |
-| UC-15 | Enregistrer un ajustement commenté (correction d'erreur) | G | §5.5, §7 | `POST movements/` (`ADJUSTMENT`) | `/mouvements/nouveau` |
+| UC-13 | Enregistrer une entrée (quantité, date de réception, fournisseur) | G | §5.5 | `POST movements/` (`IN`) | panneau « Enregistrer un mouvement » (en-tête, fiche produit, ⌘K) |
+| UC-14 | Enregistrer une sortie (quantité, motif, date, responsable) après vérification de la disponibilité | G | §5.5 | `POST movements/` (`OUT`) | panneau « Enregistrer un mouvement » (en-tête, fiche produit, ⌘K) |
+| UC-15 | Enregistrer un ajustement commenté (correction d'erreur) | G | §5.5, §7 | `POST movements/` (`ADJUSTMENT`) | panneau « Enregistrer un mouvement » |
 | UC-16 | Consulter l'historique des mouvements, filtrer par période, type, motif, produit, utilisateur | G | §4, §5.5, §5.8 | `GET movements/` | `/mouvements` |
 | UC-17 | Créer, modifier, annuler une commande fournisseur à plusieurs lignes (produits du même fournisseur) | G | §6.2 | `purchase-orders/`, `purchase-orders/{id}/`, `purchase-orders/{id}/cancel/` | `/commandes`, `/commandes/[id]` |
 | UC-18 | Réceptionner une commande : une quantité par ligne, totalement ou partiellement | G | §5.5, §6.2 | `POST purchase-orders/{id}/receive/` | `/commandes/[id]` |

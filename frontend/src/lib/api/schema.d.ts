@@ -4,6 +4,63 @@
  */
 
 export interface paths {
+    "/api/v1/alerts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les alertes
+         * @description Les plus récentes d'abord. `status=open` : en cours ; `status=resolved` : historique. `date_from` / `date_to` portent sur `created_at`.
+         */
+        get: operations["alerts_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/alerts/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Détail d'une alerte */
+        get: operations["alerts_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/alerts/{id}/resolve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clôturer une alerte
+         * @description Pour les alertes `CLASS_CHANGE` uniquement : une alerte de stock se résout d'elle-même quand le stock remonte.
+         */
+        post: operations["alerts_resolve_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/change-password/": {
         parameters: {
             query?: never;
@@ -204,6 +261,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/movements/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les mouvements de stock
+         * @description Du plus récent au plus ancien par défaut. Recherche : nom ou référence du produit, commentaire. `date_from` / `date_to` portent sur `occurred_at`.
+         */
+        get: operations["movements_list"];
+        put?: never;
+        /**
+         * Enregistrer un mouvement de stock
+         * @description Entrée (`IN`, fournisseur par défaut celui du produit), sortie (`OUT`, motif obligatoire) ou ajustement (`ADJUSTMENT`, quantité signée, commentaire obligatoire). Met à jour le stock, les alertes et le journal d'audit en une transaction.
+         */
+        post: operations["movements_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/movements/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Détail d'un mouvement */
+        get: operations["movements_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Résumé des notifications
+         * @description Pour la cloche de l'en-tête (interrogée toutes les 60 s) : nombre d'alertes ouvertes et les 20 plus récentes.
+         */
+        get: operations["notifications_summary_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products/": {
         parameters: {
             query?: never;
@@ -258,6 +376,46 @@ export interface paths {
          * @description `is_active: false` archive (mêmes règles que la suppression), `is_active: true` restaure.
          */
         patch: operations["products_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/products/{id}/movements/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mouvements d'un produit
+         * @description Mêmes filtres, recherche et tri que `movements/`.
+         */
+        get: operations["products_movements_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{id}/stock-history/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Historique du niveau de stock
+         * @description Stock en fin de journée sur les `days` derniers jours (180 par défaut, 730 au plus), avec le seuil minimal.
+         */
+        get: operations["products_stock_history_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/settings/": {
@@ -436,6 +594,35 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * @description Alerte (``Alert``) ; ``resolved_by`` vide avec ``resolved_at`` = résolution
+         *     automatique.
+         */
+        Alert: {
+            readonly id: number;
+            readonly product: components["schemas"]["AlertProduct"];
+            readonly type: components["schemas"]["TypeEnum"];
+            readonly type_display: string;
+            readonly message: string;
+            readonly context: unknown;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly resolved_at: string | null;
+            readonly resolved_by: components["schemas"]["UserRef"] | null;
+        };
+        AlertProduct: {
+            readonly id: number;
+            /** Référence */
+            readonly reference: string;
+            /** Nom */
+            readonly name: string;
+            /** Quantité disponible */
+            readonly quantity: number;
+            /** Seuil minimal */
+            readonly min_threshold: number;
+            readonly stock_status: components["schemas"]["StockStatusEnum"];
+        };
         /** @description Catégorie (``Category``) ; ``product_count`` = produits actifs. */
         Category: {
             readonly id: number;
@@ -496,6 +683,11 @@ export interface components {
             /** @description « ok » quand Redis répond. */
             redis: string;
         };
+        /**
+         * @description * `ALERT` - Alerte
+         * @enum {string}
+         */
+        KindEnum: "ALERT";
         LoginRequest: {
             /** Format: email */
             email: string;
@@ -505,6 +697,111 @@ export interface components {
             access: string;
             refresh: string;
             user: components["schemas"]["UserMe"];
+        };
+        /** @description Mouvement de stock (``Movement``). ``quantity`` est signé pour un ajustement. */
+        Movement: {
+            readonly id: number;
+            readonly product: components["schemas"]["ProductRef"];
+            readonly movement_type: components["schemas"]["MovementTypeEnum"];
+            readonly movement_type_display: string;
+            readonly reason: (components["schemas"]["ReasonEnum"] | components["schemas"]["NullEnum"]) | null;
+            readonly reason_display: string | null;
+            /** @description > 0 pour une entrée ou une sortie ; delta signé ≠ 0 pour un ajustement. */
+            readonly quantity: number;
+            /** @description Stock du produit juste après l'opération. */
+            readonly quantity_after: number;
+            /**
+             * Format: date-time
+             * @description Date de l'opération (réception, sortie…).
+             */
+            readonly occurred_at: string;
+            readonly supplier: components["schemas"]["MovementSupplier"] | null;
+            readonly created_by: components["schemas"]["UserRef"];
+            readonly comment: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /** @description Enregistrement d'une entrée, d'une sortie ou d'un ajustement. */
+        MovementCreateRequest: {
+            product: number;
+            movement_type: components["schemas"]["MovementTypeEnum"];
+            /** @description Entrée ou sortie : ≥ 1. Ajustement : delta signé, différent de 0. */
+            quantity: number;
+            /**
+             * Format: date-time
+             * @description Par défaut maintenant ; au plus 7 jours dans le passé, jamais dans le futur.
+             */
+            occurred_at?: string;
+            /**
+             * @description Obligatoire pour une sortie, interdit sinon.
+             *
+             *     * `SALE` - Vente
+             *     * `INTERNAL_USE` - Usage interne
+             *     * `LOSS` - Perte ou casse
+             *     * `RETURN_TO_SUPPLIER` - Retour fournisseur
+             */
+            reason?: (components["schemas"]["ReasonEnum"] | components["schemas"]["NullEnum"]) | null;
+            /** @description Entrée uniquement ; par défaut le fournisseur principal du produit. */
+            supplier?: number | null;
+            /** @description Obligatoire pour un ajustement. */
+            comment?: string;
+        };
+        MovementSupplier: {
+            readonly id: number;
+            /** Raison sociale */
+            readonly name: string;
+        };
+        /**
+         * @description * `IN` - Entrée
+         *     * `OUT` - Sortie
+         *     * `ADJUSTMENT` - Ajustement
+         * @enum {string}
+         */
+        MovementTypeEnum: "IN" | "OUT" | "ADJUSTMENT";
+        NotificationItem: {
+            kind: components["schemas"]["KindEnum"];
+            id: number;
+            severity: components["schemas"]["SeverityEnum"];
+            title: string;
+            message: string;
+            /** Format: date-time */
+            created_at: string;
+            /** @description Page de l'interface à ouvrir. */
+            link: string;
+        };
+        NotificationSummary: {
+            open_alerts_count: number;
+            out_of_stock_count: number;
+            low_stock_count: number;
+            /** @description Anomalies à risque élevé non vérifiées (Phase 7 ; 0 d'ici là). */
+            new_high_risk_anomalies_count: number;
+            items: components["schemas"]["NotificationItem"][];
+        };
+        /** @enum {unknown} */
+        NullEnum: null;
+        /** @description Alerte ouverte d'un produit (résumé). */
+        OpenAlert: {
+            id: number;
+            type: string;
+            type_display: string;
+            message: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        PaginatedAlertList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Alert"][];
         };
         PaginatedCategoryList: {
             /** @example 123 */
@@ -520,6 +817,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Category"][];
+        };
+        PaginatedMovementList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Movement"][];
         };
         PaginatedProductListList: {
             /** @example 123 */
@@ -756,8 +1068,9 @@ export interface components {
             object: components["schemas"]["ProductDetail"];
         };
         /**
-         * @description Création d'un produit : il commence sans stock (les entrées passent par un
-         *     mouvement).
+         * @description Création d'un produit. ``initial_quantity`` enregistre le stock de départ comme un
+         *     ajustement (« Stock initial à la création du produit ») ; sans lui, le produit commence
+         *     à 0.
          */
         ProductCreateRequest: {
             /** Nom */
@@ -776,6 +1089,8 @@ export interface components {
             min_threshold: number;
             /** @description Délai propre au produit ; vide = délai du fournisseur. */
             lead_time_days?: number | null;
+            /** @description Stock de départ, enregistré comme un ajustement ; vide = 0. */
+            initial_quantity?: number | null;
         };
         /** @description Fiche produit (``ProductDetail``). */
         ProductDetail: {
@@ -809,6 +1124,8 @@ export interface components {
             readonly lead_time_days: number | null;
             /** @description Délai propre au produit, sinon délai déclaré du fournisseur (jours). */
             readonly effective_lead_time_days: number;
+            /** @description Alertes ouvertes, la plus récente d'abord. */
+            readonly open_alerts: components["schemas"]["OpenAlert"][];
             /**
              * Créé le
              * Format: date-time
@@ -848,6 +1165,13 @@ export interface components {
             /** Actif */
             readonly is_active: boolean;
         };
+        ProductRef: {
+            readonly id: number;
+            /** Référence */
+            readonly reference: string;
+            /** Nom */
+            readonly name: string;
+        };
         PublicSettings: {
             company_name: string;
             currency: string;
@@ -859,6 +1183,14 @@ export interface components {
             /** Format: time */
             working_hours_end: string;
         };
+        /**
+         * @description * `SALE` - Vente
+         *     * `INTERNAL_USE` - Usage interne
+         *     * `LOSS` - Perte ou casse
+         *     * `RETURN_TO_SUPPLIER` - Retour fournisseur
+         * @enum {string}
+         */
+        ReasonEnum: "SALE" | "INTERNAL_USE" | "LOSS" | "RETURN_TO_SUPPLIER";
         RefreshRequest: {
             refresh: string;
         };
@@ -875,6 +1207,26 @@ export interface components {
         RoleEnum: "ADMIN" | "MANAGER";
         SetPasswordRequest: {
             new_password: string;
+        };
+        /**
+         * @description * `warning` - Attention
+         *     * `danger` - Urgent
+         * @enum {string}
+         */
+        SeverityEnum: "warning" | "danger";
+        /** @description Stock en fin de journée sur la période, reconstruit depuis les mouvements. */
+        StockHistory: {
+            product_id: number;
+            min_threshold: number;
+            /** @description Point de commande de la dernière recommandation (Phase 7). */
+            reorder_point: number | null;
+            points: components["schemas"]["StockPoint"][];
+        };
+        StockPoint: {
+            /** Format: date */
+            date: string;
+            /** @description Stock en fin de journée. */
+            quantity: number;
         };
         /**
          * @description * `ok` - En stock
@@ -1071,6 +1423,13 @@ export interface components {
             access: string;
             refresh: string;
         };
+        /**
+         * @description * `LOW_STOCK` - Stock faible
+         *     * `OUT_OF_STOCK` - Rupture de stock
+         *     * `CLASS_CHANGE` - Changement de classe
+         * @enum {string}
+         */
+        TypeEnum: "LOW_STOCK" | "OUT_OF_STOCK" | "CLASS_CHANGE";
         /** @description Utilisateur vu par un administrateur : ``UserMe`` + statut et date de création. */
         User: {
             readonly id: number;
@@ -1138,6 +1497,10 @@ export interface components {
              */
             readonly last_login: string | null;
         };
+        UserRef: {
+            readonly id: number;
+            readonly full_name: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -1147,6 +1510,140 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    alerts_list: {
+        parameters: {
+            query?: {
+                /** @description Identifiants de catégories. */
+                category?: number[];
+                /** @description Depuis ce jour (inclus). */
+                date_from?: string;
+                /** @description Jusqu'à ce jour (inclus). */
+                date_to?: string;
+                /** @description Quel champ utiliser pour classer les résultats. */
+                ordering?: string;
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+                /** @description Nombre de résultats à retourner par page. */
+                page_size?: number;
+                /** @description Identifiants de produits. */
+                product?: number[];
+                /** @description Un terme de recherche. */
+                search?: string;
+                /**
+                 * @description `open` : en cours ; `resolved` : historique.
+                 *
+                 *     * `open` - Ouvertes
+                 *     * `resolved` - Résolues
+                 */
+                status?: "open" | "resolved";
+                /** @description Types : LOW_STOCK, OUT_OF_STOCK, CLASS_CHANGE. */
+                type?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedAlertList"];
+                };
+            };
+        };
+    };
+    alerts_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) valeur entière unique identifiant ce(cette) alerte. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Alert"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    alerts_resolve_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) valeur entière unique identifiant ce(cette) alerte. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Alert"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Alerte de stock, ou alerte déjà résolue. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     auth_change_password: {
         parameters: {
             query?: never;
@@ -1736,6 +2233,168 @@ export interface operations {
             };
         };
     };
+    movements_list: {
+        parameters: {
+            query?: {
+                /** @description Identifiants de catégories. */
+                category?: number[];
+                /** @description Identifiants des utilisateurs qui ont saisi. */
+                created_by?: number[];
+                /** @description Depuis ce jour (inclus). */
+                date_from?: string;
+                /** @description Jusqu'à ce jour (inclus). */
+                date_to?: string;
+                /** @description Types : IN, OUT, ADJUSTMENT (séparés par des virgules). */
+                movement_type?: string[];
+                /** @description Quel champ utiliser pour classer les résultats. */
+                ordering?: string;
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+                /** @description Nombre de résultats à retourner par page. */
+                page_size?: number;
+                /** @description Identifiants de produits. */
+                product?: number[];
+                /** @description Motifs de sortie : SALE, INTERNAL_USE, LOSS, RETURN_TO_SUPPLIER. */
+                reason?: string[];
+                /** @description Un terme de recherche. */
+                search?: string;
+                /** @description Identifiants de fournisseurs (entrées). */
+                supplier?: number[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedMovementList"];
+                };
+            };
+        };
+    };
+    movements_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MovementCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Movement"];
+                };
+            };
+            /** @description Données invalides. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Stock insuffisant (le message donne la quantité disponible) ou produit archivé. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    movements_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) valeur entière unique identifiant ce(cette) mouvement de stock. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Movement"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    notifications_summary_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationSummary"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     products_list: {
         parameters: {
             query?: {
@@ -1989,6 +2648,122 @@ export interface operations {
             };
             /** @description il reste du stock. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    products_movements_list: {
+        parameters: {
+            query?: {
+                /** @description Identifiants de catégories. */
+                category?: number[];
+                /** @description Identifiants des utilisateurs qui ont saisi. */
+                created_by?: number[];
+                /** @description Depuis ce jour (inclus). */
+                date_from?: string;
+                /** @description Jusqu'à ce jour (inclus). */
+                date_to?: string;
+                /** @description Types : IN, OUT, ADJUSTMENT (séparés par des virgules). */
+                movement_type?: string[];
+                /** @description Quel champ utiliser pour classer les résultats. */
+                ordering?: string;
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+                /** @description Nombre de résultats à retourner par page. */
+                page_size?: number;
+                /** @description Identifiants de produits. */
+                product?: number[];
+                /** @description Motifs de sortie : SALE, INTERNAL_USE, LOSS, RETURN_TO_SUPPLIER. */
+                reason?: string[];
+                /** @description Un terme de recherche. */
+                search?: string;
+                /** @description Identifiants de fournisseurs (entrées). */
+                supplier?: number[];
+            };
+            header?: never;
+            path: {
+                /** @description Un(une) valeur entière unique identifiant ce(cette) mouvement de stock. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedMovementList"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    products_stock_history_retrieve: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Un(une) valeur entière unique identifiant ce(cette) produit. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockHistory"];
+                };
+            };
+            /** @description Données invalides. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Introuvable. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

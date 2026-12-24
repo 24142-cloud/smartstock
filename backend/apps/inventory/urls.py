@@ -1,6 +1,15 @@
-from django.urls import URLPattern, URLResolver
+from django.urls import URLPattern, URLResolver, path
+from rest_framework.routers import SimpleRouter
+
+from apps.inventory.views import AlertViewSet, MovementViewSet, NotificationSummaryView
 
 app_name = "inventory"
 
-# Endpoints of this app are added with their feature (see docs/api/endpoints.md).
-urlpatterns: list[URLPattern | URLResolver] = []
+router = SimpleRouter()
+router.register("movements", MovementViewSet, basename="movement")
+router.register("alerts", AlertViewSet, basename="alert")
+
+urlpatterns: list[URLPattern | URLResolver] = [
+    path("notifications/summary/", NotificationSummaryView.as_view(), name="notifications-summary"),
+    *router.urls,
+]

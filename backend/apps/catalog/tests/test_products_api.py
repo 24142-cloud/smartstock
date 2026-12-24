@@ -272,3 +272,46 @@ def test_delete_product(admin_client: APIClient) -> None:
     assert conflict.json()["detail"].startswith(
         "Impossible de supprimer ce produit : il reste 5 unités en stock."
     )
+
+
+def test_create_product_with_initial_quantity(admin_client: APIClient) -> None:
+    response = admin_client.post(URL, _body(initial_quantity=80), format="json")
+
+    assert response.status_code == 201, response.content
+    body = response.json()
+    assert body["quantity"] == 80
+    assert body["stock_status"] == "ok"
+    assert body["open_alerts"] == []
+    assert "initial_quantity" not in body
+
+
+@pytest.mark.parametrize("value", [0, -5])
+def test_initial_quantity_must_be_positive_400(admin_client: APIClient, value: int) -> None:
+    response = admin_client.post(URL, _body(initial_quantity=value), format="json")
+
+    assert response.status_code == 400
+    assert response.json()["errors"] == {
+        "initial_quantity": ["Le stock initial doit être d'au moins 1 unité (laissez vide sinon)."]
+    }
+
+
+def test_patch_ignores_initial_quantity(admin_client: APIClient) -> None:
+    product = ProductFactory()
+
+    response = admin_client.patch(
+        f"{URL}{product.pk}/", {"initial_quantity": 50, "min_threshold": 8}, format="json"
+    )
+
+    assert response.status_code == 200
+    assert response.json()["quantity"] == 0
+    assert response.json()["min_threshold"] == 8
+
+
+def test_detail_lists_open_alerts(admin_client: APIClient) -> None:
+    response = admin_client.post(URL, _body(), format="json")  # no stock: out of stock
+
+    alerts = response.json()["open_alerts"]
+    assert len(alerts) == 1
+    assert alerts[0]["type"] == "OUT_OF_STOCK"
+    assert alerts[0]["type_display"] == "Rupture de stock"
+    assert set(alerts[0]) == {"id", "type", "type_display", "message", "created_at"}

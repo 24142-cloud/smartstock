@@ -58,6 +58,7 @@ export const PRODUCT_DETAIL: ProductDetail = {
   description: "Pack de six bouteilles",
   lead_time_days: null,
   effective_lead_time_days: 7,
+  open_alerts: [],
   created_at: "2026-12-01T09:00:00Z",
   updated_at: "2026-12-20T14:05:00Z",
 };

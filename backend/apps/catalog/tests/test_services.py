@@ -9,6 +9,7 @@ from apps.catalog.models import Category, Product, Supplier
 from apps.catalog.tests.factories import CategoryFactory, ProductFactory, SupplierFactory
 from apps.core.exceptions import DomainError
 from apps.core.models import AuditAction, AuditLog
+from apps.inventory.tests.helpers import sell
 
 pytestmark = pytest.mark.django_db
 
@@ -136,3 +137,49 @@ def test_archive_and_restore_are_audited(admin_user: User, request_) -> None:
     assert archive.action == AuditAction.ARCHIVE
     assert restore.action == AuditAction.UPDATE
     assert restore.changes == {"is_active": [False, True]}
+
+
+def test_initial_quantity_creates_adjustment_movement(admin_user: User, request_) -> None:
+    data = {
+        "name": "Lait en poudre 400 g",
+        "reference": "LAI-00400",
+        "category": CategoryFactory(),
+        "supplier": SupplierFactory(),
+        "unit_price": "320.00",
+        "min_threshold": 15,
+    }
+
+    product = services.create_product(
+        actor=admin_user, data=data, request=request_, initial_quantity=60
+    )
+
+    assert product.quantity == 60
+    movement = product.movements.get()  # pyright: ignore[reportAttributeAccessIssue]
+    assert movement.movement_type == "ADJUSTMENT"
+    assert (movement.quantity, movement.quantity_after) == (60, 60)
+    assert movement.comment == "Stock initial à la création du produit"
+    assert movement.created_by == admin_user
+    assert not product.alerts.exists()  # pyright: ignore[reportAttributeAccessIssue]
+    actions = AuditLog.objects.values_list("action", flat=True)
+    assert set(actions) == {AuditAction.CREATE, AuditAction.STOCK_MOVEMENT}
+
+
+def test_product_with_movements_is_archived_not_deleted(admin_user: User, request_) -> None:
+    product = services.create_product(
+        actor=admin_user,
+        data={
+            "name": "Savon de Marseille 300 g",
+            "reference": "SAV-00300",
+            "category": CategoryFactory(),
+            "supplier": SupplierFactory(),
+            "unit_price": "95.00",
+            "min_threshold": 5,
+        },
+        request=request_,
+        initial_quantity=1,
+    )
+    sell(product, 1, admin_user)
+    result = services.delete_product(actor=admin_user, product=product, request=request_)
+
+    assert result.archived
+    assert Product.objects.get(pk=product.pk).is_active is False

@@ -191,6 +191,16 @@ class ProductListSerializer(serializers.ModelSerializer):
         return str(stock_status_of(product.quantity, product.min_threshold).label)
 
 
+class OpenAlertSerializer(serializers.Serializer):
+    """Alerte ouverte d'un produit (résumé)."""
+
+    id = serializers.IntegerField()
+    type = serializers.CharField()
+    type_display = serializers.CharField(source="get_type_display")
+    message = serializers.CharField()
+    created_at = serializers.DateTimeField()
+
+
 class ProductDetailSerializer(ProductListSerializer):
     """Fiche produit (``ProductDetail``)."""
 
@@ -198,6 +208,14 @@ class ProductDetailSerializer(ProductListSerializer):
         read_only=True,
         help_text="Délai propre au produit, sinon délai déclaré du fournisseur (jours).",
     )
+    open_alerts = serializers.SerializerMethodField(
+        help_text="Alertes ouvertes, la plus récente d'abord."
+    )
+
+    @extend_schema_field(OpenAlertSerializer(many=True))
+    def get_open_alerts(self, product: Product) -> list[dict[str, Any]]:
+        alerts = product.alerts.filter(resolved_at__isnull=True).order_by("-created_at")  # pyright: ignore[reportAttributeAccessIssue]
+        return OpenAlertSerializer(alerts, many=True).data  # pyright: ignore[reportReturnType]
 
     class Meta(ProductListSerializer.Meta):
         fields = [
@@ -205,6 +223,7 @@ class ProductDetailSerializer(ProductListSerializer):
             "description",
             "lead_time_days",
             "effective_lead_time_days",
+            "open_alerts",
             "created_at",
             "updated_at",
         ]
@@ -212,8 +231,9 @@ class ProductDetailSerializer(ProductListSerializer):
 
 
 class ProductCreateSerializer(serializers.ModelSerializer):
-    """Création d'un produit : il commence sans stock (les entrées passent par un
-    mouvement)."""
+    """Création d'un produit. ``initial_quantity`` enregistre le stock de départ comme un
+    ajustement (« Stock initial à la création du produit ») ; sans lui, le produit commence
+    à 0."""
 
     category = serializers.PrimaryKeyRelatedField(
         queryset=Category.objects.all(),
@@ -246,6 +266,19 @@ class ProductCreateSerializer(serializers.ModelSerializer):
         },
         help_text="Délai propre au produit ; vide = délai du fournisseur.",
     )
+    initial_quantity = serializers.IntegerField(
+        min_value=1,
+        max_value=1_000_000,
+        required=False,
+        allow_null=True,
+        write_only=True,
+        error_messages={
+            "min_value": "Le stock initial doit être d'au moins 1 unité (laissez vide sinon).",
+            "max_value": "Le stock initial ne peut pas dépasser 1 000 000 unités.",
+            "invalid": "Saisissez un nombre entier.",
+        },
+        help_text="Stock de départ, enregistré comme un ajustement ; vide = 0.",
+    )
 
     class Meta:
         model = Product
@@ -258,6 +291,7 @@ class ProductCreateSerializer(serializers.ModelSerializer):
             "unit_price",
             "min_threshold",
             "lead_time_days",
+            "initial_quantity",
         ]
 
     def validate_name(self, value: str) -> str:
@@ -297,8 +331,13 @@ class ProductUpdateSerializer(ProductCreateSerializer):
     """Modification, archivage (``is_active: false``) ou restauration d'un produit.
     ``quantity`` est refusé : le stock ne change que par un mouvement."""
 
+    initial_quantity = None  # pyright: ignore[reportAssignmentType, reportIncompatibleVariableOverride]
+
     class Meta(ProductCreateSerializer.Meta):
-        fields = [*ProductCreateSerializer.Meta.fields, "is_active"]
+        fields = [
+            *(f for f in ProductCreateSerializer.Meta.fields if f != "initial_quantity"),
+            "is_active",
+        ]
 
 
 class DeleteResultSerializer(serializers.Serializer):
