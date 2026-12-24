@@ -59,3 +59,9 @@ Each item: what to change, where, and why it matters to the user.
 - [ ] **Long product names in the page title** — « Dattes Deglet Nour, carton de … » is cut
   at 1280 px; a smaller title size or a second line for long names would show it whole
   (`components/page-header.tsx`).
+- [ ] **One primary button on /tableau-de-bord** — the top bar's « Nouveau mouvement » and the
+  header's « Enregistrer une sortie » are both plum, as on /mouvements: decide once for both
+  pages (`features/dashboard/dashboard-view.tsx`).
+- [ ] **Dashboard chart on closed days** — days without any movement (Fridays, holidays) leave
+  gaps in the 30-day chart; consider hiding closed days from the x axis
+  (`components/charts/movements-chart.tsx`).

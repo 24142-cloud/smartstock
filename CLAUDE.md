@@ -379,3 +379,22 @@ Add one line per important decision: `YYYY-MM-DD — decision — why`.
 - 2026-12-24 — `docs/evaluation` is mounted in the backend containers
   (`/docs/evaluation`) — the seed writes the ground truth there, `evaluate_models` its
   report later.
+- 2026-12-24 — `seed_demo_data --end-date` (default today): the history ends at the end of
+  that day's working hours, and a day not finished yet is refused; the evaluation always
+  seeds with `--end-date 2026-12-24` — the same seed and date give the same data and the
+  same `injected_anomalies.csv` whatever day the command runs.
+- 2026-12-24 — Dashboard « À traiter » = open alerts (stock-outs first) and open orders due
+  today or late; `to_process.recommendations`, `high_risk_anomalies`, `forecast_summary`
+  and the analytics footer come with Phase 7, « Exporter » with the reports (6B) — no empty
+  field or dead button until then.
+- 2026-12-24 — Dashboard KPI secondary lines come from the API (`products_added_this_month`,
+  `categories_with_open_alerts`, `open_orders` / `late_orders`, `stock_value_30_days_ago`,
+  `*_on_order`); the stock value is compared at today's prices — a real, explainable line
+  per tile, no number computed by the frontend.
+- 2026-12-24 — Movements chart: entries = `IN`, exits = every `OUT`, adjustments left out
+  (corrections, not flows), values at today's unit price; `previous_totals` is `null` when
+  the history does not cover the whole previous period — a comparison with a half-empty
+  year (+79 %) would mislead.
+- 2026-12-24 — Both roles land on `/tableau-de-bord`; the period (`?periode=7j|30j|90j|12m`)
+  drives the chart, the exits headline and the most / least requested products; top
+  product trends are daily up to 31 days, weekly up to 120, monthly beyond.
