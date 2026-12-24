@@ -1,10 +1,13 @@
-"""``python manage.py seed_demo_data --months 18 --seed 42 [--reset]``: the demo company.
+"""``python manage.py seed_demo_data --months 18 --seed 42 [--end-date 2026-12-24] [--reset]``:
+the demo company.
 
 Builds a general-goods wholesaler in Nouakchott (categories, suppliers, products, team)
-and replays its history up to now: sales by several people during working hours,
+and replays its history up to now — or up to the end of the working day of
+``--end-date``: sales by several people during working hours,
 Ramadan, Tabaski and summer peaks, orders placed at the threshold and received after the
 supplier's real delay, losses, stock counts, and about 1.5 % injected anomalies listed in
-``docs/evaluation/injected_anomalies.csv``. Deterministic for a given seed and day.
+``docs/evaluation/injected_anomalies.csv``. Deterministic for a given seed and end
+date: with ``--end-date`` the data no longer depends on when the command runs.
 Refused under the production settings.
 """
 
@@ -13,6 +16,7 @@ from __future__ import annotations
 import csv
 import os
 import time
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -101,6 +105,27 @@ def write_anomalies(path: Path, rows: list[AnomalyRow]) -> None:
             )
 
 
+def parse_end_date(value: str) -> date:
+    try:
+        return date.fromisoformat(value)
+    except ValueError as error:
+        raise CommandError("--end-date attend une date au format AAAA-MM-JJ.") from error
+
+
+def history_end(end_date: date | None) -> datetime | None:
+    """The last moment of the history: now by default, else the end of the working day of
+    ``end_date`` — a fixed moment, so the same seed gives the same data on any day."""
+    if end_date is None:
+        return None
+    end = timezone.make_aware(datetime.combine(end_date, SystemSettings.load().working_hours_end))
+    if end > timezone.now():
+        raise CommandError(
+            f"--end-date : la journée du {end_date:%d/%m/%Y} n'est pas terminée (heures ouvrées "
+            f"jusqu'à {end:%H:%M}) ; choisissez un jour passé ou omettez --end-date."
+        )
+    return end
+
+
 class Command(BaseCommand):
     help = (
         "Crée l'entreprise de démonstration et rejoue son historique (mouvements, commandes, "
@@ -110,6 +135,14 @@ class Command(BaseCommand):
     def add_arguments(self, parser: CommandParser) -> None:
         parser.add_argument("--months", type=int, default=18, help="Mois d'historique (1 à 30).")
         parser.add_argument("--seed", type=int, default=42, help="Graine du générateur.")
+        parser.add_argument(
+            "--end-date",
+            type=parse_end_date,
+            default=None,
+            help="Dernier jour de l'historique, AAAA-MM-JJ (par défaut : aujourd'hui, jusqu'à "
+            "maintenant). L'historique s'arrête à la fin des heures ouvrées de ce jour : même "
+            "graine et même date, mêmes données.",
+        )
         parser.add_argument(
             "--reset", action="store_true", help="Vide les données existantes avant de générer."
         )
@@ -139,6 +172,7 @@ class Command(BaseCommand):
         products_count: int | None = options["products"]
         if products_count is not None and products_count < 1:
             raise CommandError("--products doit être au moins 1.")
+        end = history_end(options["end_date"])
         password: str | None = options["password"] or os.environ.get("DEMO_PASSWORD")
         if not password:
             raise CommandError("Définissez DEMO_PASSWORD dans .env (ou passez --password).")
@@ -164,6 +198,7 @@ class Command(BaseCommand):
                 months=months,
                 products=business.select_products(products_count),
                 users=users,
+                now=end,
             )
             self.prepare_settings(history)
             User.objects.filter(pk__in=[u.pk for u in users.values()]).update(

@@ -44,9 +44,9 @@ FROZEN = datetime(2026, 3, 10, 15, 30, tzinfo=NOUAKCHOTT)
 PASSWORD = "Seed-Test-Password-2026"
 
 
-def seed(csv_path: Path, **options: object) -> str:
+def seed(csv_path: Path, clock: datetime = FROZEN, **options: object) -> str:
     out = io.StringIO()
-    with time_machine.travel(FROZEN, tick=False):
+    with time_machine.travel(clock, tick=False):
         call_command(
             "seed_demo_data",
             anomalies_csv=csv_path,
@@ -156,6 +156,49 @@ def test_seed_is_reproducible_and_reset_replaces_everything(tmp_path: Path) -> N
     assert (tmp_path / "second.csv").read_text() == (tmp_path / "third.csv").read_text()
     seed(tmp_path / "other.csv", months=1, products=5, seed=4, reset=True)
     assert snapshot() != first
+
+
+def test_an_end_date_gives_the_same_data_whenever_the_seed_runs(tmp_path: Path) -> None:
+    def snapshot() -> list[tuple[str, int, datetime]]:
+        return list(
+            StockMovement.objects.order_by("pk").values_list(
+                "product__reference", "quantity", "occurred_at"
+            )
+        )
+
+    end = {"end_date": date(2026, 3, 2), "months": 1, "products": 5}
+    # --reset both times: IDs restart at 1, as they do for the committed file.
+    seed(tmp_path / "first.csv", clock=FROZEN, reset=True, **end)
+    first = snapshot()
+    later = datetime(2026, 9, 1, 7, 15, tzinfo=NOUAKCHOTT)
+    seed(tmp_path / "second.csv", clock=later, reset=True, **end)
+    assert snapshot() == first
+    assert (tmp_path / "first.csv").read_text() == (tmp_path / "second.csv").read_text()
+    # The history stops at the end of that working day.
+    last = StockMovement.objects.order_by("-occurred_at").values_list("occurred_at", flat=True)[0]
+    assert last <= datetime(2026, 3, 2, 18, 0, tzinfo=NOUAKCHOTT)
+
+
+@pytest.mark.parametrize(
+    ("end_date", "message"),
+    [("2026-03-10", "pas terminée"), ("2026-04-01", "pas terminée"), ("10/03/2026", "AAAA-MM-JJ")],
+)
+def test_an_end_date_must_be_a_finished_day(tmp_path: Path, end_date: str, message: str) -> None:
+    with pytest.raises(CommandError, match=message):
+        _seed_cli(tmp_path, end_date)
+    assert not Product.objects.exists()
+
+
+def _seed_cli(tmp_path: Path, end_date: str) -> None:
+    with time_machine.travel(FROZEN, tick=False):
+        call_command(
+            "seed_demo_data",
+            "--end-date",
+            end_date,
+            anomalies_csv=tmp_path / "a.csv",
+            password=PASSWORD,
+            stdout=io.StringIO(),
+        )
 
 
 def test_existing_data_needs_reset(tmp_path: Path) -> None:

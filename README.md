@@ -97,11 +97,21 @@ en MRU — puis rejoue 18 mois d'activité jusqu'à aujourd'hui (une quinzaine d
 - environ 1,5 % d'anomalies injectées, listées dans
   `docs/evaluation/injected_anomalies.csv` (vérité terrain de l'évaluation).
 
-Le résultat est le même pour une même graine et un même jour. `--reset` vide les données
+Avec `--end-date AAAA-MM-JJ`, l'historique s'arrête à la fin des heures ouvrées de ce
+jour : la même graine et la même date donnent exactement les mêmes données et le même
+`injected_anomalies.csv`, quel que soit le jour où la commande est lancée. L'évaluation
+(Phase 8) utilise toujours :
+
+```bash
+docker compose exec backend python manage.py seed_demo_data --months 18 --seed 42 --end-date 2026-12-24 --reset
+```
+
+Sans `--end-date`, l'historique va jusqu'à maintenant (pratique pour une démonstration du
+jour). `--reset` vide les données
 existantes et recommence (les identifiants repartent de 1) ; sans lui, la commande
 refuse une base qui contient déjà des données. Elle est refusée avec les réglages de
 production et se termine par un contrôle de cohérence (stock = somme des mouvements,
-commandes, alertes, journal). Options : `--months`, `--seed`, `--products`,
+commandes, alertes, journal). Options : `--months`, `--seed`, `--end-date`, `--products`,
 `--anomalies-csv`, `--password`.
 
 ### Comptes de démonstration
