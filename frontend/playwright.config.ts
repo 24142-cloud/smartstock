@@ -72,7 +72,13 @@ export default defineConfig({
           {
             command: "npm run start",
             // Plain http://localhost: the session cookies cannot be Secure there.
-            env: { PORT: String(PORT), AUTH_COOKIE_SECURE: "false", BACKEND_URL: apiURL },
+            env: {
+              PORT: String(PORT),
+              AUTH_COOKIE_SECURE: "false",
+              BACKEND_URL: apiURL,
+              // The origin every BFF write is checked against: this test server's own.
+              APP_URL: baseURL,
+            },
             url: baseURL,
             reuseExistingServer: !isCI,
             timeout: 120_000,
