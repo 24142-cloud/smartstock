@@ -363,3 +363,19 @@ Add one line per important decision: `YYYY-MM-DD — decision — why`.
 - 2026-12-24 — « Créer la commande » on an alert opens `/commandes/nouveau?produit=ID`
   (supplier and cost from the product); quantity is left to the user until the
   replenishment recommendations of Phase 7 can suggest one.
+- 2026-12-24 — `seed_demo_data` replays the history in Python and writes it with
+  `bulk_create` in chunks of 5 000 (same rules as `record_movement`: exits capped at the
+  stock, alerts, audit), then recomputes the quantities and runs a consistency check —
+  50 000 movements take ~15 s instead of minutes, with flat memory on an 8 GB machine.
+- 2026-12-24 — Demo company « Comptoir Ennour », a Nouakchott wholesaler: 63 products,
+  10 suppliers with a reliability (share of on-time deliveries) and a delay spread, five
+  users; Ramadan, Tabaski, Mawlid and public holidays at their real 2024–2027 dates;
+  `STOCK_INCONSISTENCY` is the only anomaly kind not injected — the consistency check must
+  pass, so a stock that differs from its movements cannot be part of the demo data.
+- 2026-12-24 — `--reset` uses TRUNCATE … RESTART IDENTITY (the immutability triggers
+  refuse DELETE; IDs restart at 1, so the anomaly CSV is reproducible); without it the
+  command refuses a database with data; refused under `config.settings.prod`. The
+  `run_all_analytics` step of the seed comes with Phase 7.
+- 2026-12-24 — `docs/evaluation` is mounted in the backend containers
+  (`/docs/evaluation`) — the seed writes the ground truth there, `evaluate_models` its
+  report later.

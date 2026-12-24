@@ -53,3 +53,9 @@ Each item: what to change, where, and why it matters to the user.
   page button on this route, or make it outline) (`features/movements/movements-view.tsx`).
 - [ ] **Bell badge size** — the count pill on the bell is small at 1280 px; consider the
   same size as the sidebar « Alertes » badge (`components/layout/notifications-bell.tsx`).
+- [ ] **Relative times around one day** — /alertes shows « il y a 24 heures » for one row
+  and « hier » for the next; switch to « hier » from 22 h or by calendar day
+  (`lib/format.ts`, `formatRelative`).
+- [ ] **Long product names in the page title** — « Dattes Deglet Nour, carton de … » is cut
+  at 1280 px; a smaller title size or a second line for long names would show it whole
+  (`components/page-header.tsx`).
