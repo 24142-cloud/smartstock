@@ -6,10 +6,12 @@ from typing import Any
 
 import pytest
 from django.core.cache import cache
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.accounts.models import Role, User
 from apps.accounts.tests.factories import UserFactory
+from apps.analytics.models import AnalyticsRun, RunModule, RunStatus
 from apps.catalog.tests.factories import CategoryFactory, ProductFactory, SupplierFactory
 from apps.inventory.models import Alert, AlertType
 from apps.inventory.tests.helpers import order, receive
@@ -133,10 +135,22 @@ ENDPOINTS: list[tuple[str, str, dict[str, Any], set[str]]] = [
     ("get", "/api/v1/reports/product-performance/?format=xlsx", {}, ALL),
     ("get", "/api/v1/reports/movements/?date_from=2026-01-01&date_to=2026-01-31", {}, ALL),
     ("get", "/api/v1/audit-logs/", {}, ADMIN),
+    ("get", "/api/v1/analytics/runs/", {}, ALL),
+    ("get", "/api/v1/analytics/runs/{run}/", {}, ALL),
+    ("post", "/api/v1/analytics/runs/", {"module": "ABC_XYZ"}, ADMIN),
+    ("get", "/api/v1/analytics/classifications/", {}, ALL),
+    ("get", "/api/v1/analytics/classifications/matrix/", {}, ALL),
+    ("get", "/api/v1/analytics/classifications/pareto/", {}, ALL),
 ]
 SUCCESS = {"get": 200, "patch": 200, "post": 201, "delete": 204}
 #: Actions answering 200 or 204 to a POST.
-POST_STATUS = {"set-password/": 204, "resolve/": 200, "receive/": 200, "cancel/": 200}
+POST_STATUS = {
+    "set-password/": 204,
+    "resolve/": 200,
+    "receive/": 200,
+    "cancel/": 200,
+    "analytics/runs/": 202,
+}
 
 
 def _fill(value: Any, ids: dict[str, int]) -> Any:
@@ -174,6 +188,12 @@ def test_endpoint_role_matrix(
         "stocked": stocked.pk,
         "movement": movement.pk,
         "alert": Alert.objects.get(product=stocked).pk,
+        "run": AnalyticsRun.objects.create(
+            module=RunModule.ABC_XYZ,
+            status=RunStatus.SUCCESS,
+            started_at=timezone.now(),
+            finished_at=timezone.now(),
+        ).pk,
         "class_alert": Alert.objects.create(
             product=stocked, type=AlertType.CLASS_CHANGE, message="Passé de A à B."
         ).pk,
@@ -189,7 +209,7 @@ def test_endpoint_role_matrix(
     if role == "anonymous":
         expected = 401
     elif role in allowed:
-        action = next((key for key in POST_STATUS if path.endswith(key)), None)
+        action = next((key for key in POST_STATUS if method == "post" and path.endswith(key)), None)
         expected = POST_STATUS[action] if action else SUCCESS[method]
     else:
         expected = 403

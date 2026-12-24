@@ -61,6 +61,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics/classifications/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Classification ABC/XYZ des produits
+         * @description Résultats de la dernière exécution réussie (ou de `run`), par valeur consommée décroissante. `all_runs=true` avec `product` : historique des classes du produit, de la plus récente à la plus ancienne. Recherche : nom ou référence.
+         */
+        get: operations["analytics_classifications_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/classifications/matrix/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Matrice ABC/XYZ
+         * @description Les 9 cellules (toujours présentes) : nombre de produits, part de la valeur consommée et conseil de gestion ; `needs_attention` pour AY, AZ et BZ. `run_id` est `null` tant qu'aucune classification n'a réussi.
+         */
+        get: operations["analytics_classifications_matrix_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/classifications/pareto/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Courbe de Pareto
+         * @description Tous les produits par valeur consommée décroissante, avec la part cumulée et la classe ABC ; seuils A et B de l'exécution.
+         */
+        get: operations["analytics_classifications_pareto_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/runs/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Historique des analyses
+         * @description Exécutions de premier niveau (une chaîne `ALL` porte ses étapes dans `steps`), les plus récentes d'abord. `scheduled=true` : lancées par la planification nocturne ou la ligne de commande.
+         */
+        get: operations["analytics_runs_list"];
+        put?: never;
+        /**
+         * Lancer une analyse
+         * @description Un module (`ABC_XYZ`) ou toute la chaîne (`ALL`). Réponse immédiate (202) avec l'exécution en attente ; le calcul se fait en arrière-plan. `parameters` peut surcharger `classification_months` (3 à 36).
+         */
+        post: operations["analytics_runs_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/runs/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Détail et statut d'une analyse
+         * @description À interroger toutes les 2 s tant que le statut est `QUEUED` ou `RUNNING`.
+         */
+        get: operations["analytics_runs_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit-logs/": {
         parameters: {
             query?: never;
@@ -655,7 +759,7 @@ export interface paths {
         };
         /**
          * Rapport : performance des produits
-         * @description Par produit actif sur la période (défaut : 90 derniers jours, au plus 3 ans) : demande (unités, valeur), stock moyen, rotation, couverture et jours de rupture. Les classes ABC/XYZ et la précision des prévisions s'ajoutent avec les analyses.
+         * @description Par produit actif sur la période (défaut : 90 derniers jours, au plus 3 ans) : demande (unités, valeur), stock moyen, rotation, couverture, jours de rupture et classes ABC/XYZ de la dernière classification (filtre `abc_class`). La précision des prévisions s'ajoute avec le module de prévision.
          */
         get: operations["reports_product_performance_retrieve"];
         put?: never;
@@ -903,6 +1007,13 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * @description * `A` - A
+         *     * `B` - B
+         *     * `C` - C
+         * @enum {string}
+         */
+        AbcClassEnum: "A" | "B" | "C";
+        /**
          * @description * `CREATE` - Création
          *     * `UPDATE` - Modification
          *     * `ARCHIVE` - Archivage
@@ -959,6 +1070,42 @@ export interface components {
          * @enum {string}
          */
         AlertTypeEnum: "LOW_STOCK" | "OUT_OF_STOCK" | "CLASS_CHANGE";
+        AnalyticsRun: {
+            readonly id: number;
+            readonly module: components["schemas"]["RunModuleEnum"];
+            readonly module_display: string;
+            /**
+             * Statut
+             * @default QUEUED
+             */
+            readonly status: components["schemas"]["RunStatusEnum"];
+            readonly status_display: string;
+            readonly triggered_by: components["schemas"]["UserRef"] | null;
+            /**
+             * Mise en file
+             * Format: date-time
+             */
+            readonly created_at: string;
+            /**
+             * Début
+             * Format: date-time
+             */
+            readonly started_at: string | null;
+            /**
+             * Fin
+             * Format: date-time
+             */
+            readonly finished_at: string | null;
+            /** Format: double */
+            readonly duration_seconds: number | null;
+            /** Paramètres */
+            readonly parameters: unknown;
+            /** Résumé */
+            readonly summary: unknown;
+            /** Erreur */
+            readonly error: string;
+            readonly steps: components["schemas"]["RunStep"][];
+        };
         AuditActor: {
             id: number;
             full_name: string;
@@ -1063,6 +1210,97 @@ export interface components {
             current_password: string;
             new_password: string;
         };
+        Classification: {
+            readonly id: number;
+            readonly run_id: number;
+            /** Format: date-time */
+            readonly run_finished_at: string;
+            readonly product: components["schemas"]["ClassificationProduct"];
+            /** Classe ABC */
+            readonly abc_class: components["schemas"]["AbcClassEnum"];
+            /** Classe XYZ */
+            readonly xyz_class: components["schemas"]["XyzClassEnum"];
+            readonly cell: string;
+            /** Profil de demande */
+            readonly demand_profile: components["schemas"]["DemandProfileEnum"];
+            readonly demand_profile_display: string;
+            /** Demande */
+            readonly demand_qty: number;
+            /**
+             * Valeur consommée
+             * Format: decimal
+             */
+            readonly consumption_value: string;
+            /**
+             * Part de la valeur
+             * Format: decimal
+             */
+            readonly value_share: string;
+            /**
+             * Part cumulée
+             * Format: decimal
+             */
+            readonly cumulative_share: string;
+            /**
+             * CV mensuel
+             * Format: decimal
+             */
+            readonly cv: string | null;
+            /** Format: decimal */
+            readonly adi: string | null;
+            /**
+             * CV²
+             * Format: decimal
+             */
+            readonly cv2: string | null;
+            /** Classe ABC précédente */
+            readonly previous_abc_class: (components["schemas"]["AbcClassEnum"] | components["schemas"]["NullEnum"]) | null;
+            /** Classe XYZ précédente */
+            readonly previous_xyz_class: (components["schemas"]["XyzClassEnum"] | components["schemas"]["NullEnum"]) | null;
+            readonly previous_cell: string | null;
+            readonly class_changed: boolean;
+            readonly needs_attention: boolean;
+            /** Explication */
+            readonly explanation: string;
+            readonly advice: string;
+            /**
+             * Début de la période
+             * Format: date
+             */
+            readonly period_start: string;
+            /**
+             * Fin de la période
+             * Format: date
+             */
+            readonly period_end: string;
+        };
+        ClassificationMatrix: {
+            run_id: number | null;
+            /** Format: date-time */
+            finished_at: string | null;
+            /** Format: date */
+            period_start: string | null;
+            /** Format: date */
+            period_end: string | null;
+            /** Format: decimal */
+            total_value: string;
+            product_count: number;
+            explanations: string[];
+            cells: components["schemas"]["MatrixCell"][];
+        };
+        ClassificationProduct: {
+            readonly id: number;
+            /** Référence */
+            readonly reference: string;
+            /** Nom */
+            readonly name: string;
+            readonly category: string;
+            /**
+             * Prix unitaire
+             * Format: decimal
+             */
+            readonly unit_price: string;
+        };
         DashboardKpis: {
             active_products: number;
             /** @description Produits actifs créés depuis le 1er du mois. */
@@ -1096,6 +1334,15 @@ export interface components {
             to_process: components["schemas"]["ToProcess"];
             recent_movements: components["schemas"]["Movement"][];
         };
+        /**
+         * @description * `SMOOTH` - Régulière
+         *     * `ERRATIC` - Erratique
+         *     * `INTERMITTENT` - Intermittente
+         *     * `LUMPY` - Sporadique
+         *     * `NO_DEMAND` - Aucune demande
+         * @enum {string}
+         */
+        DemandProfileEnum: "SMOOTH" | "ERRATIC" | "INTERMITTENT" | "LUMPY" | "NO_DEMAND";
         DueOrdersGroup: {
             count: number;
             /** @description Les 5 commandes en cours attendues aujourd'hui ou en retard, la plus ancienne date prévue d'abord. */
@@ -1165,6 +1412,17 @@ export interface components {
             access: string;
             refresh: string;
             user: components["schemas"]["UserMe"];
+        };
+        MatrixCell: {
+            abc_class: string;
+            xyz_class: string;
+            product_count: number;
+            /** Format: decimal */
+            consumption_value: string;
+            /** Format: decimal */
+            value_share: string;
+            needs_attention: boolean;
+            advice: string;
         };
         MeasuredLeadTime: {
             /** Format: double */
@@ -1358,6 +1616,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["Alert"][];
         };
+        PaginatedAnalyticsRunList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["AnalyticsRun"][];
+        };
         PaginatedAuditLogList: {
             /** @example 123 */
             count: number;
@@ -1387,6 +1660,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Category"][];
+        };
+        PaginatedClassificationList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Classification"][];
         };
         PaginatedMovementList: {
             /** @example 123 */
@@ -1477,6 +1765,30 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["User"][];
+        };
+        Pareto: {
+            run_id: number | null;
+            /** Format: decimal */
+            total_value: string;
+            /** Format: double */
+            threshold_a: number | null;
+            /** Format: double */
+            threshold_b: number | null;
+            points: components["schemas"]["ParetoPoint"][];
+        };
+        ParetoPoint: {
+            readonly product: {
+                id: number;
+                reference: string;
+                name: string;
+            };
+            /** Format: decimal */
+            consumption_value: string;
+            /** Format: decimal */
+            value_share: string;
+            /** Format: decimal */
+            cumulative_share: string;
+            abc_class: string;
         };
         /** @description Modification, archivage (``is_active: false``) ou restauration d'une catégorie. */
         PatchedCategoryUpdateRequest: {
@@ -1732,6 +2044,10 @@ export interface components {
              * @description Valeur du stock : quantité multipliée par le prix unitaire.
              */
             readonly stock_value: string;
+            /** @description Classe ABC de la dernière classification (`null` avant la première). */
+            readonly abc_class: string | null;
+            /** @description Classe XYZ de la dernière classification (`null` avant la première). */
+            readonly xyz_class: string | null;
             /** Actif */
             readonly is_active: boolean;
             readonly description: string;
@@ -1779,6 +2095,10 @@ export interface components {
              * @description Valeur du stock : quantité multipliée par le prix unitaire.
              */
             readonly stock_value: string;
+            /** @description Classe ABC de la dernière classification (`null` avant la première). */
+            readonly abc_class: string | null;
+            /** @description Classe XYZ de la dernière classification (`null` avant la première). */
+            readonly xyz_class: string | null;
             /** Actif */
             readonly is_active: boolean;
         };
@@ -2016,6 +2336,65 @@ export interface components {
          * @enum {string}
          */
         RoleEnum: "ADMIN" | "MANAGER";
+        /**
+         * @description * `ABC_XYZ` - Classification ABC/XYZ
+         *     * `ALL` - Toutes les analyses
+         * @enum {string}
+         */
+        RunCreateModuleEnum: "ABC_XYZ" | "ALL";
+        RunCreateRequest: {
+            module: components["schemas"]["RunCreateModuleEnum"];
+            parameters?: components["schemas"]["RunParametersRequest"];
+        };
+        /**
+         * @description * `ABC_XYZ` - Classification ABC/XYZ
+         *     * `FORECAST` - Prévisions
+         *     * `REPLENISHMENT` - Réapprovisionnement
+         *     * `ANOMALIES` - Détection d'anomalies
+         *     * `ALL` - Toutes les analyses
+         * @enum {string}
+         */
+        RunModuleEnum: "ABC_XYZ" | "FORECAST" | "REPLENISHMENT" | "ANOMALIES" | "ALL";
+        /** @description Overrides accepted for a run; the other values come from ``SystemSettings``. */
+        RunParametersRequest: {
+            /** @description Période de la classification ABC/XYZ, en mois complets (3 à 36). */
+            classification_months?: number;
+        };
+        /**
+         * @description * `QUEUED` - En attente
+         *     * `RUNNING` - En cours
+         *     * `SUCCESS` - Terminée
+         *     * `FAILED` - Échouée
+         * @enum {string}
+         */
+        RunStatusEnum: "QUEUED" | "RUNNING" | "SUCCESS" | "FAILED";
+        RunStep: {
+            readonly id: number;
+            readonly module: components["schemas"]["RunModuleEnum"];
+            readonly module_display: string;
+            /**
+             * Statut
+             * @default QUEUED
+             */
+            readonly status: components["schemas"]["RunStatusEnum"];
+            readonly status_display: string;
+            /**
+             * Début
+             * Format: date-time
+             */
+            readonly started_at: string | null;
+            /**
+             * Fin
+             * Format: date-time
+             */
+            readonly finished_at: string | null;
+            /** Format: double */
+            readonly duration_seconds: number | null;
+            /** Résumé */
+            readonly summary: unknown;
+            /** Erreur */
+            readonly error: string;
+        };
         SetPasswordRequest: {
             new_password: string;
         };
@@ -2254,6 +2633,8 @@ export interface components {
         ToProcess: {
             open_alerts: components["schemas"]["OpenAlertsGroup"];
             due_orders: components["schemas"]["DueOrdersGroup"];
+            /** @description Produits à surveiller : forte valeur et demande peu prévisible (AY, AZ, BZ) ou classe changée à la dernière classification. */
+            watch_products: components["schemas"]["WatchProductsGroup"];
         };
         TokenPair: {
             access: string;
@@ -2341,6 +2722,20 @@ export interface components {
             readonly id: number;
             readonly full_name: string;
         };
+        WatchProductsGroup: {
+            count: number;
+            /** @description Classification utilisée (`null` avant la première). */
+            run_id: number | null;
+            /** @description Les 5 premiers : changements de classe d'abord, puis les cellules AY, AZ et BZ par valeur consommée. */
+            items: components["schemas"]["Classification"][];
+        };
+        /**
+         * @description * `X` - X
+         *     * `Y` - Y
+         *     * `Z` - Z
+         * @enum {string}
+         */
+        XyzClassEnum: "X" | "Y" | "Z";
     };
     responses: never;
     parameters: never;
@@ -2475,6 +2870,273 @@ export interface operations {
             };
             /** @description Alerte de stock, ou alerte déjà résolue. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    analytics_classifications_list: {
+        parameters: {
+            query?: {
+                /** @description Classes ABC : A, B, C. */
+                abc_class?: string[];
+                /** @description `true` avec `product` : toutes les exécutions (historique). */
+                all_runs?: boolean;
+                /** @description Catégories. */
+                category?: number[];
+                /** @description Cellules, ex. `AZ,BZ`. */
+                cell?: string[];
+                /** @description `true` : classe différente de l'exécution précédente. */
+                changed?: boolean;
+                /** @description Profils : SMOOTH, ERRATIC, INTERMITTENT, LUMPY, NO_DEMAND. */
+                demand_profile?: string[];
+                /** @description `true` : cellules AY, AZ et BZ. */
+                needs_attention?: boolean;
+                /** @description Quel champ utiliser pour classer les résultats. */
+                ordering?: string;
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+                /** @description Nombre de résultats à retourner par page. */
+                page_size?: number;
+                /** @description Produits. */
+                product?: number[];
+                /** @description Exécution ABC/XYZ (défaut : la dernière réussie). */
+                run?: number;
+                /** @description Un terme de recherche. */
+                search?: string;
+                /** @description Classes XYZ : X, Y, Z. */
+                xyz_class?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedClassificationList"];
+                };
+            };
+        };
+    };
+    analytics_classifications_matrix_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Exécution ABC/XYZ (défaut : la dernière réussie). */
+                run?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassificationMatrix"];
+                };
+            };
+            /** @description Données invalides. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    analytics_classifications_pareto_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Exécution ABC/XYZ (défaut : la dernière réussie). */
+                run?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pareto"];
+                };
+            };
+            /** @description Données invalides. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    analytics_runs_list: {
+        parameters: {
+            query?: {
+                /** @description Depuis ce jour (inclus). */
+                date_from?: string;
+                /** @description Jusqu'à ce jour (inclus). */
+                date_to?: string;
+                /** @description Modules : ABC_XYZ, FORECAST, REPLENISHMENT, ANOMALIES, ALL. */
+                module?: string[];
+                /** @description Quel champ utiliser pour classer les résultats. */
+                ordering?: string;
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+                /** @description Nombre de résultats à retourner par page. */
+                page_size?: number;
+                /** @description `true` : exécutions planifiées ou en ligne de commande (sans auteur). */
+                scheduled?: boolean;
+                /** @description Un terme de recherche. */
+                search?: string;
+                /** @description Statuts : QUEUED, RUNNING, SUCCESS, FAILED. */
+                status?: string[];
+                /** @description Identifiants des utilisateurs qui ont lancé. */
+                triggered_by?: number[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedAnalyticsRunList"];
+                };
+            };
+        };
+    };
+    analytics_runs_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunCreateRequest"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsRun"];
+                };
+            };
+            /** @description Données invalides. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Réservé aux administrateurs. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Une exécution du même module, ou une chaîne `ALL`, est déjà en attente ou en cours (le message donne son numéro). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    analytics_runs_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) valeur entière unique identifiant ce(cette) exécution d'analyse. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsRun"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Introuvable. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3099,6 +3761,8 @@ export interface operations {
     categories_products_list: {
         parameters: {
             query?: {
+                /** @description Classe ABC de la dernière classification : A, B, C (séparées par des virgules). */
+                abc_class?: string[];
                 /** @description Identifiants de catégories, séparés par des virgules. */
                 category?: number[];
                 /** @description `true` (par défaut) : objets actifs ; `false` : objets archivés. */
@@ -3115,6 +3779,8 @@ export interface operations {
                 stock_status?: string;
                 /** @description Identifiants de fournisseurs, séparés par des virgules. */
                 supplier?: number[];
+                /** @description Classe XYZ de la dernière classification : X, Y, Z (séparées par des virgules). */
+                xyz_class?: string[];
             };
             header?: never;
             path: {
@@ -3516,6 +4182,8 @@ export interface operations {
     products_list: {
         parameters: {
             query?: {
+                /** @description Classe ABC de la dernière classification : A, B, C (séparées par des virgules). */
+                abc_class?: string[];
                 /** @description Identifiants de catégories, séparés par des virgules. */
                 category?: number[];
                 /** @description `true` (par défaut) : objets actifs ; `false` : objets archivés. */
@@ -3532,6 +4200,8 @@ export interface operations {
                 stock_status?: string;
                 /** @description Identifiants de fournisseurs, séparés par des virgules. */
                 supplier?: number[];
+                /** @description Classe XYZ de la dernière classification : X, Y, Z (séparées par des virgules). */
+                xyz_class?: string[];
             };
             header?: never;
             path?: never;
@@ -4268,6 +4938,8 @@ export interface operations {
     reports_product_performance_retrieve: {
         parameters: {
             query?: {
+                /** @description Classes ABC de la dernière classification (A, B, C, séparées par des virgules). */
+                abc_class?: string;
                 /** @description Identifiants de catégories, séparés par des virgules. */
                 category?: string;
                 /** @description Premier jour (défaut : 90 jours avant `date_to`). */

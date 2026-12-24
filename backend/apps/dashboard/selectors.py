@@ -28,6 +28,7 @@ from django.db.models import (
 from django.db.models.functions import Coalesce, TruncDay, TruncMonth, TruncWeek
 from django.utils import timezone
 
+from apps.analytics.models import ATTENTION_CELLS
 from apps.catalog.models import Category, Product, StockStatus, Supplier
 from apps.catalog.selectors import STOCK_STATUS_Q, STOCK_VALUE
 from apps.inventory.models import (
@@ -78,8 +79,9 @@ def summary(now: datetime | None = None) -> dict[str, Any]:
     """KPIs with the facts behind their secondary line, the « À traiter » list (open
     alerts, stock-outs first; open orders due today or late) and the latest operations.
 
-    Recommendations, high-risk anomalies and the forecast summary join it with the
-    analytics modules (Phase 7).
+    « Produits à surveiller » = cells AY, AZ, BZ and the class changes of the latest
+    ABC/XYZ classification. Recommendations, high-risk anomalies and the forecast summary
+    join it with their analytics modules.
     """
     now = now or timezone.now()
     today = timezone.localdate(now)
@@ -153,9 +155,37 @@ def summary(now: datetime | None = None) -> dict[str, Any]:
                 "count": due_orders.count(),
                 "items": list(due_orders.order_by("expected_at", "ordered_at")[:TO_PROCESS_ITEMS]),
             },
+            "watch_products": watch_products(),
         },
         "recent_movements": list(
             movement_list().order_by("-occurred_at", "-id")[:RECENT_MOVEMENTS]
+        ),
+    }
+
+
+def watch_products() -> dict[str, Any]:
+    """Products to watch in the latest successful classification: class changes first,
+    then the attention cells (AY, AZ, BZ) by consumption value."""
+    from apps.analytics import selectors as analytics
+
+    run = analytics.latest_run()
+    if run is None:
+        return {"count": 0, "run_id": None, "items": []}
+    attention = Q()
+    for cell in ATTENTION_CELLS:
+        attention |= Q(abc_class=cell[0], xyz_class=cell[1])
+    changed = analytics.changed_q()
+    watched = analytics.classification_list().filter(run=run, product__is_active=True)
+    watched = watched.filter(attention | changed).annotate(
+        changed_first=Case(When(changed, then=Value(0)), default=Value(1))
+    )
+    return {
+        "count": watched.count(),
+        "run_id": run.pk,
+        "items": list(
+            watched.order_by("changed_first", "-consumption_value", "product__name")[
+                :TO_PROCESS_ITEMS
+            ]
         ),
     }
 

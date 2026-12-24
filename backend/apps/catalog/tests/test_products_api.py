@@ -149,6 +149,8 @@ def test_list_paginated_format(manager_client: APIClient) -> None:
         "stock_status",
         "stock_status_display",
         "stock_value",
+        "abc_class",
+        "xyz_class",
         "is_active",
     }
 

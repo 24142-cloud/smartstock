@@ -244,7 +244,7 @@ Cahier §5.2, §4 (« Consulter les quantités disponibles »), §6.4 (« Identi
 
 Les objets liés en lecture portent aussi `is_active` (`"category": {"id": 1, "name": "Alimentation", "is_active": true}`). La référence est enregistrée en majuscules et unique sans tenir compte de la casse. Une catégorie ou un fournisseur archivé est refusé (400 sur le champ) à la création, et à la restauration d'un produit. `effective_lead_time_days` = délai du produit, sinon délai déclaré du fournisseur.
 
-Champs livrés par phase : `abc_class`, `xyz_class`, `days_of_cover` (et leurs filtres / tri) avec les analyses (Phase 7) ; `initial_quantity`, `open_alerts`, `movements/` et `stock-history/` avec les mouvements (Phase 5, partie B) ; le refus 409 « ligne dans une commande en cours » et `quantity_on_order` avec les commandes (Phase 5, partie C) ; `insights/` avec les analyses (Phase 7). D'ici là ces champs sont absents de la réponse, jamais simulés.
+Champs livrés par phase : `abc_class` et `xyz_class` (classes de la dernière classification réussie, `null` avant la première ; filtres `abc_class` et `xyz_class`, plusieurs valeurs séparées par des virgules) avec la classification ABC/XYZ (Phase 7, partie A), `days_of_cover` (et son tri) avec les prévisions ; `initial_quantity`, `open_alerts`, `movements/` et `stock-history/` avec les mouvements (Phase 5, partie B) ; le refus 409 « ligne dans une commande en cours » et `quantity_on_order` avec les commandes (Phase 5, partie C) ; `insights/` avec les analyses (Phase 7). D'ici là ces champs sont absents de la réponse, jamais simulés.
 
 `initial_quantity` (facultatif, > 0) crée dans la même transaction un mouvement `ADJUSTMENT` commenté « Stock initial à la création du produit » — `quantity` n'est jamais écrit directement.
 
@@ -457,7 +457,8 @@ Cahier §5.7, §6.2 (« Afficher des recommandations dans le tableau de bord »)
   },
   "to_process": {
     "open_alerts": {"count": 9, "items": ["5 Alert ouvertes : ruptures d'abord, puis les plus récentes"]},
-    "due_orders": {"count": 3, "items": ["5 PurchaseOrder en cours attendues aujourd'hui ou en retard, la plus ancienne date prévue d'abord"]}
+    "due_orders": {"count": 3, "items": ["5 PurchaseOrder en cours attendues aujourd'hui ou en retard, la plus ancienne date prévue d'abord"]},
+    "watch_products": {"count": 4, "run_id": 89, "items": ["5 Classification : changements de classe d'abord, puis cellules AY, AZ, BZ par valeur consommée"]}
   },
   "recent_movements": ["10 derniers Movement"]
 }
@@ -466,7 +467,10 @@ Cahier §5.7, §6.2 (« Afficher des recommandations dans le tableau de bord »)
 - `stock_value_30_days_ago` : valeur du stock des produits actifs il y a 30 jours, aux prix
   unitaires actuels (valeur actuelle − valeur des mouvements depuis) — pour la variation.
 - `*_on_order` : produits concernés qui ont une ligne de commande en cours non soldée.
-- **Phase 7** : `to_process.recommendations` (recommandations HIGH), `to_process.high_risk_anomalies`
+- `watch_products` (« Produits à surveiller ») : produits actifs de la dernière classification
+  réussie dans les cellules `AY`, `AZ`, `BZ`, ou dont la classe a changé depuis l'exécution
+  précédente ; `run_id` vaut `null` avant la première classification.
+- **Phase 7, suite** : `to_process.recommendations` (recommandations HIGH), `to_process.high_risk_anomalies`
   (anomalies HIGH au statut NEW), `forecast_summary` (demande prévue sur 4 semaines, WAPE de la
   dernière exécution, produits à risque de rupture) et `analytics_updated_at` s'ajoutent avec les
   modules d'analyse — pas de champ vide d'ici là.
@@ -507,8 +511,8 @@ Par défaut, les listes de résultats renvoient ceux de la **dernière exécutio
 
 | Méthode | Chemin | Rôles | Paramètres / corps | Réponse | Codes |
 |---|---|---|---|---|---|
-| GET | `analytics/runs/` | Tous | `module`, `status`, `triggered_by`, `date_from`, `date_to` ; `ordering` (`created_at`, défaut `-created_at`) — seules les exécutions sans parent sont listées | paginée `AnalyticsRun` | 200 |
-| POST | `analytics/runs/` | Admin | `{module, parameters?}` — `parameters` peut surcharger `horizon_weeks` (1–12), `classification_months`, `simulation_months` | `AnalyticsRun` (statut `QUEUED`) | **202** ; 400 module ou paramètre invalide ; 403 ; **409** une exécution du même module (ou une chaîne `ALL`) est déjà `QUEUED` / `RUNNING` |
+| GET | `analytics/runs/` | Tous | `module`, `status` (plusieurs séparés par des virgules), `triggered_by`, `scheduled` (`true` = sans auteur : planification ou ligne de commande), `date_from`, `date_to` ; `ordering` (`created_at`, défaut `-created_at`) — seules les exécutions sans parent sont listées | paginée `AnalyticsRun` | 200 |
+| POST | `analytics/runs/` | Admin | `{module, parameters?}` — `module` parmi les modules disponibles (`ABC_XYZ`, `ALL` en partie A ; les autres s'ajoutent avec leur module) ; `parameters` peut surcharger `classification_months` (3–36), puis `horizon_weeks` (1–12) et `simulation_months` avec leurs modules | `AnalyticsRun` (statut `QUEUED`) | **202** ; 400 module ou paramètre invalide ; 403 ; **409** une exécution du même module (ou une chaîne `ALL`) est déjà `QUEUED` / `RUNNING` |
 | GET | `analytics/runs/{id}/` | Tous | — | `AnalyticsRun` | 200 ; 404 |
 
 `AnalyticsRun` :
@@ -531,6 +535,8 @@ Par défaut, les listes de résultats renvoient ceux de la **dernière exécutio
   ]
 }
 ```
+
+Chaque élément de `steps` porte aussi `module_display`, `status_display`, `started_at`, `finished_at` et `error`. `parameters` contient les valeurs effectivement utilisées (copie de `SystemSettings` + surcharges). Une exécution restée `QUEUED` / `RUNNING` plus de 30 min (worker arrêté) est marquée `FAILED` « Interrompue » au déclenchement suivant.
 
 Le frontend interroge `analytics/runs/{id}/` toutes les 2 s tant que le statut est `QUEUED` ou `RUNNING`.
 
@@ -656,20 +662,22 @@ Cahier §6.4.
 
 | Méthode | Chemin | Rôles | Paramètres | Réponse | Codes |
 |---|---|---|---|---|---|
-| GET | `analytics/classifications/` | Tous | `run`, `abc_class`, `xyz_class`, `cell` (ex. `AZ`), `demand_profile`, `needs_attention` (`true` = cellules `AY`, `AZ`, `BZ`), `changed` (`true` = classe différente de l'exécution précédente), `category`, `product`, `all_runs` (`true` avec `product` = historique des classes) ; `search` ; `ordering` (`consumption_value`, `cv`, `name`) | paginée `Classification` | 200 ; 400 |
-| GET | `analytics/classifications/matrix/` | Tous | `run` | `ClassificationMatrix` | 200 |
-| GET | `analytics/classifications/pareto/` | Tous | `run` | `ParetoData` | 200 |
+| GET | `analytics/classifications/` | Tous | `run`, `abc_class`, `xyz_class`, `cell` (ex. `AZ`), `demand_profile`, `needs_attention` (`true` = cellules `AY`, `AZ`, `BZ`), `changed` (`true` = classe différente de l'exécution précédente), `category`, `product`, `all_runs` (`true` avec `product` = historique des classes) ; `search` ; `ordering` (`consumption_value`, `cv`, `name`) | paginée `Classification` | 200 ; 400 (`all_runs` sans `product`) |
+| GET | `analytics/classifications/matrix/` | Tous | `run` | `ClassificationMatrix` | 200 ; 400 `run` inconnu |
+| GET | `analytics/classifications/pareto/` | Tous | `run` | `ParetoData` | 200 ; 400 `run` inconnu |
 
-`Classification` : `{id, run_id, product, abc_class, xyz_class, cell, demand_profile, demand_profile_display, demand_qty, consumption_value, value_share, cumulative_share, cv, adi, cv2, previous_abc_class, previous_xyz_class, class_changed, needs_attention, advice, period_start, period_end}`.
+`Classification` : `{id, run_id, run_finished_at, product: {id, reference, name, category, unit_price}, abc_class, xyz_class, cell, demand_profile, demand_profile_display, demand_qty, consumption_value, value_share, cumulative_share, cv, adi, cv2, previous_abc_class, previous_xyz_class, previous_cell, class_changed, needs_attention, explanation, advice, period_start, period_end}` — `explanation` est la phrase en français du produit (« Classe A : 9,8 % de la valeur consommée ; avec les produits qui le précèdent, 41,2 % du total (seuil 80 %). Classe X : demande mensuelle régulière (CV 0,21 ≤ 0,50). »). Sans exécution réussie, la liste est vide.
 
 `ClassificationMatrix` :
 
 ```json
 {
-  "run_id": 89, "period_start": "2025-12-01", "period_end": "2026-11-30",
-  "total_value": "38214500.00",
+  "run_id": 89, "finished_at": "2026-12-22T02:00:04+00:00",
+  "period_start": "2025-12-01", "period_end": "2026-11-30",
+  "total_value": "38214500.00", "product_count": 63,
+  "explanations": ["Classe A : 14 produits (22,2 %) représentent 79,6 % de la valeur consommée.", "…"],
   "cells": [
-    {"abc_class": "A", "xyz_class": "X", "product_count": 6, "value_share": "0.412",
+    {"abc_class": "A", "xyz_class": "X", "product_count": 6, "consumption_value": "15744374.00", "value_share": "0.412",
      "needs_attention": false, "advice": "Commandes régulières et fréquentes, contrôle serré, stock de sécurité réduit."},
     {"abc_class": "A", "xyz_class": "Z", "product_count": 2, "value_share": "0.071",
      "needs_attention": true, "advice": "Stock de sécurité plus élevé, surveillance rapprochée, revue hebdomadaire."}
@@ -677,9 +685,11 @@ Cahier §6.4.
 }
 ```
 
-Les 9 cellules sont toujours présentes (`product_count = 0` si vide). `needs_attention` est vrai pour `AY`, `AZ` et `BZ` (forte valeur et demande peu prévisible).
+Les 9 cellules sont toujours présentes (`product_count = 0` si vide ; `run_id` `null` avant la première classification). `needs_attention` est vrai pour `AY`, `AZ` et `BZ` (forte valeur et demande peu prévisible).
 
-`ParetoData` : `{run_id, total_value, threshold_a, threshold_b, points: [{product, consumption_value, cumulative_share, abc_class}]}` triés par valeur décroissante.
+`ParetoData` : `{run_id, total_value, threshold_a, threshold_b, points: [{product: {id, reference, name}, consumption_value, value_share, cumulative_share, abc_class}]}` triés par valeur décroissante.
+
+Règles de calcul (`abc_xyz.py`) : période = les `classification_months` derniers mois **complets** ; ABC sur la valeur consommée triée par ordre décroissant (part cumulée ≤ seuil A → A, ≤ seuil B → B, sinon C ; le premier produit avec une valeur est toujours A, un produit sans valeur toujours C) ; XYZ sur le CV de la demande **mensuelle**, mois antérieurs à la création du produit exclus (aucune demande → Z, « aucune demande ») ; profil Syntetos–Boylan sur la demande **hebdomadaire** (ADI 1,32, CV² 0,49). Une alerte `CLASS_CHANGE` est ouverte (ou mise à jour si elle est déjà ouverte) quand la cellule d'un produit change et que l'ancienne ou la nouvelle classe est A.
 
 ---
 
@@ -690,12 +700,12 @@ Cahier §5.8. Le format est choisi par `?format=` (renderers DRF personnalisés)
 | Méthode | Chemin | Rôles | Paramètres | Contenu | Codes |
 |---|---|---|---|---|---|
 | GET | `reports/stock-state/` | Tous | `format`, `category`, `supplier`, `stock_status` (`ok,low,out`) | Par produit actif : référence, nom, catégorie, fournisseur, quantité, seuil, prix, valeur, état ; totaux (produits, valeur, ruptures, stocks faibles) ; répartition par catégorie ; graphique « Valeur du stock par catégorie » (PDF) | 200 ; 400 (filtre ou format inconnu) |
-| GET | `reports/product-performance/` | Tous | `format`, `date_from`, `date_to` (défaut : les 90 jours jusqu'à aujourd'hui), `category`, `supplier` | Par produit actif : demande (unités, valeur), stock moyen, rotation, stock actuel, couverture (jours), jours de rupture ; répartition par catégorie ; graphiques « Demande par jour / semaine / mois » et « 10 produits les plus demandés » (PDF) | 200 ; 400 (dates incohérentes, dans le futur, période > 3 ans, format inconnu) |
+| GET | `reports/product-performance/` | Tous | `format`, `date_from`, `date_to` (défaut : les 90 jours jusqu'à aujourd'hui), `category`, `supplier`, `abc_class` (A, B, C) | Par produit actif : demande (unités, valeur), stock moyen, rotation, stock actuel, couverture (jours), jours de rupture, classe ABC/XYZ de la dernière classification ; répartition par catégorie ; graphiques « Demande par jour / semaine / mois » et « 10 produits les plus demandés » (PDF) | 200 ; 400 (dates incohérentes, dans le futur, période > 3 ans, format inconnu) |
 | GET | `reports/movements/` | Tous | `format`, `date_from`, `date_to` (obligatoires), `movement_type`, `reason`, `product`, `category`, `created_by` | Mouvements de la période par date (quantité signée, stock après, fournisseur / commande, auteur, commentaire) ; totaux par type et sorties par motif ; graphique « Entrées et sorties » (PDF) | 200 ; 400 (dates manquantes ou incohérentes, période > 3 ans, format inconnu, fichier trop long) |
 
 Plusieurs valeurs d'un filtre sont séparées par des virgules (`?category=1,3`) ; un identifiant inconnu est un 400 sur le champ (« Catégorie inconnue : 9. »). `created_by` n'accepte que les personnes qui ont saisi des mouvements (la liste « Saisi par ») : tout autre identifiant reçoit la même réponse qu'un identifiant inconnu. Dans le fichier Excel, tout texte est enregistré comme texte (jamais comme formule). Un `format` inconnu renvoie **400** `validation_error` (`errors.format` : « Format inconnu : choisissez json, pdf ou xlsx. »), grâce à une classe de négociation de contenu personnalisée (DRF renverrait 404). Toute erreur est rendue en JSON, même quand un fichier était demandé.
 
-Définitions (rappelées dans chaque fichier) : **demande** = sorties `SALE` et `INTERNAL_USE`, valorisées au prix unitaire actuel ; **stock moyen** = moyenne des stocks de fin de journée (à partir de la création du produit) ; **rotation** = demande ÷ stock moyen ; **couverture** = stock actuel ÷ demande moyenne par jour de la période ; **jours de rupture** = jours où le stock a été nul à un moment de la journée. Les colonnes classes ABC/XYZ (filtre `abc_class`) et précision des prévisions s'ajoutent avec les analyses (Phase 7).
+Définitions (rappelées dans chaque fichier) : **demande** = sorties `SALE` et `INTERNAL_USE`, valorisées au prix unitaire actuel ; **stock moyen** = moyenne des stocks de fin de journée (à partir de la création du produit) ; **rotation** = demande ÷ stock moyen ; **couverture** = stock actuel ÷ demande moyenne par jour de la période ; **jours de rupture** = jours où le stock a été nul à un moment de la journée. La colonne « Classe » (cellule ABC/XYZ, ex. `AX`, vide pour un produit pas encore classé) et le filtre `abc_class` viennent de la dernière classification ; la précision des prévisions s'ajoute avec le module de prévision.
 
 Limites (exports synchrones) : période de 3 ans au plus ; l'aperçu JSON contient les 200 premières lignes (`row_count`, `rows_truncated`) ; un PDF au plus 5 000 lignes, un fichier Excel 100 000 (écrit en continu) — au-delà, 400 sur `format` (« Trop de lignes pour un PDF : 12 345 lignes, 5 000 au plus. Réduisez la période, filtrez, ou téléchargez le fichier Excel. », vérifié pour les trois rapports avant de charger les lignes).
 

@@ -176,6 +176,368 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: Alerte de stock, ou alerte déjà résolue.
+  /api/v1/analytics/classifications/:
+    get:
+      operationId: analytics_classifications_list
+      description: 'Résultats de la dernière exécution réussie (ou de `run`), par
+        valeur consommée décroissante. `all_runs=true` avec `product` : historique
+        des classes du produit, de la plus récente à la plus ancienne. Recherche :
+        nom ou référence.'
+      summary: Classification ABC/XYZ des produits
+      parameters:
+      - in: query
+        name: abc_class
+        schema:
+          type: array
+          items:
+            type: string
+        description: 'Classes ABC : A, B, C.'
+        explode: false
+        style: form
+      - in: query
+        name: all_runs
+        schema:
+          type: boolean
+        description: '`true` avec `product` : toutes les exécutions (historique).'
+      - in: query
+        name: category
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Catégories.
+        explode: false
+        style: form
+      - in: query
+        name: cell
+        schema:
+          type: array
+          items:
+            type: string
+        description: Cellules, ex. `AZ,BZ`.
+        explode: false
+        style: form
+      - in: query
+        name: changed
+        schema:
+          type: boolean
+        description: '`true` : classe différente de l''exécution précédente.'
+      - in: query
+        name: demand_profile
+        schema:
+          type: array
+          items:
+            type: string
+        description: 'Profils : SMOOTH, ERRATIC, INTERMITTENT, LUMPY, NO_DEMAND.'
+        explode: false
+        style: form
+      - in: query
+        name: needs_attention
+        schema:
+          type: boolean
+        description: '`true` : cellules AY, AZ et BZ.'
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - in: query
+        name: product
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Produits.
+        explode: false
+        style: form
+      - in: query
+        name: run
+        schema:
+          type: integer
+        description: 'Exécution ABC/XYZ (défaut : la dernière réussie).'
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      - in: query
+        name: xyz_class
+        schema:
+          type: array
+          items:
+            type: string
+        description: 'Classes XYZ : X, Y, Z.'
+        explode: false
+        style: form
+      tags:
+      - Classification
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedClassificationList'
+          description: ''
+  /api/v1/analytics/classifications/matrix/:
+    get:
+      operationId: analytics_classifications_matrix_retrieve
+      description: 'Les 9 cellules (toujours présentes) : nombre de produits, part
+        de la valeur consommée et conseil de gestion ; `needs_attention` pour AY,
+        AZ et BZ. `run_id` est `null` tant qu''aucune classification n''a réussi.'
+      summary: Matrice ABC/XYZ
+      parameters:
+      - in: query
+        name: run
+        schema:
+          type: integer
+        description: 'Exécution ABC/XYZ (défaut : la dernière réussie).'
+      tags:
+      - Classification
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClassificationMatrix'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Données invalides.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+  /api/v1/analytics/classifications/pareto/:
+    get:
+      operationId: analytics_classifications_pareto_retrieve
+      description: Tous les produits par valeur consommée décroissante, avec la part
+        cumulée et la classe ABC ; seuils A et B de l'exécution.
+      summary: Courbe de Pareto
+      parameters:
+      - in: query
+        name: run
+        schema:
+          type: integer
+        description: 'Exécution ABC/XYZ (défaut : la dernière réussie).'
+      tags:
+      - Classification
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pareto'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Données invalides.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+  /api/v1/analytics/runs/:
+    get:
+      operationId: analytics_runs_list
+      description: 'Exécutions de premier niveau (une chaîne `ALL` porte ses étapes
+        dans `steps`), les plus récentes d''abord. `scheduled=true` : lancées par
+        la planification nocturne ou la ligne de commande.'
+      summary: Historique des analyses
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+        description: Depuis ce jour (inclus).
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+        description: Jusqu'à ce jour (inclus).
+      - in: query
+        name: module
+        schema:
+          type: array
+          items:
+            type: string
+        description: 'Modules : ABC_XYZ, FORECAST, REPLENISHMENT, ANOMALIES, ALL.'
+        explode: false
+        style: form
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - in: query
+        name: scheduled
+        schema:
+          type: boolean
+        description: '`true` : exécutions planifiées ou en ligne de commande (sans
+          auteur).'
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: array
+          items:
+            type: string
+        description: 'Statuts : QUEUED, RUNNING, SUCCESS, FAILED.'
+        explode: false
+        style: form
+      - in: query
+        name: triggered_by
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Identifiants des utilisateurs qui ont lancé.
+        explode: false
+        style: form
+      tags:
+      - Analyses
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAnalyticsRunList'
+          description: ''
+    post:
+      operationId: analytics_runs_create
+      description: Un module (`ABC_XYZ`) ou toute la chaîne (`ALL`). Réponse immédiate
+        (202) avec l'exécution en attente ; le calcul se fait en arrière-plan. `parameters`
+        peut surcharger `classification_months` (3 à 36).
+      summary: Lancer une analyse
+      tags:
+      - Analyses
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsRun'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Données invalides.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Réservé aux administrateurs.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Une exécution du même module, ou une chaîne `ALL`, est déjà
+            en attente ou en cours (le message donne son numéro).
+  /api/v1/analytics/runs/{id}/:
+    get:
+      operationId: analytics_runs_retrieve
+      description: À interroger toutes les 2 s tant que le statut est `QUEUED` ou
+        `RUNNING`.
+      summary: Détail et statut d'une analyse
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un(une) valeur entière unique identifiant ce(cette) exécution
+          d'analyse.
+        required: true
+      tags:
+      - Analyses
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsRun'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Introuvable.
   /api/v1/audit-logs/:
     get:
       operationId: audit_logs_list
@@ -769,6 +1131,16 @@ paths:
       summary: Produits d'une catégorie
       parameters:
       - in: query
+        name: abc_class
+        schema:
+          type: array
+          items:
+            type: string
+        description: 'Classe ABC de la dernière classification : A, B, C (séparées
+          par des virgules).'
+        explode: false
+        style: form
+      - in: query
         name: category
         schema:
           type: array
@@ -825,6 +1197,16 @@ paths:
           items:
             type: integer
         description: Identifiants de fournisseurs, séparés par des virgules.
+        explode: false
+        style: form
+      - in: query
+        name: xyz_class
+        schema:
+          type: array
+          items:
+            type: string
+        description: 'Classe XYZ de la dernière classification : X, Y, Z (séparées
+          par des virgules).'
         explode: false
         style: form
       tags:
@@ -1346,6 +1728,16 @@ paths:
       summary: Lister les produits
       parameters:
       - in: query
+        name: abc_class
+        schema:
+          type: array
+          items:
+            type: string
+        description: 'Classe ABC de la dernière classification : A, B, C (séparées
+          par des virgules).'
+        explode: false
+        style: form
+      - in: query
         name: category
         schema:
           type: array
@@ -1396,6 +1788,16 @@ paths:
           items:
             type: integer
         description: Identifiants de fournisseurs, séparés par des virgules.
+        explode: false
+        style: form
+      - in: query
+        name: xyz_class
+        schema:
+          type: array
+          items:
+            type: string
+        description: 'Classe XYZ de la dernière classification : X, Y, Z (séparées
+          par des virgules).'
         explode: false
         style: form
       tags:
@@ -2209,11 +2611,18 @@ paths:
     get:
       operationId: reports_product_performance_retrieve
       description: 'Par produit actif sur la période (défaut : 90 derniers jours,
-        au plus 3 ans) : demande (unités, valeur), stock moyen, rotation, couverture
-        et jours de rupture. Les classes ABC/XYZ et la précision des prévisions s''ajoutent
-        avec les analyses.'
+        au plus 3 ans) : demande (unités, valeur), stock moyen, rotation, couverture,
+        jours de rupture et classes ABC/XYZ de la dernière classification (filtre
+        `abc_class`). La précision des prévisions s''ajoute avec le module de prévision.'
       summary: 'Rapport : performance des produits'
       parameters:
+      - in: query
+        name: abc_class
+        schema:
+          type: string
+          minLength: 1
+        description: Classes ABC de la dernière classification (A, B, C, séparées
+          par des virgules).
       - in: query
         name: category
         schema:
@@ -3114,6 +3523,16 @@ paths:
           description: Utilisateur introuvable.
 components:
   schemas:
+    AbcClassEnum:
+      enum:
+      - A
+      - B
+      - C
+      type: string
+      description: |-
+        * `A` - A
+        * `B` - B
+        * `C` - C
     ActionEnum:
       enum:
       - CREATE
@@ -3244,6 +3663,85 @@ components:
         * `LOW_STOCK` - Stock faible
         * `OUT_OF_STOCK` - Rupture de stock
         * `CLASS_CHANGE` - Changement de classe
+    AnalyticsRun:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        module:
+          allOf:
+          - $ref: '#/components/schemas/RunModuleEnum'
+          readOnly: true
+        module_display:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/RunStatusEnum'
+          readOnly: true
+          default: QUEUED
+          title: Statut
+        status_display:
+          type: string
+          readOnly: true
+        triggered_by:
+          allOf:
+          - $ref: '#/components/schemas/UserRef'
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Mise en file
+        started_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Début
+        finished_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Fin
+        duration_seconds:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+        parameters:
+          readOnly: true
+          title: Paramètres
+        summary:
+          readOnly: true
+          title: Résumé
+        error:
+          type: string
+          readOnly: true
+          title: Erreur
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/RunStep'
+          readOnly: true
+      required:
+      - created_at
+      - duration_seconds
+      - error
+      - finished_at
+      - id
+      - module
+      - module_display
+      - parameters
+      - started_at
+      - status
+      - status_display
+      - steps
+      - summary
+      - triggered_by
     AuditActor:
       type: object
       properties:
@@ -3502,6 +4000,223 @@ components:
       required:
       - current_password
       - new_password
+    Classification:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        run_id:
+          type: integer
+          readOnly: true
+        run_finished_at:
+          type: string
+          format: date-time
+          readOnly: true
+        product:
+          allOf:
+          - $ref: '#/components/schemas/ClassificationProduct'
+          readOnly: true
+        abc_class:
+          allOf:
+          - $ref: '#/components/schemas/AbcClassEnum'
+          readOnly: true
+          title: Classe ABC
+        xyz_class:
+          allOf:
+          - $ref: '#/components/schemas/XyzClassEnum'
+          readOnly: true
+          title: Classe XYZ
+        cell:
+          type: string
+          readOnly: true
+        demand_profile:
+          allOf:
+          - $ref: '#/components/schemas/DemandProfileEnum'
+          readOnly: true
+          title: Profil de demande
+        demand_profile_display:
+          type: string
+          readOnly: true
+        demand_qty:
+          type: integer
+          readOnly: true
+          title: Demande
+        consumption_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Valeur consommée
+        value_share:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,6})?$
+          readOnly: true
+          title: Part de la valeur
+        cumulative_share:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,6})?$
+          readOnly: true
+          title: Part cumulée
+        cv:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,4})?$
+          readOnly: true
+          nullable: true
+          title: CV mensuel
+        adi:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,4})?$
+          readOnly: true
+          nullable: true
+        cv2:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,4})?$
+          readOnly: true
+          nullable: true
+          title: CV²
+        previous_abc_class:
+          readOnly: true
+          nullable: true
+          title: Classe ABC précédente
+          oneOf:
+          - $ref: '#/components/schemas/AbcClassEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        previous_xyz_class:
+          readOnly: true
+          nullable: true
+          title: Classe XYZ précédente
+          oneOf:
+          - $ref: '#/components/schemas/XyzClassEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        previous_cell:
+          type: string
+          readOnly: true
+          nullable: true
+        class_changed:
+          type: boolean
+          readOnly: true
+        needs_attention:
+          type: boolean
+          readOnly: true
+        explanation:
+          type: string
+          readOnly: true
+          title: Explication
+        advice:
+          type: string
+          readOnly: true
+        period_start:
+          type: string
+          format: date
+          readOnly: true
+          title: Début de la période
+        period_end:
+          type: string
+          format: date
+          readOnly: true
+          title: Fin de la période
+      required:
+      - abc_class
+      - adi
+      - advice
+      - cell
+      - class_changed
+      - consumption_value
+      - cumulative_share
+      - cv
+      - cv2
+      - demand_profile
+      - demand_profile_display
+      - demand_qty
+      - explanation
+      - id
+      - needs_attention
+      - period_end
+      - period_start
+      - previous_abc_class
+      - previous_cell
+      - previous_xyz_class
+      - product
+      - run_finished_at
+      - run_id
+      - value_share
+      - xyz_class
+    ClassificationMatrix:
+      type: object
+      properties:
+        run_id:
+          type: integer
+          nullable: true
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        period_start:
+          type: string
+          format: date
+          nullable: true
+        period_end:
+          type: string
+          format: date
+          nullable: true
+        total_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        product_count:
+          type: integer
+        explanations:
+          type: array
+          items:
+            type: string
+        cells:
+          type: array
+          items:
+            $ref: '#/components/schemas/MatrixCell'
+      required:
+      - cells
+      - explanations
+      - finished_at
+      - period_end
+      - period_start
+      - product_count
+      - run_id
+      - total_value
+    ClassificationProduct:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+          title: Référence
+        name:
+          type: string
+          readOnly: true
+          title: Nom
+        category:
+          type: string
+          readOnly: true
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Prix unitaire
+      required:
+      - category
+      - id
+      - name
+      - reference
+      - unit_price
     DashboardKpis:
       type: object
       properties:
@@ -3573,6 +4288,20 @@ components:
       - kpis
       - recent_movements
       - to_process
+    DemandProfileEnum:
+      enum:
+      - SMOOTH
+      - ERRATIC
+      - INTERMITTENT
+      - LUMPY
+      - NO_DEMAND
+      type: string
+      description: |-
+        * `SMOOTH` - Régulière
+        * `ERRATIC` - Erratique
+        * `INTERMITTENT` - Intermittente
+        * `LUMPY` - Sporadique
+        * `NO_DEMAND` - Aucune demande
     DueOrdersGroup:
       type: object
       properties:
@@ -3711,6 +4440,35 @@ components:
       - access
       - refresh
       - user
+    MatrixCell:
+      type: object
+      properties:
+        abc_class:
+          type: string
+        xyz_class:
+          type: string
+        product_count:
+          type: integer
+        consumption_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        value_share:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,6})?$
+        needs_attention:
+          type: boolean
+        advice:
+          type: string
+      required:
+      - abc_class
+      - advice
+      - consumption_value
+      - needs_attention
+      - product_count
+      - value_share
+      - xyz_class
     MeasuredLeadTime:
       type: object
       properties:
@@ -4127,6 +4885,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Alert'
+    PaginatedAnalyticsRunList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalyticsRun'
     PaginatedAuditLogList:
       type: object
       required:
@@ -4173,6 +4954,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Category'
+    PaginatedClassificationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Classification'
     PaginatedMovementList:
       type: object
       required:
@@ -4311,6 +5115,71 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/User'
+    Pareto:
+      type: object
+      properties:
+        run_id:
+          type: integer
+          nullable: true
+        total_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        threshold_a:
+          type: number
+          format: double
+          nullable: true
+        threshold_b:
+          type: number
+          format: double
+          nullable: true
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/ParetoPoint'
+      required:
+      - points
+      - run_id
+      - threshold_a
+      - threshold_b
+      - total_value
+    ParetoPoint:
+      type: object
+      properties:
+        product:
+          type: object
+          properties:
+            id:
+              type: integer
+            reference:
+              type: string
+            name:
+              type: string
+          required:
+          - id
+          - reference
+          - name
+          readOnly: true
+        consumption_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        value_share:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,6})?$
+        cumulative_share:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,6})?$
+        abc_class:
+          type: string
+      required:
+      - abc_class
+      - consumption_value
+      - cumulative_share
+      - product
+      - value_share
     PatchedCategoryUpdateRequest:
       type: object
       description: 'Modification, archivage (``is_active: false``) ou restauration
@@ -4737,6 +5606,16 @@ components:
           pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
           readOnly: true
           description: 'Valeur du stock : quantité multipliée par le prix unitaire.'
+        abc_class:
+          type: string
+          readOnly: true
+          nullable: true
+          description: Classe ABC de la dernière classification (`null` avant la première).
+        xyz_class:
+          type: string
+          readOnly: true
+          nullable: true
+          description: Classe XYZ de la dernière classification (`null` avant la première).
         is_active:
           type: boolean
           readOnly: true
@@ -4775,6 +5654,7 @@ components:
           readOnly: true
           title: Modifié le
       required:
+      - abc_class
       - category
       - created_at
       - description
@@ -4794,6 +5674,7 @@ components:
       - supplier
       - unit_price
       - updated_at
+      - xyz_class
     ProductList:
       type: object
       description: Produit dans une liste (``ProductListItem``).
@@ -4844,11 +5725,22 @@ components:
           pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
           readOnly: true
           description: 'Valeur du stock : quantité multipliée par le prix unitaire.'
+        abc_class:
+          type: string
+          readOnly: true
+          nullable: true
+          description: Classe ABC de la dernière classification (`null` avant la première).
+        xyz_class:
+          type: string
+          readOnly: true
+          nullable: true
+          description: Classe XYZ de la dernière classification (`null` avant la première).
         is_active:
           type: boolean
           readOnly: true
           title: Actif
       required:
+      - abc_class
       - category
       - id
       - is_active
@@ -4861,6 +5753,7 @@ components:
       - stock_value
       - supplier
       - unit_price
+      - xyz_class
     ProductRef:
       type: object
       properties:
@@ -5409,6 +6302,116 @@ components:
       description: |-
         * `ADMIN` - Administrateur
         * `MANAGER` - Gestionnaire de stock
+    RunCreateModuleEnum:
+      enum:
+      - ABC_XYZ
+      - ALL
+      type: string
+      description: |-
+        * `ABC_XYZ` - Classification ABC/XYZ
+        * `ALL` - Toutes les analyses
+    RunCreateRequest:
+      type: object
+      properties:
+        module:
+          $ref: '#/components/schemas/RunCreateModuleEnum'
+        parameters:
+          $ref: '#/components/schemas/RunParametersRequest'
+      required:
+      - module
+    RunModuleEnum:
+      enum:
+      - ABC_XYZ
+      - FORECAST
+      - REPLENISHMENT
+      - ANOMALIES
+      - ALL
+      type: string
+      description: |-
+        * `ABC_XYZ` - Classification ABC/XYZ
+        * `FORECAST` - Prévisions
+        * `REPLENISHMENT` - Réapprovisionnement
+        * `ANOMALIES` - Détection d'anomalies
+        * `ALL` - Toutes les analyses
+    RunParametersRequest:
+      type: object
+      description: Overrides accepted for a run; the other values come from ``SystemSettings``.
+      properties:
+        classification_months:
+          type: integer
+          maximum: 36
+          minimum: 3
+          description: Période de la classification ABC/XYZ, en mois complets (3 à
+            36).
+    RunStatusEnum:
+      enum:
+      - QUEUED
+      - RUNNING
+      - SUCCESS
+      - FAILED
+      type: string
+      description: |-
+        * `QUEUED` - En attente
+        * `RUNNING` - En cours
+        * `SUCCESS` - Terminée
+        * `FAILED` - Échouée
+    RunStep:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        module:
+          allOf:
+          - $ref: '#/components/schemas/RunModuleEnum'
+          readOnly: true
+        module_display:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/RunStatusEnum'
+          readOnly: true
+          default: QUEUED
+          title: Statut
+        status_display:
+          type: string
+          readOnly: true
+        started_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Début
+        finished_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Fin
+        duration_seconds:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+        summary:
+          readOnly: true
+          title: Résumé
+        error:
+          type: string
+          readOnly: true
+          title: Erreur
+      required:
+      - duration_seconds
+      - error
+      - finished_at
+      - id
+      - module
+      - module_display
+      - started_at
+      - status
+      - status_display
+      - summary
     SetPasswordRequest:
       type: object
       properties:
@@ -5817,9 +6820,15 @@ components:
           $ref: '#/components/schemas/OpenAlertsGroup'
         due_orders:
           $ref: '#/components/schemas/DueOrdersGroup'
+        watch_products:
+          allOf:
+          - $ref: '#/components/schemas/WatchProductsGroup'
+          description: 'Produits à surveiller : forte valeur et demande peu prévisible
+            (AY, AZ, BZ) ou classe changée à la dernière classification.'
       required:
       - due_orders
       - open_alerts
+      - watch_products
     TokenPair:
       type: object
       properties:
@@ -6016,6 +7025,35 @@ components:
       required:
       - full_name
       - id
+    WatchProductsGroup:
+      type: object
+      properties:
+        count:
+          type: integer
+        run_id:
+          type: integer
+          nullable: true
+          description: Classification utilisée (`null` avant la première).
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Classification'
+          description: 'Les 5 premiers : changements de classe d''abord, puis les
+            cellules AY, AZ et BZ par valeur consommée.'
+      required:
+      - count
+      - items
+      - run_id
+    XyzClassEnum:
+      enum:
+      - X
+      - Y
+      - Z
+      type: string
+      description: |-
+        * `X` - X
+        * `Y` - Y
+        * `Z` - Z
   securitySchemes:
     jwtAuth:
       type: http

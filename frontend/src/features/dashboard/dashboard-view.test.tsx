@@ -73,6 +73,7 @@ const SUMMARY: DashboardSummary = {
       ],
     },
     due_orders: { count: 0, items: [] },
+    watch_products: { count: 0, run_id: null, items: [] },
   },
   recent_movements: [],
 };

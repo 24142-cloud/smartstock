@@ -23,7 +23,7 @@ from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.catalog.models import Category, Product, StockStatus, Supplier, stock_status_of
-from apps.catalog.selectors import STOCK_STATUS_Q, product_list
+from apps.catalog.selectors import STOCK_STATUS_Q, latest_class, product_list
 from apps.core import formatting as fr
 from apps.core.models import SystemSettings
 from apps.inventory.models import MovementType, OutReason, StockMovement
@@ -288,6 +288,7 @@ PERFORMANCE_COLUMNS = [
     Column("quantity", "Stock actuel", Kind.INT),
     Column("cover_days", "Couverture (jours)", Kind.INT, weight=1.1),
     Column("stockout_days", "Jours de rupture", Kind.INT, weight=1.1),
+    Column("abc_xyz", "Classe", Kind.CODE, weight=0.8),
 ]
 
 
@@ -340,11 +341,20 @@ def product_performance(
     date_to: date,
     categories: list[Category] | None = None,
     suppliers: list[Supplier] | None = None,
+    abc_classes: list[str] | None = None,
     max_rows: int | None = None,
 ) -> Report:
-    """Demand, average stock, turnover, days of cover and stock-out days per product."""
-    products_qs = Product.objects.select_related("category").filter(is_active=True)
+    """Demand, average stock, turnover, days of cover, stock-out days and the ABC/XYZ
+    classes of the latest classification per product."""
+    products_qs = (
+        Product.objects.select_related("category")
+        .filter(is_active=True)
+        .annotate(abc_class=latest_class("abc_class"), xyz_class=latest_class("xyz_class"))
+    )
     filters: list[Filter] = []
+    if abc_classes:
+        products_qs = products_qs.filter(abc_class__in=abc_classes)
+        filters.append(Filter("Classes ABC", ", ".join(sorted(abc_classes))))
     if categories:
         products_qs = products_qs.filter(category__in=categories)
         filters.append(Filter("Catégories", _names(categories, "catégories")))
@@ -391,6 +401,9 @@ def product_performance(
                 "quantity": product.quantity,
                 "cover_days": int(product.quantity / daily_demand) if daily_demand else None,
                 "stockout_days": walk.stockout_days,
+                "abc_xyz": f"{product.abc_class}{product.xyz_class}"  # pyright: ignore[reportAttributeAccessIssue]
+                if product.abc_class  # pyright: ignore[reportAttributeAccessIssue]
+                else None,
             }
         )
     rows.sort(key=lambda row: (-row["demand_value"], fr.sort_key(row["name"])))
@@ -436,8 +449,8 @@ def product_performance(
         **_header(
             "performance-des-produits",
             "Performance des produits",
-            "Demande, rotation, couverture et jours de rupture de chaque produit actif "
-            "sur la période.",
+            "Demande, rotation, couverture, jours de rupture et classe ABC/XYZ de chaque "
+            "produit actif sur la période.",
         ),
         period=(date_from, date_to),
         filters=filters,
@@ -484,6 +497,8 @@ def product_performance(
             "Stock moyen : moyenne des stocks de fin de journée. Rotation : demande ÷ stock moyen.",
             "Couverture : stock actuel ÷ demande moyenne par jour de la période.",
             "Jours de rupture : jours où le stock a été nul à un moment de la journée.",
+            "Classe : classification ABC/XYZ la plus récente (A = forte valeur consommée, "
+            "X = demande régulière) ; vide pour un produit pas encore classé.",
         ],
     )
 

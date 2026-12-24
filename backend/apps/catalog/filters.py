@@ -20,6 +20,10 @@ class NumberInFilter(filters.BaseInFilter, filters.NumberFilter):
     pass
 
 
+class CharInFilter(filters.BaseInFilter, filters.CharFilter):
+    pass
+
+
 class ActiveByDefaultFilterSet(filters.FilterSet):
     is_active = filters.BooleanFilter(
         help_text="`true` (par défaut) : objets actifs ; `false` : objets archivés."
@@ -50,6 +54,12 @@ class ProductFilter(ActiveByDefaultFilterSet):
     stock_status = filters.CharFilter(
         method="filter_stock_status",
         help_text="État du stock : `ok`, `low`, `out` (plusieurs séparés par des virgules).",
+    )
+    abc_class = CharInFilter(
+        help_text="Classe ABC de la dernière classification : A, B, C (séparées par des virgules)."
+    )
+    xyz_class = CharInFilter(
+        help_text="Classe XYZ de la dernière classification : X, Y, Z (séparées par des virgules)."
     )
 
     class Meta:

@@ -114,6 +114,11 @@ class StockStateQuerySerializer(CatalogFiltersMixin):
 
 
 class ProductPerformanceQuerySerializer(CatalogFiltersMixin):
+    abc_class = ChoicesField(
+        choices=["A", "B", "C"],
+        required=False,
+        help_text="Classes ABC de la dernière classification (A, B, C, séparées par des virgules).",
+    )
     date_from = serializers.DateField(
         required=False,
         error_messages=DATE_ERRORS,

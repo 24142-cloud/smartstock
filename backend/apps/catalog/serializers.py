@@ -167,6 +167,16 @@ class ProductListSerializer(serializers.ModelSerializer):
         read_only=True,
         help_text="Valeur du stock : quantité multipliée par le prix unitaire.",
     )
+    abc_class = serializers.CharField(
+        read_only=True,
+        allow_null=True,
+        help_text="Classe ABC de la dernière classification (`null` avant la première).",
+    )
+    xyz_class = serializers.CharField(
+        read_only=True,
+        allow_null=True,
+        help_text="Classe XYZ de la dernière classification (`null` avant la première).",
+    )
 
     class Meta:
         model = Product
@@ -182,6 +192,8 @@ class ProductListSerializer(serializers.ModelSerializer):
             "stock_status",
             "stock_status_display",
             "stock_value",
+            "abc_class",
+            "xyz_class",
             "is_active",
         ]
         read_only_fields = fields

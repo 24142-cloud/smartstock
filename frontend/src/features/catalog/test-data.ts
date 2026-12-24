@@ -51,6 +51,8 @@ export const PRODUCT: ProductListItem = {
   stock_status: "low",
   stock_status_display: "Stock faible",
   stock_value: "2520.00",
+  abc_class: "B",
+  xyz_class: "Y",
   is_active: true,
 };
 

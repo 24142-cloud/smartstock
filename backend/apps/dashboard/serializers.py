@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from rest_framework import serializers
 
+from apps.analytics.serializers import ClassificationSerializer
 from apps.dashboard.selectors import CHART_PERIODS, TO_PROCESS_ITEMS
 from apps.inventory.serializers import (
     AlertProductSerializer,
@@ -67,9 +68,25 @@ class DueOrdersGroupSerializer(serializers.Serializer):
     )
 
 
+class WatchProductsGroupSerializer(serializers.Serializer):
+    count = serializers.IntegerField()
+    run_id = serializers.IntegerField(
+        allow_null=True, help_text="Classification utilisée (`null` avant la première)."
+    )
+    items = ClassificationSerializer(
+        many=True,
+        help_text=f"Les {TO_PROCESS_ITEMS} premiers : changements de classe d'abord, puis les "
+        "cellules AY, AZ et BZ par valeur consommée.",
+    )
+
+
 class ToProcessSerializer(serializers.Serializer):
     open_alerts = OpenAlertsGroupSerializer()
     due_orders = DueOrdersGroupSerializer()
+    watch_products = WatchProductsGroupSerializer(
+        help_text="Produits à surveiller : forte valeur et demande peu prévisible (AY, AZ, BZ) "
+        "ou classe changée à la dernière classification."
+    )
 
 
 class DashboardSummarySerializer(serializers.Serializer):

@@ -142,8 +142,9 @@ class ProductPerformanceReportView(ReportView):
     @report_schema(
         "Rapport : performance des produits",
         "Par produit actif sur la période (défaut : 90 derniers jours, au plus 3 ans) : "
-        "demande (unités, valeur), stock moyen, rotation, couverture et jours de rupture. "
-        "Les classes ABC/XYZ et la précision des prévisions s'ajoutent avec les analyses.",
+        "demande (unités, valeur), stock moyen, rotation, couverture, jours de rupture et "
+        "classes ABC/XYZ de la dernière classification (filtre `abc_class`). La précision "
+        "des prévisions s'ajoute avec le module de prévision.",
         ProductPerformanceQuerySerializer,
     )
     def get(self, request: Request) -> Response:
@@ -155,6 +156,7 @@ class ProductPerformanceReportView(ReportView):
             date_to=params["date_to"],
             categories=params.get("category"),
             suppliers=params.get("supplier"),
+            abc_classes=params.get("abc_class"),
             max_rows=selectors.MAX_ROWS.get(file_format),
         )
 
