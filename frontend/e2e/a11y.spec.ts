@@ -133,6 +133,8 @@ for (const theme of ["light", "dark"] as const) {
         await expect(page.getByRole("heading", { level: 1, name: "Journal" })).toBeVisible();
         await expect(page.getByRole("row").nth(1)).toBeVisible();
         await expectAccessible(page);
+        // A short window, so the sheet scrolls: its body must be reachable by keyboard.
+        await page.setViewportSize({ width: 1280, height: 420 });
         await page
           .getByRole("button", { name: /^Détails : / })
           .first()

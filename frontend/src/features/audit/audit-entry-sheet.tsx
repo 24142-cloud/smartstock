@@ -133,7 +133,13 @@ export function AuditEntrySheet({ id, onClose }: { id: number | null; onClose: (
               : "Chargement de l'entrée…"}
           </SheetDescription>
         </SheetHeader>
-        <div className="flex-1 overflow-y-auto p-5">
+        {/* Focusable, so a long entry can be scrolled with the keyboard. */}
+        <div
+          className="flex-1 overflow-y-auto p-5 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+          tabIndex={0}
+          role="region"
+          aria-label="Détail de l'entrée"
+        >
           {query.isPending ? (
             <div className="flex flex-col gap-3" aria-busy="true">
               <Skeleton className="h-44 rounded-xl" />
