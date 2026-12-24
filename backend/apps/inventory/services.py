@@ -136,10 +136,11 @@ def recompute_quantity(product: Product) -> int:
 # ─── Alerts ───────────────────────────────────────────────────────────
 
 
-def _stock_alert_message(alert_type: str, product: Product) -> str:
+def stock_alert_message(alert_type: str, quantity: int, min_threshold: int) -> str:
+    """The text of a ``LOW_STOCK`` or ``OUT_OF_STOCK`` alert."""
     if alert_type == AlertType.OUT_OF_STOCK:
         return "Rupture de stock : plus aucune unité disponible."
-    return f"Stock faible : {_units(product.quantity)} pour un seuil de {product.min_threshold}."
+    return f"Stock faible : {_units(quantity)} pour un seuil de {min_threshold}."
 
 
 def evaluate_stock_alerts(product: Product) -> list[Alert]:
@@ -167,7 +168,7 @@ def evaluate_stock_alerts(product: Product) -> list[Alert]:
     alert = Alert.objects.create(
         product=product,
         type=wanted,
-        message=_stock_alert_message(wanted, product),
+        message=stock_alert_message(wanted, product.quantity, product.min_threshold),
         context={"quantity": product.quantity, "min_threshold": product.min_threshold},
         created_at=now,
     )

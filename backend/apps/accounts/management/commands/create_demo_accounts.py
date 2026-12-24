@@ -33,11 +33,13 @@ DEMO_ACCOUNTS = (
 )
 
 
-def ensure_demo_accounts(password: str) -> list[User]:
-    """Create or reset every demo account; returns them in ``DEMO_ACCOUNTS`` order."""
+def ensure_demo_accounts(
+    password: str, accounts: tuple[DemoAccount, ...] = DEMO_ACCOUNTS
+) -> list[User]:
+    """Create or reset each of ``accounts``; returns them in the same order."""
     users: list[User] = []
     with transaction.atomic():
-        for account in DEMO_ACCOUNTS:
+        for account in accounts:
             user = User.objects.filter(email__iexact=account.email).first() or User(
                 email=account.email
             )

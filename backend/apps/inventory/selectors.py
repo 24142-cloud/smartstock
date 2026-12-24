@@ -55,6 +55,24 @@ def alert_list() -> QuerySet[Alert]:
     return Alert.objects.select_related("product", "resolved_by")
 
 
+def stock_inconsistencies() -> list[dict[str, Any]]:
+    """Products whose stored quantity differs from the sum of their movements.
+
+    Empty when the stock is consistent; read by the consistency check of
+    ``seed_demo_data`` and by the ``STOCK_INCONSISTENCY`` anomaly rule.
+    """
+    movements = StockMovement.objects.filter(product=OuterRef("pk")).order_by().values("product")
+    rows = (
+        Product.objects.annotate(
+            recomputed=Coalesce(Subquery(movements.annotate(total=Sum(DELTA)).values("total")), 0)
+        )
+        .exclude(quantity=F("recomputed"))
+        .order_by("pk")
+        .values("pk", "reference", "quantity", "recomputed")
+    )
+    return list(rows)
+
+
 def stock_history(product: Product, days: int) -> dict[str, Any]:
     """End-of-day stock for the last ``days`` days (local time), oldest first.
 

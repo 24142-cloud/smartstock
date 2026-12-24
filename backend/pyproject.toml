@@ -30,6 +30,9 @@ ignore = [
   "RUF012",   # mutable class attributes are idiomatic in Django / DRF classes
 ]
 
+# « 20 × 500 g » is how packaging is written in French.
+allowed-confusables = ["×"]
+
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101", "S105", "S106"]   # assert and fake passwords in tests
 "config/settings/*.py" = ["F405"]

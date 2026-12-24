@@ -63,7 +63,7 @@ cp .env.example .env            # valeurs de développement prêtes à l'emploi
 # Services backend dans Docker
 docker compose up -d --build db redis backend worker beat
 docker compose exec backend python manage.py migrate
-docker compose exec backend python manage.py create_demo_accounts   # comptes de démonstration
+docker compose exec backend python manage.py seed_demo_data --months 18 --seed 42   # données et comptes de démonstration
 
 # Frontend en natif (rechargement rapide)
 cd frontend
@@ -80,19 +80,41 @@ Hooks Git (facultatif, recommandé) : `pip install pre-commit && pre-commit inst
 cp .env.example .env
 docker compose up --build       # http://localhost:3000, API sur http://localhost:8000
 docker compose exec backend python manage.py migrate
-docker compose exec backend python manage.py create_demo_accounts
+docker compose exec backend python manage.py seed_demo_data --months 18 --seed 42
 ```
+
+### Données de démonstration
+
+`seed_demo_data` crée une entreprise réaliste — un grossiste de Nouakchott, « Comptoir
+Ennour » : 8 catégories, 10 fournisseurs (+222, délais propres à chacun), 63 produits
+en MRU — puis rejoue 18 mois d'activité jusqu'à aujourd'hui (une quinzaine de secondes) :
+
+- environ 50 000 mouvements saisis par cinq personnes pendant les jours et heures ouvrés
+  (Paramètres), avec les pics du Ramadan, de la Tabaski et de l'été aux vraies dates ;
+- des commandes passées au seuil, reçues après le délai réel du fournisseur (parfois en
+  retard, partiellement ou annulées), quelques-unes encore en cours ;
+- des ruptures occasionnelles, les alertes et le journal d'audit qui en découlent ;
+- environ 1,5 % d'anomalies injectées, listées dans
+  `docs/evaluation/injected_anomalies.csv` (vérité terrain de l'évaluation).
+
+Le résultat est le même pour une même graine et un même jour. `--reset` vide les données
+existantes et recommence (les identifiants repartent de 1) ; sans lui, la commande
+refuse une base qui contient déjà des données. Elle est refusée avec les réglages de
+production et se termine par un contrôle de cohérence (stock = somme des mouvements,
+commandes, alertes, journal). Options : `--months`, `--seed`, `--products`,
+`--anomalies-csv`, `--password`.
 
 ### Comptes de démonstration
 
-`create_demo_accounts` crée (ou remet à zéro) deux comptes et affiche leurs identifiants.
-Le mot de passe est celui de `DEMO_PASSWORD` dans `.env` (`--password` pour en choisir un
-autre).
+`seed_demo_data` (ou `create_demo_accounts`, pour les seuls comptes administrateur et
+gestionnaire) crée ou remet à zéro les comptes et affiche leurs identifiants. Le mot de
+passe est celui de `DEMO_PASSWORD` dans `.env` (`--password` pour en choisir un autre).
 
 | Rôle | Email | Mot de passe |
 |---|---|---|
 | Administrateur | `admin@smartstock.mr` | valeur de `DEMO_PASSWORD` |
 | Gestionnaire de stock | `gestionnaire@smartstock.mr` | valeur de `DEMO_PASSWORD` |
+| Gestionnaires (équipe) | `fatimetou@`, `cheikh@`, `aichetou@smartstock.mr` | valeur de `DEMO_PASSWORD` |
 
 Un mot de passe oublié est réinitialisé par un administrateur (page Utilisateurs →
 « Définir le mot de passe »).

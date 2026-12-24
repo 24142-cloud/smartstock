@@ -1,0 +1,711 @@
+movement_id,kind,group,product_reference,occurred_at,user_email,quantity,description
+196,OFF_HOURS,2,BOI-001,2025-06-25T02:44:05+00:00,gestionnaire@smartstock.mr,11,Sortie en pleine nuit.
+243,LARGE_OUT,1,ALI-018,2025-06-25T11:51:33+00:00,gestionnaire@smartstock.mr,24,Sortie très supérieure à l'usage.
+296,LOSS_SPIKE,3,BOI-001,2025-06-25T16:35:12+00:00,cheikh@smartstock.mr,51,Perte inhabituelle.
+451,OFF_HOURS,4,BOI-001,2025-06-26T23:49:53+00:00,fatimetou@smartstock.mr,6,Sortie en pleine nuit.
+574,OFF_HOURS,5,ALI-007,2025-06-30T04:29:26+00:00,gestionnaire@smartstock.mr,1,Sortie en pleine nuit.
+600,LARGE_ADJUSTMENT,6,ALI-018,2025-06-30T10:14:40+00:00,fatimetou@smartstock.mr,-39,"Ajustement important, motif vague."
+707,BURST,8,BOI-001,2025-07-01T08:40:18+00:00,cheikh@smartstock.mr,5,Rafale de sorties par une même personne.
+711,BURST,8,BOI-001,2025-07-01T08:48:09+00:00,cheikh@smartstock.mr,6,Rafale de sorties par une même personne.
+713,BURST,8,BOI-001,2025-07-01T08:53:35+00:00,cheikh@smartstock.mr,4,Rafale de sorties par une même personne.
+715,BURST,8,BOI-001,2025-07-01T09:00:14+00:00,cheikh@smartstock.mr,10,Rafale de sorties par une même personne.
+716,BURST,8,BOI-001,2025-07-01T09:04:22+00:00,cheikh@smartstock.mr,7,Rafale de sorties par une même personne.
+718,BURST,8,BOI-001,2025-07-01T09:11:31+00:00,cheikh@smartstock.mr,7,Rafale de sorties par une même personne.
+806,LARGE_OUT,7,ALI-002,2025-07-01T16:37:08+00:00,gestionnaire@smartstock.mr,42,Sortie très supérieure à l'usage.
+820,OFF_HOURS,9,ENT-004,2025-07-01T22:13:50+00:00,admin@smartstock.mr,2,Sortie en pleine nuit.
+1056,LARGE_OUT,10,BUR-003,2025-07-03T16:13:59+00:00,gestionnaire@smartstock.mr,32,Sortie très supérieure à l'usage.
+1302,LARGE_OUT,11,BOI-001,2025-07-07T16:43:03+00:00,gestionnaire@smartstock.mr,135,Sortie très supérieure à l'usage.
+1708,BURST,12,ALI-007,2025-07-11T08:21:42+00:00,cheikh@smartstock.mr,2,Rafale de sorties par une même personne.
+1709,BURST,12,ALI-007,2025-07-11T08:23:50+00:00,cheikh@smartstock.mr,3,Rafale de sorties par une même personne.
+1710,BURST,12,ALI-007,2025-07-11T08:30:25+00:00,cheikh@smartstock.mr,2,Rafale de sorties par une même personne.
+1711,BURST,12,ALI-007,2025-07-11T08:37:45+00:00,cheikh@smartstock.mr,1,Rafale de sorties par une même personne.
+1712,BURST,12,ALI-007,2025-07-11T08:39:48+00:00,cheikh@smartstock.mr,5,Rafale de sorties par une même personne.
+1714,BURST,12,ALI-007,2025-07-11T08:44:52+00:00,cheikh@smartstock.mr,2,Rafale de sorties par une même personne.
+1716,BURST,12,ALI-007,2025-07-11T08:46:53+00:00,cheikh@smartstock.mr,2,Rafale de sorties par une même personne.
+1717,BURST,12,ALI-007,2025-07-11T08:53:31+00:00,cheikh@smartstock.mr,2,Rafale de sorties par une même personne.
+1860,OFF_HOURS,13,BOI-003,2025-07-11T22:49:51+00:00,cheikh@smartstock.mr,2,Sortie en pleine nuit.
+1861,OFF_HOURS,14,ALI-011,2025-07-14T02:08:29+00:00,gestionnaire@smartstock.mr,3,Sortie en pleine nuit.
+2116,OFF_HOURS,15,ALI-003,2025-07-16T02:35:29+00:00,cheikh@smartstock.mr,2,Sortie en pleine nuit.
+2132,LOSS_SPIKE,16,ALI-009,2025-07-16T09:00:32+00:00,cheikh@smartstock.mr,8,Perte inhabituelle.
+2268,LARGE_OUT,17,ALI-005,2025-07-17T09:51:04+00:00,gestionnaire@smartstock.mr,21,Sortie très supérieure à l'usage.
+2503,OFF_HOURS,18,BOI-001,2025-07-20T11:57:16+00:00,fatimetou@smartstock.mr,7,Sortie un jour non ouvré.
+2512,BURST,20,ALI-007,2025-07-21T08:48:44+00:00,gestionnaire@smartstock.mr,2,Rafale de sorties par une même personne.
+2513,BURST,20,ALI-007,2025-07-21T08:51:50+00:00,gestionnaire@smartstock.mr,2,Rafale de sorties par une même personne.
+2514,BURST,20,ALI-007,2025-07-21T08:57:21+00:00,gestionnaire@smartstock.mr,3,Rafale de sorties par une même personne.
+2516,BURST,20,ALI-007,2025-07-21T09:04:37+00:00,gestionnaire@smartstock.mr,2,Rafale de sorties par une même personne.
+2517,BURST,20,ALI-007,2025-07-21T09:09:17+00:00,gestionnaire@smartstock.mr,2,Rafale de sorties par une même personne.
+2519,BURST,20,ALI-007,2025-07-21T09:13:04+00:00,gestionnaire@smartstock.mr,2,Rafale de sorties par une même personne.
+2521,BURST,20,ALI-007,2025-07-21T09:18:35+00:00,gestionnaire@smartstock.mr,3,Rafale de sorties par une même personne.
+2536,LARGE_OUT,19,ENT-001,2025-07-21T10:46:55+00:00,gestionnaire@smartstock.mr,23,Sortie très supérieure à l'usage.
+2767,OFF_HOURS,22,BOI-001,2025-07-23T04:21:39+00:00,gestionnaire@smartstock.mr,8,Sortie en pleine nuit.
+2839,LARGE_OUT,21,BOI-002,2025-07-23T13:43:12+00:00,gestionnaire@smartstock.mr,84,Sortie très supérieure à l'usage.
+2925,LARGE_OUT,23,BOI-001,2025-07-24T10:29:15+00:00,fatimetou@smartstock.mr,139,Sortie très supérieure à l'usage.
+3058,LARGE_ADJUSTMENT,24,BOI-002,2025-07-25T11:25:26+00:00,cheikh@smartstock.mr,-96,"Ajustement important, motif vague."
+3147,OFF_HOURS,25,ENT-002,2025-07-27T13:58:41+00:00,cheikh@smartstock.mr,2,Sortie un jour non ouvré.
+3298,LARGE_OUT,26,BOI-001,2025-07-29T09:34:45+00:00,cheikh@smartstock.mr,140,Sortie très supérieure à l'usage.
+3405,OFF_HOURS,27,BOI-001,2025-07-30T01:53:04+00:00,cheikh@smartstock.mr,8,Sortie en pleine nuit.
+3524,OFF_HOURS,28,BUR-003,2025-07-31T03:51:47+00:00,aichetou@smartstock.mr,5,Sortie en pleine nuit.
+3695,LARGE_OUT,29,COS-001,2025-08-01T11:57:51+00:00,gestionnaire@smartstock.mr,11,Sortie très supérieure à l'usage.
+3785,OFF_HOURS,30,BUR-002,2025-08-02T15:25:13+00:00,gestionnaire@smartstock.mr,2,Sortie un jour non ouvré.
+4035,LARGE_OUT,31,HYG-002,2025-08-05T17:22:16+00:00,fatimetou@smartstock.mr,13,Sortie très supérieure à l'usage.
+4040,OFF_HOURS,32,ALI-005,2025-08-05T22:23:51+00:00,gestionnaire@smartstock.mr,1,Sortie en pleine nuit.
+4137,LARGE_OUT,34,ELE-003,2025-08-06T14:54:57+00:00,gestionnaire@smartstock.mr,15,Sortie très supérieure à l'usage.
+4421,LARGE_OUT,35,BOI-001,2025-08-11T08:30:12+00:00,cheikh@smartstock.mr,140,Sortie très supérieure à l'usage.
+4563,BURST,37,ALI-011,2025-08-12T08:48:37+00:00,cheikh@smartstock.mr,3,Rafale de sorties par une même personne.
+4565,BURST,37,ALI-011,2025-08-12T08:55:15+00:00,cheikh@smartstock.mr,1,Rafale de sorties par une même personne.
+4566,BURST,37,ALI-011,2025-08-12T08:58:59+00:00,cheikh@smartstock.mr,2,Rafale de sorties par une même personne.
+4568,BURST,37,ALI-011,2025-08-12T09:04:11+00:00,cheikh@smartstock.mr,1,Rafale de sorties par une même personne.
+4571,BURST,37,ALI-011,2025-08-12T09:11:22+00:00,cheikh@smartstock.mr,2,Rafale de sorties par une même personne.
+4572,BURST,37,ALI-011,2025-08-12T09:16:55+00:00,cheikh@smartstock.mr,2,Rafale de sorties par une même personne.
+4573,BURST,37,ALI-011,2025-08-12T09:23:36+00:00,cheikh@smartstock.mr,2,Rafale de sorties par une même personne.
+4577,BURST,37,ALI-011,2025-08-12T09:31:07+00:00,cheikh@smartstock.mr,1,Rafale de sorties par une même personne.
+4655,LARGE_OUT,36,BOI-001,2025-08-12T14:51:47+00:00,fatimetou@smartstock.mr,139,Sortie très supérieure à l'usage.
+4693,OFF_HOURS,38,BOI-002,2025-08-12T23:14:59+00:00,aichetou@smartstock.mr,2,Sortie en pleine nuit.
+5213,OFF_HOURS,39,ALI-011,2025-08-18T23:53:50+00:00,fatimetou@smartstock.mr,1,Sortie en pleine nuit.
+5214,OFF_HOURS,40,ENT-001,2025-08-19T04:13:00+00:00,gestionnaire@smartstock.mr,4,Sortie en pleine nuit.
+5381,SUDDEN_VARIATION,44,BOI-001,2025-08-20T10:31:37+00:00,gestionnaire@smartstock.mr,78,Sorties du jour très au-dessus de l'usage.
+5447,SUDDEN_VARIATION,44,BOI-001,2025-08-20T14:38:51+00:00,gestionnaire@smartstock.mr,78,Sorties du jour très au-dessus de l'usage.
+5449,LOSS_SPIKE,43,ALI-010,2025-08-20T14:49:36+00:00,gestionnaire@smartstock.mr,9,Perte inhabituelle.
+5460,SUDDEN_VARIATION,44,BOI-001,2025-08-20T15:17:15+00:00,gestionnaire@smartstock.mr,79,Sorties du jour très au-dessus de l'usage.
+5482,LARGE_OUT,41,ALI-015,2025-08-20T16:55:01+00:00,gestionnaire@smartstock.mr,17,Sortie très supérieure à l'usage.
+5494,OFF_HOURS,42,BOI-001,2025-08-20T23:34:10+00:00,aichetou@smartstock.mr,7,Sortie en pleine nuit.
+5644,LARGE_ADJUSTMENT,45,HYG-006,2025-08-22T11:32:25+00:00,aichetou@smartstock.mr,-10,"Ajustement important, motif vague."
+5730,LARGE_OUT,46,ENT-005,2025-08-25T08:27:39+00:00,gestionnaire@smartstock.mr,48,Sortie très supérieure à l'usage.
+5862,OFF_HOURS,47,ENT-002,2025-08-25T23:10:57+00:00,gestionnaire@smartstock.mr,3,Sortie en pleine nuit.
+5885,SUDDEN_VARIATION,49,ALI-003,2025-08-26T09:48:32+00:00,cheikh@smartstock.mr,8,Sorties du jour très au-dessus de l'usage.
+5914,SUDDEN_VARIATION,49,ALI-003,2025-08-26T12:16:46+00:00,cheikh@smartstock.mr,8,Sorties du jour très au-dessus de l'usage.
+5918,SUDDEN_VARIATION,49,ALI-003,2025-08-26T12:38:19+00:00,fatimetou@smartstock.mr,8,Sorties du jour très au-dessus de l'usage.
+5933,SUDDEN_VARIATION,49,ALI-003,2025-08-26T13:31:31+00:00,aichetou@smartstock.mr,7,Sorties du jour très au-dessus de l'usage.
+5965,LARGE_OUT,48,BOI-001,2025-08-26T16:18:12+00:00,gestionnaire@smartstock.mr,136,Sortie très supérieure à l'usage.
+6084,LARGE_OUT,50,ALI-004,2025-08-27T15:36:45+00:00,fatimetou@smartstock.mr,20,Sortie très supérieure à l'usage.
+6114,OFF_HOURS,51,BOI-005,2025-08-27T22:56:48+00:00,fatimetou@smartstock.mr,2,Sortie en pleine nuit.
+6402,BURST,52,BOI-001,2025-09-01T10:42:20+00:00,cheikh@smartstock.mr,6,Rafale de sorties par une même personne.
+6404,BURST,52,BOI-001,2025-09-01T10:48:01+00:00,cheikh@smartstock.mr,7,Rafale de sorties par une même personne.
+6406,BURST,52,BOI-001,2025-09-01T10:52:10+00:00,cheikh@smartstock.mr,6,Rafale de sorties par une même personne.
+6407,BURST,52,BOI-001,2025-09-01T10:54:46+00:00,cheikh@smartstock.mr,2,Rafale de sorties par une même personne.
+6409,BURST,52,BOI-001,2025-09-01T11:01:03+00:00,cheikh@smartstock.mr,6,Rafale de sorties par une même personne.
+6410,BURST,52,BOI-001,2025-09-01T11:04:12+00:00,cheikh@smartstock.mr,3,Rafale de sorties par une même personne.
+6412,BURST,52,BOI-001,2025-09-01T11:07:39+00:00,cheikh@smartstock.mr,12,Rafale de sorties par une même personne.
+6760,OFF_HOURS,53,ENT-001,2025-09-04T09:23:48+00:00,cheikh@smartstock.mr,1,Sortie un jour non ouvré.
+7065,LARGE_OUT,55,HYG-003,2025-09-09T10:47:40+00:00,fatimetou@smartstock.mr,12,Sortie très supérieure à l'usage.
+7127,LOSS_SPIKE,56,ELE-005,2025-09-09T15:41:02+00:00,gestionnaire@smartstock.mr,6,Perte inhabituelle.
+7258,LOSS_SPIKE,57,ALI-002,2025-09-10T16:14:46+00:00,gestionnaire@smartstock.mr,27,Perte inhabituelle.
+7281,OFF_HOURS,59,ALI-009,2025-09-11T04:14:16+00:00,fatimetou@smartstock.mr,1,Sortie en pleine nuit.
+7332,BURST,58,BOI-007,2025-09-11T12:10:15+00:00,fatimetou@smartstock.mr,1,Rafale de sorties par une même personne.
+7335,BURST,58,BOI-007,2025-09-11T12:17:47+00:00,fatimetou@smartstock.mr,1,Rafale de sorties par une même personne.
+7336,BURST,58,BOI-007,2025-09-11T12:22:46+00:00,fatimetou@smartstock.mr,1,Rafale de sorties par une même personne.
+7338,BURST,58,BOI-007,2025-09-11T12:27:00+00:00,fatimetou@smartstock.mr,1,Rafale de sorties par une même personne.
+7340,BURST,58,BOI-007,2025-09-11T12:33:26+00:00,fatimetou@smartstock.mr,1,Rafale de sorties par une même personne.
+7343,BURST,58,BOI-007,2025-09-11T12:39:58+00:00,fatimetou@smartstock.mr,1,Rafale de sorties par une même personne.
+7345,BURST,58,BOI-007,2025-09-11T12:45:08+00:00,fatimetou@smartstock.mr,1,Rafale de sorties par une même personne.
+7346,BURST,58,BOI-007,2025-09-11T12:47:23+00:00,fatimetou@smartstock.mr,1,Rafale de sorties par une même personne.
+7347,BURST,58,BOI-007,2025-09-11T12:52:18+00:00,fatimetou@smartstock.mr,1,Rafale de sorties par une même personne.
+7429,SUDDEN_VARIATION,61,BOI-005,2025-09-12T08:33:45+00:00,cheikh@smartstock.mr,6,Sorties du jour très au-dessus de l'usage.
+7446,SUDDEN_VARIATION,61,BOI-005,2025-09-12T09:28:08+00:00,cheikh@smartstock.mr,5,Sorties du jour très au-dessus de l'usage.
+7473,SUDDEN_VARIATION,61,BOI-005,2025-09-12T11:04:43+00:00,cheikh@smartstock.mr,5,Sorties du jour très au-dessus de l'usage.
+7526,LARGE_OUT,60,BOI-002,2025-09-12T14:47:17+00:00,aichetou@smartstock.mr,77,Sortie très supérieure à l'usage.
+7677,BURST,62,ALI-005,2025-09-15T14:47:17+00:00,fatimetou@smartstock.mr,1,Rafale de sorties par une même personne.
+7678,BURST,62,ALI-005,2025-09-15T14:49:59+00:00,fatimetou@smartstock.mr,1,Rafale de sorties par une même personne.
+7679,BURST,62,ALI-005,2025-09-15T14:57:33+00:00,fatimetou@smartstock.mr,2,Rafale de sorties par une même personne.
+7682,BURST,62,ALI-005,2025-09-15T15:01:36+00:00,fatimetou@smartstock.mr,3,Rafale de sorties par une même personne.
+7684,BURST,62,ALI-005,2025-09-15T15:05:30+00:00,fatimetou@smartstock.mr,1,Rafale de sorties par une même personne.
+7687,BURST,62,ALI-005,2025-09-15T15:11:41+00:00,fatimetou@smartstock.mr,1,Rafale de sorties par une même personne.
+7689,BURST,62,ALI-005,2025-09-15T15:17:09+00:00,fatimetou@smartstock.mr,1,Rafale de sorties par une même personne.
+7691,BURST,62,ALI-005,2025-09-15T15:23:13+00:00,fatimetou@smartstock.mr,1,Rafale de sorties par une même personne.
+7723,OFF_HOURS,63,ALI-015,2025-09-15T23:37:51+00:00,gestionnaire@smartstock.mr,1,Sortie en pleine nuit.
+7836,LARGE_OUT,64,BOI-003,2025-09-16T17:00:51+00:00,fatimetou@smartstock.mr,21,Sortie très supérieure à l'usage.
+7848,OFF_HOURS,65,ENT-002,2025-09-16T23:21:49+00:00,gestionnaire@smartstock.mr,2,Sortie en pleine nuit.
+8089,OFF_HOURS,66,ALI-008,2025-09-18T22:02:17+00:00,admin@smartstock.mr,2,Sortie en pleine nuit.
+8421,LARGE_OUT,67,BOI-003,2025-09-23T14:59:04+00:00,fatimetou@smartstock.mr,20,Sortie très supérieure à l'usage.
+8651,BURST,68,HYG-005,2025-09-25T12:43:29+00:00,fatimetou@smartstock.mr,1,Rafale de sorties par une même personne.
+8652,BURST,68,HYG-005,2025-09-25T12:45:36+00:00,fatimetou@smartstock.mr,2,Rafale de sorties par une même personne.
+8654,BURST,68,HYG-005,2025-09-25T12:50:35+00:00,fatimetou@smartstock.mr,1,Rafale de sorties par une même personne.
+8657,BURST,68,HYG-005,2025-09-25T12:55:26+00:00,fatimetou@smartstock.mr,2,Rafale de sorties par une même personne.
+8659,BURST,68,HYG-005,2025-09-25T12:59:36+00:00,fatimetou@smartstock.mr,1,Rafale de sorties par une même personne.
+8662,BURST,68,HYG-005,2025-09-25T13:04:14+00:00,fatimetou@smartstock.mr,1,Rafale de sorties par une même personne.
+8665,BURST,68,HYG-005,2025-09-25T13:11:47+00:00,fatimetou@smartstock.mr,1,Rafale de sorties par une même personne.
+8824,LARGE_OUT,69,ALI-001,2025-09-26T15:50:08+00:00,gestionnaire@smartstock.mr,37,Sortie très supérieure à l'usage.
+8864,SUDDEN_VARIATION,70,ELE-002,2025-09-29T08:17:15+00:00,cheikh@smartstock.mr,3,Sorties du jour très au-dessus de l'usage.
+8866,SUDDEN_VARIATION,70,ELE-002,2025-09-29T08:23:11+00:00,gestionnaire@smartstock.mr,3,Sorties du jour très au-dessus de l'usage.
+8901,SUDDEN_VARIATION,70,ELE-002,2025-09-29T11:32:12+00:00,cheikh@smartstock.mr,4,Sorties du jour très au-dessus de l'usage.
+8933,SUDDEN_VARIATION,70,ELE-002,2025-09-29T14:17:19+00:00,fatimetou@smartstock.mr,4,Sorties du jour très au-dessus de l'usage.
+8944,SUDDEN_VARIATION,70,ELE-002,2025-09-29T14:50:20+00:00,fatimetou@smartstock.mr,3,Sorties du jour très au-dessus de l'usage.
+8976,OFF_HOURS,72,ALI-015,2025-09-30T02:29:45+00:00,admin@smartstock.mr,3,Sortie en pleine nuit.
+9077,LARGE_OUT,71,HYG-005,2025-09-30T16:08:12+00:00,cheikh@smartstock.mr,18,Sortie très supérieure à l'usage.
+9131,BURST,73,HYG-002,2025-10-01T11:02:05+00:00,cheikh@smartstock.mr,1,Rafale de sorties par une même personne.
+9133,BURST,73,HYG-002,2025-10-01T11:04:20+00:00,cheikh@smartstock.mr,1,Rafale de sorties par une même personne.
+9134,BURST,73,HYG-002,2025-10-01T11:06:25+00:00,cheikh@smartstock.mr,1,Rafale de sorties par une même personne.
+9135,BURST,73,HYG-002,2025-10-01T11:10:23+00:00,cheikh@smartstock.mr,1,Rafale de sorties par une même personne.
+9137,BURST,73,HYG-002,2025-10-01T11:12:26+00:00,cheikh@smartstock.mr,1,Rafale de sorties par une même personne.
+9141,BURST,73,HYG-002,2025-10-01T11:18:24+00:00,cheikh@smartstock.mr,1,Rafale de sorties par une même personne.
+9293,LARGE_OUT,74,ALI-018,2025-10-02T13:41:51+00:00,cheikh@smartstock.mr,19,Sortie très supérieure à l'usage.
+9336,LARGE_ADJUSTMENT,75,ALI-001,2025-10-02T16:57:42+00:00,aichetou@smartstock.mr,-17,"Ajustement important, motif vague."
+9458,LOSS_SPIKE,76,BOI-005,2025-10-03T17:19:01+00:00,gestionnaire@smartstock.mr,15,Perte inhabituelle.
+9467,OFF_HOURS,77,ALI-011,2025-10-05T14:14:51+00:00,fatimetou@smartstock.mr,1,Sortie un jour non ouvré.
+9553,LARGE_OUT,78,ALI-007,2025-10-06T14:51:18+00:00,cheikh@smartstock.mr,24,Sortie très supérieure à l'usage.
+9605,FREQUENT_ADJUSTMENTS,79,ALI-001,2025-10-07T08:35:34+00:00,aichetou@smartstock.mr,-3,Ajustements répétés sur un produit.
+9658,FREQUENT_ADJUSTMENTS,79,ALI-001,2025-10-07T12:41:20+00:00,aichetou@smartstock.mr,1,Ajustements répétés sur un produit.
+9662,FREQUENT_ADJUSTMENTS,79,ALI-001,2025-10-07T12:53:38+00:00,aichetou@smartstock.mr,1,Ajustements répétés sur un produit.
+9697,FREQUENT_ADJUSTMENTS,79,ALI-001,2025-10-07T15:39:28+00:00,aichetou@smartstock.mr,2,Ajustements répétés sur un produit.
+9721,FREQUENT_ADJUSTMENTS,79,ALI-001,2025-10-07T17:09:14+00:00,aichetou@smartstock.mr,-3,Ajustements répétés sur un produit.
+10035,FREQUENT_ADJUSTMENTS,80,ALI-008,2025-10-10T11:29:30+00:00,cheikh@smartstock.mr,1,Ajustements répétés sur un produit.
+10053,FREQUENT_ADJUSTMENTS,80,ALI-008,2025-10-10T13:22:24+00:00,cheikh@smartstock.mr,-3,Ajustements répétés sur un produit.
+10065,FREQUENT_ADJUSTMENTS,80,ALI-008,2025-10-10T14:16:10+00:00,cheikh@smartstock.mr,2,Ajustements répétés sur un produit.
+10067,FREQUENT_ADJUSTMENTS,80,ALI-008,2025-10-10T14:18:24+00:00,cheikh@smartstock.mr,-4,Ajustements répétés sur un produit.
+10071,FREQUENT_ADJUSTMENTS,80,ALI-008,2025-10-10T14:38:55+00:00,cheikh@smartstock.mr,-4,Ajustements répétés sur un produit.
+10112,OFF_HOURS,81,ALI-007,2025-10-11T14:35:44+00:00,aichetou@smartstock.mr,3,Sortie un jour non ouvré.
+10163,BURST,82,HYG-004,2025-10-13T12:05:59+00:00,gestionnaire@smartstock.mr,1,Rafale de sorties par une même personne.
+10166,BURST,82,HYG-004,2025-10-13T12:12:43+00:00,gestionnaire@smartstock.mr,4,Rafale de sorties par une même personne.
+10167,BURST,82,HYG-004,2025-10-13T12:15:47+00:00,gestionnaire@smartstock.mr,4,Rafale de sorties par une même personne.
+10171,BURST,82,HYG-004,2025-10-13T12:20:55+00:00,gestionnaire@smartstock.mr,3,Rafale de sorties par une même personne.
+10173,BURST,82,HYG-004,2025-10-13T12:25:12+00:00,gestionnaire@smartstock.mr,2,Rafale de sorties par une même personne.
+10176,BURST,82,HYG-004,2025-10-13T12:28:22+00:00,gestionnaire@smartstock.mr,3,Rafale de sorties par une même personne.
+10177,BURST,82,HYG-004,2025-10-13T12:31:39+00:00,gestionnaire@smartstock.mr,4,Rafale de sorties par une même personne.
+10178,BURST,82,HYG-004,2025-10-13T12:39:24+00:00,gestionnaire@smartstock.mr,4,Rafale de sorties par une même personne.
+10180,BURST,82,HYG-004,2025-10-13T12:46:53+00:00,gestionnaire@smartstock.mr,3,Rafale de sorties par une même personne.
+10385,LARGE_OUT,83,ALI-001,2025-10-14T17:32:50+00:00,cheikh@smartstock.mr,31,Sortie très supérieure à l'usage.
+10810,LARGE_OUT,84,ELE-003,2025-10-17T16:48:44+00:00,gestionnaire@smartstock.mr,17,Sortie très supérieure à l'usage.
+10823,LARGE_ADJUSTMENT,85,HYG-001,2025-10-17T17:46:17+00:00,fatimetou@smartstock.mr,-22,"Ajustement important, motif vague."
+10846,SUDDEN_VARIATION,86,BOI-001,2025-10-20T09:50:25+00:00,fatimetou@smartstock.mr,50,Sorties du jour très au-dessus de l'usage.
+10946,SUDDEN_VARIATION,86,BOI-001,2025-10-20T17:02:51+00:00,aichetou@smartstock.mr,51,Sorties du jour très au-dessus de l'usage.
+10952,SUDDEN_VARIATION,86,BOI-001,2025-10-20T17:27:06+00:00,fatimetou@smartstock.mr,50,Sorties du jour très au-dessus de l'usage.
+11049,LARGE_OUT,87,ALI-012,2025-10-21T16:17:53+00:00,fatimetou@smartstock.mr,21,Sortie très supérieure à l'usage.
+11064,OFF_HOURS,88,ALI-001,2025-10-21T22:21:50+00:00,fatimetou@smartstock.mr,2,Sortie en pleine nuit.
+11198,LARGE_OUT,89,HYG-001,2025-10-22T17:16:21+00:00,fatimetou@smartstock.mr,17,Sortie très supérieure à l'usage.
+11328,LARGE_OUT,90,ENT-005,2025-10-23T17:12:07+00:00,gestionnaire@smartstock.mr,42,Sortie très supérieure à l'usage.
+11466,OFF_HOURS,91,ENT-001,2025-10-24T21:31:10+00:00,gestionnaire@smartstock.mr,1,Sortie en pleine nuit.
+11644,LARGE_OUT,92,BOI-002,2025-10-28T12:02:06+00:00,gestionnaire@smartstock.mr,57,Sortie très supérieure à l'usage.
+11950,OFF_HOURS,93,BOI-002,2025-10-30T23:11:02+00:00,cheikh@smartstock.mr,9,Sortie en pleine nuit.
+11980,LARGE_ADJUSTMENT,94,HYG-004,2025-10-31T11:03:06+00:00,cheikh@smartstock.mr,-58,"Ajustement important, motif vague."
+12114,LARGE_OUT,95,ALI-002,2025-11-03T12:54:29+00:00,fatimetou@smartstock.mr,42,Sortie très supérieure à l'usage.
+12249,LARGE_OUT,96,BOI-002,2025-11-04T13:55:26+00:00,gestionnaire@smartstock.mr,67,Sortie très supérieure à l'usage.
+12503,LARGE_ADJUSTMENT,97,ENT-005,2025-11-06T15:38:59+00:00,fatimetou@smartstock.mr,-12,"Ajustement important, motif vague."
+12535,OFF_HOURS,98,BUR-001,2025-11-07T05:26:45+00:00,gestionnaire@smartstock.mr,1,Sortie en pleine nuit.
+12649,OFF_HOURS,99,ALI-015,2025-11-08T16:32:04+00:00,fatimetou@smartstock.mr,2,Sortie un jour non ouvré.
+12765,OFF_HOURS,100,ELE-003,2025-11-10T23:21:20+00:00,gestionnaire@smartstock.mr,1,Sortie en pleine nuit.
+13015,LARGE_OUT,101,ALI-001,2025-11-13T08:12:51+00:00,gestionnaire@smartstock.mr,42,Sortie très supérieure à l'usage.
+13051,LARGE_ADJUSTMENT,103,ENT-001,2025-11-13T11:15:27+00:00,gestionnaire@smartstock.mr,-58,"Ajustement important, motif vague."
+13131,OFF_HOURS,102,ALI-018,2025-11-13T21:44:06+00:00,fatimetou@smartstock.mr,4,Sortie en pleine nuit.
+13253,OFF_HOURS,104,BOI-002,2025-11-15T10:05:21+00:00,cheikh@smartstock.mr,5,Sortie un jour non ouvré.
+13254,OFF_HOURS,105,ENT-003,2025-11-17T04:39:00+00:00,fatimetou@smartstock.mr,1,Sortie en pleine nuit.
+13316,LOSS_SPIKE,106,BOI-002,2025-11-17T13:17:50+00:00,aichetou@smartstock.mr,41,Perte inhabituelle.
+13409,LOSS_SPIKE,108,BOI-004,2025-11-18T09:12:55+00:00,fatimetou@smartstock.mr,28,Perte inhabituelle.
+13510,OFF_HOURS,107,BOI-005,2025-11-18T22:31:33+00:00,fatimetou@smartstock.mr,3,Sortie en pleine nuit.
+13618,BURST,109,BOI-002,2025-11-19T16:37:05+00:00,fatimetou@smartstock.mr,5,Rafale de sorties par une même personne.
+13619,BURST,109,BOI-002,2025-11-19T16:41:35+00:00,fatimetou@smartstock.mr,5,Rafale de sorties par une même personne.
+13621,BURST,109,BOI-002,2025-11-19T16:46:52+00:00,fatimetou@smartstock.mr,4,Rafale de sorties par une même personne.
+13624,BURST,109,BOI-002,2025-11-19T16:52:50+00:00,fatimetou@smartstock.mr,4,Rafale de sorties par une même personne.
+13626,BURST,109,BOI-002,2025-11-19T16:54:50+00:00,fatimetou@smartstock.mr,6,Rafale de sorties par une même personne.
+13627,BURST,109,BOI-002,2025-11-19T16:57:20+00:00,fatimetou@smartstock.mr,3,Rafale de sorties par une même personne.
+13628,BURST,109,BOI-002,2025-11-19T17:00:51+00:00,fatimetou@smartstock.mr,3,Rafale de sorties par une même personne.
+13629,BURST,109,BOI-002,2025-11-19T17:08:07+00:00,fatimetou@smartstock.mr,5,Rafale de sorties par une même personne.
+13630,BURST,109,BOI-002,2025-11-19T17:14:46+00:00,fatimetou@smartstock.mr,8,Rafale de sorties par une même personne.
+13718,LOSS_SPIKE,110,ALI-015,2025-11-20T14:45:39+00:00,gestionnaire@smartstock.mr,12,Perte inhabituelle.
+13905,LARGE_ADJUSTMENT,112,ALI-001,2025-11-24T08:32:08+00:00,cheikh@smartstock.mr,-55,"Ajustement important, motif vague."
+14024,OFF_HOURS,111,ALI-013,2025-11-24T23:19:08+00:00,fatimetou@smartstock.mr,4,Sortie en pleine nuit.
+14034,LARGE_OUT,113,BUR-002,2025-11-25T09:05:14+00:00,gestionnaire@smartstock.mr,27,Sortie très supérieure à l'usage.
+14139,LARGE_ADJUSTMENT,115,ENT-001,2025-11-26T09:14:53+00:00,gestionnaire@smartstock.mr,-23,"Ajustement important, motif vague."
+14226,OFF_HOURS,114,ENT-004,2025-11-26T22:02:12+00:00,gestionnaire@smartstock.mr,3,Sortie en pleine nuit.
+14239,LARGE_OUT,116,ALI-002,2025-11-27T09:23:50+00:00,fatimetou@smartstock.mr,42,Sortie très supérieure à l'usage.
+14349,OFF_HOURS,117,HYG-004,2025-11-29T11:47:50+00:00,gestionnaire@smartstock.mr,5,Sortie un jour non ouvré.
+14375,LARGE_OUT,118,ALI-003,2025-12-01T10:37:18+00:00,gestionnaire@smartstock.mr,21,Sortie très supérieure à l'usage.
+14455,LARGE_ADJUSTMENT,120,ALI-016,2025-12-01T15:26:35+00:00,aichetou@smartstock.mr,-14,"Ajustement important, motif vague."
+14485,OFF_HOURS,119,ALI-003,2025-12-01T22:16:38+00:00,gestionnaire@smartstock.mr,4,Sortie en pleine nuit.
+14486,OFF_HOURS,121,HYG-002,2025-12-02T04:05:01+00:00,gestionnaire@smartstock.mr,1,Sortie en pleine nuit.
+14720,OFF_HOURS,124,BOI-002,2025-12-04T02:21:44+00:00,gestionnaire@smartstock.mr,6,Sortie en pleine nuit.
+14726,LARGE_ADJUSTMENT,125,BOI-002,2025-12-04T09:05:54+00:00,fatimetou@smartstock.mr,-111,"Ajustement important, motif vague."
+14762,LARGE_OUT,122,ALI-012,2025-12-04T12:22:10+00:00,gestionnaire@smartstock.mr,18,Sortie très supérieure à l'usage.
+14768,BURST,123,BOI-002,2025-12-04T12:56:32+00:00,cheikh@smartstock.mr,4,Rafale de sorties par une même personne.
+14769,BURST,123,BOI-002,2025-12-04T13:04:31+00:00,cheikh@smartstock.mr,1,Rafale de sorties par une même personne.
+14771,BURST,123,BOI-002,2025-12-04T13:11:29+00:00,cheikh@smartstock.mr,4,Rafale de sorties par une même personne.
+14775,BURST,123,BOI-002,2025-12-04T13:16:50+00:00,cheikh@smartstock.mr,5,Rafale de sorties par une même personne.
+14776,BURST,123,BOI-002,2025-12-04T13:24:21+00:00,cheikh@smartstock.mr,4,Rafale de sorties par une même personne.
+14777,BURST,123,BOI-002,2025-12-04T13:26:33+00:00,cheikh@smartstock.mr,4,Rafale de sorties par une même personne.
+14779,BURST,123,BOI-002,2025-12-04T13:30:58+00:00,cheikh@smartstock.mr,6,Rafale de sorties par une même personne.
+14847,OFF_HOURS,127,COS-002,2025-12-05T03:13:09+00:00,gestionnaire@smartstock.mr,1,Sortie en pleine nuit.
+14949,BURST,126,ALI-007,2025-12-05T17:19:54+00:00,gestionnaire@smartstock.mr,4,Rafale de sorties par une même personne.
+14951,BURST,126,ALI-007,2025-12-05T17:22:58+00:00,gestionnaire@smartstock.mr,1,Rafale de sorties par une même personne.
+14953,BURST,126,ALI-007,2025-12-05T17:29:46+00:00,gestionnaire@smartstock.mr,1,Rafale de sorties par une même personne.
+14956,BURST,126,ALI-007,2025-12-05T17:34:58+00:00,gestionnaire@smartstock.mr,1,Rafale de sorties par une même personne.
+14958,BURST,126,ALI-007,2025-12-05T17:42:22+00:00,gestionnaire@smartstock.mr,1,Rafale de sorties par une même personne.
+14960,BURST,126,ALI-007,2025-12-05T17:46:15+00:00,gestionnaire@smartstock.mr,4,Rafale de sorties par une même personne.
+14961,BURST,126,ALI-007,2025-12-05T17:52:32+00:00,gestionnaire@smartstock.mr,4,Rafale de sorties par une même personne.
+14962,BURST,126,ALI-007,2025-12-05T17:56:02+00:00,gestionnaire@smartstock.mr,4,Rafale de sorties par une même personne.
+14963,BURST,126,ALI-007,2025-12-05T18:03:21+00:00,gestionnaire@smartstock.mr,1,Rafale de sorties par une même personne.
+14964,OFF_HOURS,128,ALI-011,2025-12-07T11:31:53+00:00,fatimetou@smartstock.mr,2,Sortie un jour non ouvré.
+14973,SUDDEN_VARIATION,130,ELE-006,2025-12-08T08:38:48+00:00,cheikh@smartstock.mr,3,Sorties du jour très au-dessus de l'usage.
+14987,SUDDEN_VARIATION,130,ELE-006,2025-12-08T09:18:54+00:00,cheikh@smartstock.mr,3,Sorties du jour très au-dessus de l'usage.
+15039,LARGE_ADJUSTMENT,129,ALI-005,2025-12-08T13:16:53+00:00,fatimetou@smartstock.mr,-6,"Ajustement important, motif vague."
+15070,SUDDEN_VARIATION,130,ELE-006,2025-12-08T15:08:47+00:00,cheikh@smartstock.mr,3,Sorties du jour très au-dessus de l'usage.
+15094,SUDDEN_VARIATION,130,ELE-006,2025-12-08T17:44:10+00:00,fatimetou@smartstock.mr,2,Sorties du jour très au-dessus de l'usage.
+15294,LARGE_OUT,131,ALI-002,2025-12-10T16:02:37+00:00,fatimetou@smartstock.mr,42,Sortie très supérieure à l'usage.
+15480,LOSS_SPIKE,134,BOI-001,2025-12-12T12:13:52+00:00,cheikh@smartstock.mr,38,Perte inhabituelle.
+15504,LARGE_ADJUSTMENT,133,ELE-001,2025-12-12T14:41:22+00:00,fatimetou@smartstock.mr,-28,"Ajustement important, motif vague."
+15511,LARGE_OUT,132,BOI-002,2025-12-12T15:18:47+00:00,fatimetou@smartstock.mr,54,Sortie très supérieure à l'usage.
+15546,OFF_HOURS,135,ELE-001,2025-12-14T15:43:42+00:00,fatimetou@smartstock.mr,2,Sortie un jour non ouvré.
+15609,LARGE_OUT,136,BOI-002,2025-12-15T12:17:36+00:00,cheikh@smartstock.mr,51,Sortie très supérieure à l'usage.
+15681,OFF_HOURS,137,ENT-006,2025-12-15T23:40:50+00:00,cheikh@smartstock.mr,1,Sortie en pleine nuit.
+15682,OFF_HOURS,139,ALI-002,2025-12-16T00:57:36+00:00,fatimetou@smartstock.mr,2,Sortie en pleine nuit.
+15771,LARGE_OUT,138,BOI-002,2025-12-16T16:22:56+00:00,cheikh@smartstock.mr,44,Sortie très supérieure à l'usage.
+15792,OFF_HOURS,140,ENT-006,2025-12-17T00:43:10+00:00,gestionnaire@smartstock.mr,1,Sortie en pleine nuit.
+16022,LOSS_SPIKE,141,BOI-002,2025-12-19T09:27:37+00:00,fatimetou@smartstock.mr,45,Perte inhabituelle.
+16173,LARGE_OUT,142,HYG-004,2025-12-22T13:16:59+00:00,gestionnaire@smartstock.mr,31,Sortie très supérieure à l'usage.
+16322,LARGE_OUT,143,ALI-016,2025-12-23T16:27:30+00:00,aichetou@smartstock.mr,32,Sortie très supérieure à l'usage.
+16337,OFF_HOURS,145,BUR-003,2025-12-24T01:09:22+00:00,cheikh@smartstock.mr,2,Sortie en pleine nuit.
+16456,LARGE_OUT,144,COS-001,2025-12-24T16:30:58+00:00,fatimetou@smartstock.mr,12,Sortie très supérieure à l'usage.
+16574,LARGE_ADJUSTMENT,148,HYG-001,2025-12-25T16:12:38+00:00,gestionnaire@smartstock.mr,-50,"Ajustement important, motif vague."
+16585,BURST,146,BOI-004,2025-12-25T16:46:44+00:00,aichetou@smartstock.mr,2,Rafale de sorties par une même personne.
+16587,BURST,146,BOI-004,2025-12-25T16:51:24+00:00,aichetou@smartstock.mr,2,Rafale de sorties par une même personne.
+16590,BURST,146,BOI-004,2025-12-25T16:58:29+00:00,aichetou@smartstock.mr,2,Rafale de sorties par une même personne.
+16591,BURST,146,BOI-004,2025-12-25T17:00:44+00:00,aichetou@smartstock.mr,1,Rafale de sorties par une même personne.
+16594,BURST,146,BOI-004,2025-12-25T17:08:12+00:00,aichetou@smartstock.mr,2,Rafale de sorties par une même personne.
+16596,BURST,146,BOI-004,2025-12-25T17:12:47+00:00,aichetou@smartstock.mr,2,Rafale de sorties par une même personne.
+16598,BURST,146,BOI-004,2025-12-25T17:18:16+00:00,aichetou@smartstock.mr,3,Rafale de sorties par une même personne.
+16603,OFF_HOURS,147,ALI-014,2025-12-25T23:37:28+00:00,cheikh@smartstock.mr,1,Sortie en pleine nuit.
+16612,LARGE_OUT,149,BOI-002,2025-12-26T09:25:41+00:00,fatimetou@smartstock.mr,49,Sortie très supérieure à l'usage.
+16719,OFF_HOURS,150,BOI-002,2025-12-26T22:09:27+00:00,fatimetou@smartstock.mr,5,Sortie en pleine nuit.
+16720,OFF_HOURS,151,ALI-003,2025-12-28T09:53:44+00:00,fatimetou@smartstock.mr,1,Sortie un jour non ouvré.
+16752,FREQUENT_ADJUSTMENTS,153,ALI-002,2025-12-29T11:02:27+00:00,cheikh@smartstock.mr,-4,Ajustements répétés sur un produit.
+16753,FREQUENT_ADJUSTMENTS,153,ALI-002,2025-12-29T11:07:15+00:00,cheikh@smartstock.mr,-3,Ajustements répétés sur un produit.
+16826,FREQUENT_ADJUSTMENTS,153,ALI-002,2025-12-29T16:42:22+00:00,cheikh@smartstock.mr,-2,Ajustements répétés sur un produit.
+16839,FREQUENT_ADJUSTMENTS,153,ALI-002,2025-12-29T17:26:53+00:00,cheikh@smartstock.mr,-1,Ajustements répétés sur un produit.
+16843,FREQUENT_ADJUSTMENTS,153,ALI-002,2025-12-29T17:36:51+00:00,cheikh@smartstock.mr,-4,Ajustements répétés sur un produit.
+16847,OFF_HOURS,152,BOI-002,2025-12-29T23:35:21+00:00,cheikh@smartstock.mr,5,Sortie en pleine nuit.
+16855,LARGE_ADJUSTMENT,155,ALI-002,2025-12-30T08:47:04+00:00,aichetou@smartstock.mr,-65,"Ajustement important, motif vague."
+16873,LARGE_OUT,154,ALI-018,2025-12-30T10:29:32+00:00,admin@smartstock.mr,18,Sortie très supérieure à l'usage.
+17012,LARGE_OUT,156,ALI-002,2025-12-31T12:29:43+00:00,gestionnaire@smartstock.mr,42,Sortie très supérieure à l'usage.
+17185,OFF_HOURS,157,ALI-001,2026-01-04T09:40:13+00:00,aichetou@smartstock.mr,1,Sortie un jour non ouvré.
+17295,LARGE_ADJUSTMENT,158,ALI-009,2026-01-05T16:32:26+00:00,aichetou@smartstock.mr,-11,"Ajustement important, motif vague."
+17821,LARGE_OUT,159,ELE-003,2026-01-12T14:53:27+00:00,gestionnaire@smartstock.mr,15,Sortie très supérieure à l'usage.
+17914,LARGE_OUT,160,ALI-015,2026-01-13T12:54:06+00:00,cheikh@smartstock.mr,19,Sortie très supérieure à l'usage.
+17973,OFF_HOURS,161,BOI-002,2026-01-13T21:53:02+00:00,fatimetou@smartstock.mr,5,Sortie en pleine nuit.
+17974,OFF_HOURS,162,BOI-002,2026-01-14T05:19:48+00:00,aichetou@smartstock.mr,6,Sortie en pleine nuit.
+18199,OFF_HOURS,163,BOI-001,2026-01-15T22:34:39+00:00,gestionnaire@smartstock.mr,8,Sortie en pleine nuit.
+18310,OFF_HOURS,164,ALI-001,2026-01-18T11:41:29+00:00,aichetou@smartstock.mr,4,Sortie un jour non ouvré.
+18370,LARGE_OUT,165,ENT-006,2026-01-19T12:55:57+00:00,fatimetou@smartstock.mr,12,Sortie très supérieure à l'usage.
+18571,LARGE_OUT,166,BOI-001,2026-01-21T10:35:30+00:00,gestionnaire@smartstock.mr,56,Sortie très supérieure à l'usage.
+18674,LARGE_OUT,167,BOI-001,2026-01-22T10:43:29+00:00,gestionnaire@smartstock.mr,64,Sortie très supérieure à l'usage.
+18753,OFF_HOURS,169,ALI-012,2026-01-23T00:59:03+00:00,cheikh@smartstock.mr,3,Sortie en pleine nuit.
+18811,LARGE_OUT,168,BOI-005,2026-01-23T13:35:12+00:00,cheikh@smartstock.mr,27,Sortie très supérieure à l'usage.
+18976,OFF_HOURS,171,ALI-006,2026-01-27T02:28:26+00:00,gestionnaire@smartstock.mr,5,Sortie en pleine nuit.
+19057,LARGE_OUT,170,ALI-008,2026-01-27T15:52:21+00:00,cheikh@smartstock.mr,31,Sortie très supérieure à l'usage.
+19280,LARGE_OUT,172,HYG-001,2026-01-29T15:15:24+00:00,cheikh@smartstock.mr,14,Sortie très supérieure à l'usage.
+19282,LARGE_ADJUSTMENT,174,ALI-012,2026-01-29T15:29:54+00:00,gestionnaire@smartstock.mr,-10,"Ajustement important, motif vague."
+19308,OFF_HOURS,173,BOI-001,2026-01-29T23:34:59+00:00,aichetou@smartstock.mr,9,Sortie en pleine nuit.
+19309,OFF_HOURS,175,BUR-001,2026-01-30T02:03:17+00:00,fatimetou@smartstock.mr,1,Sortie en pleine nuit.
+19420,OFF_HOURS,176,ALI-015,2026-02-01T13:43:50+00:00,fatimetou@smartstock.mr,2,Sortie un jour non ouvré.
+19701,LOSS_SPIKE,177,ENT-005,2026-02-04T12:36:13+00:00,fatimetou@smartstock.mr,35,Perte inhabituelle.
+20051,OFF_HOURS,178,ENT-002,2026-02-07T16:56:45+00:00,gestionnaire@smartstock.mr,3,Sortie un jour non ouvré.
+20207,OFF_HOURS,179,BOI-006,2026-02-09T22:42:53+00:00,fatimetou@smartstock.mr,4,Sortie en pleine nuit.
+20292,LARGE_ADJUSTMENT,180,BOI-002,2026-02-10T13:58:17+00:00,cheikh@smartstock.mr,-34,"Ajustement important, motif vague."
+20431,LARGE_ADJUSTMENT,182,ALI-007,2026-02-11T14:07:26+00:00,cheikh@smartstock.mr,-5,"Ajustement important, motif vague."
+20481,OFF_HOURS,181,ENT-002,2026-02-11T22:47:41+00:00,gestionnaire@smartstock.mr,2,Sortie en pleine nuit.
+20739,LARGE_OUT,183,HYG-003,2026-02-13T17:40:46+00:00,fatimetou@smartstock.mr,12,Sortie très supérieure à l'usage.
+20885,OFF_HOURS,184,ALI-002,2026-02-17T02:04:54+00:00,gestionnaire@smartstock.mr,4,Sortie en pleine nuit.
+21146,OFF_HOURS,185,ALI-010,2026-02-19T02:39:42+00:00,fatimetou@smartstock.mr,1,Sortie en pleine nuit.
+21327,LARGE_OUT,186,HYG-006,2026-02-20T10:56:17+00:00,fatimetou@smartstock.mr,10,Sortie très supérieure à l'usage.
+21428,OFF_HOURS,188,ENT-001,2026-02-23T02:03:37+00:00,aichetou@smartstock.mr,2,Sortie en pleine nuit.
+21515,LARGE_OUT,187,BOI-004,2026-02-23T12:44:19+00:00,fatimetou@smartstock.mr,33,Sortie très supérieure à l'usage.
+21772,LARGE_OUT,189,ELE-003,2026-02-25T13:13:40+00:00,fatimetou@smartstock.mr,18,Sortie très supérieure à l'usage.
+21794,LARGE_ADJUSTMENT,190,HYG-007,2026-02-25T15:08:00+00:00,gestionnaire@smartstock.mr,-5,"Ajustement important, motif vague."
+21961,OFF_HOURS,191,COS-001,2026-02-26T22:00:55+00:00,gestionnaire@smartstock.mr,1,Sortie en pleine nuit.
+21962,OFF_HOURS,192,ALI-006,2026-02-27T04:27:12+00:00,gestionnaire@smartstock.mr,5,Sortie en pleine nuit.
+22374,LARGE_OUT,194,BOI-004,2026-03-04T10:10:05+00:00,cheikh@smartstock.mr,41,Sortie très supérieure à l'usage.
+22489,SUDDEN_VARIATION,197,ALI-002,2026-03-05T08:14:16+00:00,gestionnaire@smartstock.mr,21,Sorties du jour très au-dessus de l'usage.
+22490,SUDDEN_VARIATION,197,ALI-002,2026-03-05T08:24:07+00:00,aichetou@smartstock.mr,21,Sorties du jour très au-dessus de l'usage.
+22529,SUDDEN_VARIATION,197,ALI-002,2026-03-05T11:22:49+00:00,aichetou@smartstock.mr,21,Sorties du jour très au-dessus de l'usage.
+22535,SUDDEN_VARIATION,197,ALI-002,2026-03-05T11:39:21+00:00,gestionnaire@smartstock.mr,20,Sorties du jour très au-dessus de l'usage.
+22551,FREQUENT_ADJUSTMENTS,196,HYG-003,2026-03-05T12:09:45+00:00,gestionnaire@smartstock.mr,2,Ajustements répétés sur un produit.
+22588,FREQUENT_ADJUSTMENTS,196,HYG-003,2026-03-05T14:18:45+00:00,gestionnaire@smartstock.mr,-4,Ajustements répétés sur un produit.
+22623,FREQUENT_ADJUSTMENTS,196,HYG-003,2026-03-05T17:09:09+00:00,gestionnaire@smartstock.mr,-3,Ajustements répétés sur un produit.
+22626,FREQUENT_ADJUSTMENTS,196,HYG-003,2026-03-05T17:21:22+00:00,gestionnaire@smartstock.mr,-2,Ajustements répétés sur un produit.
+22656,LARGE_OUT,198,BUR-002,2026-03-06T09:46:00+00:00,fatimetou@smartstock.mr,20,Sortie très supérieure à l'usage.
+22762,OFF_HOURS,199,ALI-007,2026-03-07T13:16:52+00:00,gestionnaire@smartstock.mr,2,Sortie un jour non ouvré.
+22763,OFF_HOURS,200,ALI-002,2026-03-08T11:01:16+00:00,gestionnaire@smartstock.mr,2,Sortie un jour non ouvré.
+22900,OFF_HOURS,201,HYG-005,2026-03-09T23:35:56+00:00,gestionnaire@smartstock.mr,1,Sortie en pleine nuit.
+22986,LARGE_ADJUSTMENT,202,BOI-007,2026-03-10T14:29:23+00:00,aichetou@smartstock.mr,-7,"Ajustement important, motif vague."
+23153,LARGE_OUT,203,ALI-004,2026-03-11T17:33:01+00:00,aichetou@smartstock.mr,25,Sortie très supérieure à l'usage.
+23229,BURST,204,BOI-003,2026-03-12T12:46:23+00:00,cheikh@smartstock.mr,1,Rafale de sorties par une même personne.
+23234,BURST,204,BOI-003,2026-03-12T12:51:22+00:00,cheikh@smartstock.mr,1,Rafale de sorties par une même personne.
+23237,BURST,204,BOI-003,2026-03-12T12:58:34+00:00,cheikh@smartstock.mr,2,Rafale de sorties par une même personne.
+23240,BURST,204,BOI-003,2026-03-12T13:05:55+00:00,cheikh@smartstock.mr,1,Rafale de sorties par une même personne.
+23244,BURST,204,BOI-003,2026-03-12T13:13:17+00:00,cheikh@smartstock.mr,2,Rafale de sorties par une même personne.
+23246,BURST,204,BOI-003,2026-03-12T13:17:48+00:00,cheikh@smartstock.mr,2,Rafale de sorties par une même personne.
+23248,BURST,204,BOI-003,2026-03-12T13:21:31+00:00,cheikh@smartstock.mr,2,Rafale de sorties par une même personne.
+23253,BURST,204,BOI-003,2026-03-12T13:26:47+00:00,cheikh@smartstock.mr,3,Rafale de sorties par une même personne.
+23326,OFF_HOURS,205,HYG-003,2026-03-12T21:56:00+00:00,fatimetou@smartstock.mr,1,Sortie en pleine nuit.
+23857,LOSS_SPIKE,208,BOI-001,2026-03-19T08:21:12+00:00,aichetou@smartstock.mr,51,Perte inhabituelle.
+23869,LARGE_ADJUSTMENT,207,COS-002,2026-03-19T09:07:32+00:00,gestionnaire@smartstock.mr,-17,"Ajustement important, motif vague."
+23988,OFF_HOURS,206,ALI-008,2026-03-19T23:20:44+00:00,fatimetou@smartstock.mr,4,Sortie en pleine nuit.
+24345,LARGE_OUT,210,ALI-010,2026-03-25T17:01:22+00:00,gestionnaire@smartstock.mr,18,Sortie très supérieure à l'usage.
+24432,LARGE_OUT,211,BUR-001,2026-03-26T15:27:52+00:00,cheikh@smartstock.mr,14,Sortie très supérieure à l'usage.
+24512,LARGE_OUT,212,ENT-001,2026-03-27T12:19:49+00:00,cheikh@smartstock.mr,24,Sortie très supérieure à l'usage.
+24567,OFF_HOURS,213,ENT-005,2026-03-29T15:58:34+00:00,fatimetou@smartstock.mr,4,Sortie un jour non ouvré.
+24672,OFF_HOURS,215,BOI-004,2026-03-31T05:15:09+00:00,fatimetou@smartstock.mr,2,Sortie en pleine nuit.
+24696,BURST,214,BOI-002,2026-03-31T11:09:52+00:00,aichetou@smartstock.mr,5,Rafale de sorties par une même personne.
+24698,BURST,214,BOI-002,2026-03-31T11:13:28+00:00,aichetou@smartstock.mr,5,Rafale de sorties par une même personne.
+24700,BURST,214,BOI-002,2026-03-31T11:20:44+00:00,aichetou@smartstock.mr,4,Rafale de sorties par une même personne.
+24701,BURST,214,BOI-002,2026-03-31T11:23:17+00:00,aichetou@smartstock.mr,5,Rafale de sorties par une même personne.
+24702,BURST,214,BOI-002,2026-03-31T11:29:17+00:00,aichetou@smartstock.mr,11,Rafale de sorties par une même personne.
+24703,BURST,214,BOI-002,2026-03-31T11:32:58+00:00,aichetou@smartstock.mr,4,Rafale de sorties par une même personne.
+24705,BURST,214,BOI-002,2026-03-31T11:35:57+00:00,aichetou@smartstock.mr,3,Rafale de sorties par une même personne.
+24707,BURST,214,BOI-002,2026-03-31T11:40:32+00:00,aichetou@smartstock.mr,3,Rafale de sorties par une même personne.
+24914,OFF_HOURS,217,ENT-002,2026-04-02T02:20:16+00:00,gestionnaire@smartstock.mr,2,Sortie en pleine nuit.
+24923,LARGE_ADJUSTMENT,218,BOI-001,2026-04-02T08:39:12+00:00,aichetou@smartstock.mr,-146,"Ajustement important, motif vague."
+24932,LARGE_OUT,216,BUR-003,2026-04-02T09:12:38+00:00,aichetou@smartstock.mr,42,Sortie très supérieure à l'usage.
+24949,LOSS_SPIKE,219,ALI-005,2026-04-02T10:22:19+00:00,admin@smartstock.mr,12,Perte inhabituelle.
+25185,OFF_HOURS,220,ALI-008,2026-04-04T16:19:42+00:00,cheikh@smartstock.mr,3,Sortie un jour non ouvré.
+25186,OFF_HOURS,221,ELE-002,2026-04-05T13:19:07+00:00,cheikh@smartstock.mr,1,Sortie un jour non ouvré.
+25332,LARGE_ADJUSTMENT,223,BOI-005,2026-04-07T09:04:54+00:00,aichetou@smartstock.mr,-19,"Ajustement important, motif vague."
+25398,LARGE_OUT,222,HYG-001,2026-04-07T14:44:59+00:00,gestionnaire@smartstock.mr,13,Sortie très supérieure à l'usage.
+25447,LARGE_OUT,224,BUR-002,2026-04-08T09:37:18+00:00,fatimetou@smartstock.mr,27,Sortie très supérieure à l'usage.
+25702,LOSS_SPIKE,225,ALI-016,2026-04-10T10:29:15+00:00,fatimetou@smartstock.mr,23,Perte inhabituelle.
+25907,OFF_HOURS,226,BOI-001,2026-04-13T23:11:17+00:00,gestionnaire@smartstock.mr,5,Sortie en pleine nuit.
+26059,LARGE_OUT,227,BOI-001,2026-04-15T09:34:44+00:00,cheikh@smartstock.mr,75,Sortie très supérieure à l'usage.
+26219,LOSS_SPIKE,228,BOI-001,2026-04-16T13:05:42+00:00,fatimetou@smartstock.mr,58,Perte inhabituelle.
+26276,OFF_HOURS,230,ALI-007,2026-04-17T03:29:32+00:00,cheikh@smartstock.mr,1,Sortie en pleine nuit.
+26378,LARGE_OUT,229,ALI-002,2026-04-17T15:57:19+00:00,fatimetou@smartstock.mr,42,Sortie très supérieure à l'usage.
+26542,BURST,231,ALI-015,2026-04-21T09:24:58+00:00,aichetou@smartstock.mr,1,Rafale de sorties par une même personne.
+26547,BURST,231,ALI-015,2026-04-21T09:28:11+00:00,aichetou@smartstock.mr,1,Rafale de sorties par une même personne.
+26549,BURST,231,ALI-015,2026-04-21T09:30:12+00:00,aichetou@smartstock.mr,3,Rafale de sorties par une même personne.
+26550,BURST,231,ALI-015,2026-04-21T09:34:41+00:00,aichetou@smartstock.mr,3,Rafale de sorties par une même personne.
+26551,BURST,231,ALI-015,2026-04-21T09:40:13+00:00,aichetou@smartstock.mr,1,Rafale de sorties par une même personne.
+26556,BURST,231,ALI-015,2026-04-21T09:48:08+00:00,aichetou@smartstock.mr,1,Rafale de sorties par une même personne.
+26559,BURST,231,ALI-015,2026-04-21T09:53:54+00:00,aichetou@smartstock.mr,1,Rafale de sorties par une même personne.
+26562,BURST,231,ALI-015,2026-04-21T10:00:11+00:00,aichetou@smartstock.mr,1,Rafale de sorties par une même personne.
+26564,BURST,231,ALI-015,2026-04-21T10:05:25+00:00,aichetou@smartstock.mr,2,Rafale de sorties par une même personne.
+26597,LARGE_ADJUSTMENT,232,QUI-003,2026-04-21T12:41:00+00:00,fatimetou@smartstock.mr,-7,"Ajustement important, motif vague."
+26672,BURST,233,ALI-016,2026-04-22T08:30:53+00:00,aichetou@smartstock.mr,3,Rafale de sorties par une même personne.
+26673,BURST,233,ALI-016,2026-04-22T08:33:33+00:00,aichetou@smartstock.mr,2,Rafale de sorties par une même personne.
+26676,BURST,233,ALI-016,2026-04-22T08:39:10+00:00,aichetou@smartstock.mr,3,Rafale de sorties par une même personne.
+26678,BURST,233,ALI-016,2026-04-22T08:46:40+00:00,aichetou@smartstock.mr,3,Rafale de sorties par une même personne.
+26679,BURST,233,ALI-016,2026-04-22T08:52:20+00:00,aichetou@smartstock.mr,3,Rafale de sorties par une même personne.
+26680,BURST,233,ALI-016,2026-04-22T08:55:19+00:00,aichetou@smartstock.mr,3,Rafale de sorties par une même personne.
+26682,BURST,233,ALI-016,2026-04-22T09:01:46+00:00,aichetou@smartstock.mr,4,Rafale de sorties par une même personne.
+27024,OFF_HOURS,234,HYG-001,2026-04-26T15:40:53+00:00,cheikh@smartstock.mr,1,Sortie un jour non ouvré.
+27050,LARGE_OUT,235,BOI-002,2026-04-27T10:00:43+00:00,cheikh@smartstock.mr,66,Sortie très supérieure à l'usage.
+27136,OFF_HOURS,236,BOI-002,2026-04-27T23:48:38+00:00,gestionnaire@smartstock.mr,7,Sortie en pleine nuit.
+27143,SUDDEN_VARIATION,238,ALI-004,2026-04-28T08:36:33+00:00,fatimetou@smartstock.mr,9,Sorties du jour très au-dessus de l'usage.
+27153,SUDDEN_VARIATION,238,ALI-004,2026-04-28T08:57:43+00:00,cheikh@smartstock.mr,9,Sorties du jour très au-dessus de l'usage.
+27169,FREQUENT_ADJUSTMENTS,237,ALI-003,2026-04-28T10:28:07+00:00,fatimetou@smartstock.mr,-3,Ajustements répétés sur un produit.
+27189,SUDDEN_VARIATION,238,ALI-004,2026-04-28T11:46:11+00:00,fatimetou@smartstock.mr,9,Sorties du jour très au-dessus de l'usage.
+27201,SUDDEN_VARIATION,238,ALI-004,2026-04-28T12:16:04+00:00,cheikh@smartstock.mr,9,Sorties du jour très au-dessus de l'usage.
+27215,FREQUENT_ADJUSTMENTS,237,ALI-003,2026-04-28T13:39:35+00:00,fatimetou@smartstock.mr,-4,Ajustements répétés sur un produit.
+27218,FREQUENT_ADJUSTMENTS,237,ALI-003,2026-04-28T13:43:18+00:00,fatimetou@smartstock.mr,-1,Ajustements répétés sur un produit.
+27221,FREQUENT_ADJUSTMENTS,237,ALI-003,2026-04-28T13:51:26+00:00,fatimetou@smartstock.mr,2,Ajustements répétés sur un produit.
+27276,FREQUENT_ADJUSTMENTS,237,ALI-003,2026-04-28T16:59:56+00:00,fatimetou@smartstock.mr,-2,Ajustements répétés sur un produit.
+27291,LARGE_OUT,239,ALI-011,2026-04-29T08:47:26+00:00,gestionnaire@smartstock.mr,25,Sortie très supérieure à l'usage.
+27417,OFF_HOURS,240,ENT-005,2026-04-29T22:36:47+00:00,cheikh@smartstock.mr,3,Sortie en pleine nuit.
+27433,LARGE_OUT,241,ENT-001,2026-04-30T09:11:00+00:00,gestionnaire@smartstock.mr,19,Sortie très supérieure à l'usage.
+27559,OFF_HOURS,242,ALI-010,2026-05-02T12:27:44+00:00,cheikh@smartstock.mr,1,Sortie un jour non ouvré.
+27560,OFF_HOURS,243,ALI-009,2026-05-03T09:36:00+00:00,fatimetou@smartstock.mr,1,Sortie un jour non ouvré.
+27561,OFF_HOURS,244,ALI-004,2026-05-04T04:31:36+00:00,fatimetou@smartstock.mr,1,Sortie en pleine nuit.
+27967,LARGE_ADJUSTMENT,246,ELE-001,2026-05-07T10:53:58+00:00,aichetou@smartstock.mr,-31,"Ajustement important, motif vague."
+28055,OFF_HOURS,245,ALI-001,2026-05-07T23:46:56+00:00,gestionnaire@smartstock.mr,3,Sortie en pleine nuit.
+28056,OFF_HOURS,247,BOI-002,2026-05-08T00:53:44+00:00,fatimetou@smartstock.mr,8,Sortie en pleine nuit.
+28357,OFF_HOURS,248,BUR-003,2026-05-11T21:34:35+00:00,gestionnaire@smartstock.mr,2,Sortie en pleine nuit.
+28358,OFF_HOURS,250,ALI-015,2026-05-12T02:52:46+00:00,gestionnaire@smartstock.mr,1,Sortie en pleine nuit.
+28363,LOSS_SPIKE,252,HYG-003,2026-05-12T08:26:45+00:00,gestionnaire@smartstock.mr,7,Perte inhabituelle.
+28430,LARGE_ADJUSTMENT,251,BOI-002,2026-05-12T14:04:44+00:00,aichetou@smartstock.mr,-49,"Ajustement important, motif vague."
+28443,LARGE_OUT,249,BOI-001,2026-05-12T15:16:59+00:00,fatimetou@smartstock.mr,98,Sortie très supérieure à l'usage.
+28603,OFF_HOURS,253,BOI-003,2026-05-13T22:04:40+00:00,gestionnaire@smartstock.mr,1,Sortie en pleine nuit.
+28751,LARGE_OUT,254,ENT-002,2026-05-15T10:01:18+00:00,gestionnaire@smartstock.mr,27,Sortie très supérieure à l'usage.
+28872,OFF_HOURS,255,BOI-001,2026-05-16T15:10:58+00:00,fatimetou@smartstock.mr,10,Sortie un jour non ouvré.
+29008,OFF_HOURS,256,QUI-001,2026-05-19T02:28:45+00:00,fatimetou@smartstock.mr,1,Sortie en pleine nuit.
+29047,LOSS_SPIKE,257,ENT-006,2026-05-19T10:22:54+00:00,cheikh@smartstock.mr,6,Perte inhabituelle.
+29168,LARGE_ADJUSTMENT,259,ALI-012,2026-05-20T08:56:43+00:00,aichetou@smartstock.mr,-10,"Ajustement important, motif vague."
+29170,LARGE_OUT,258,BOI-002,2026-05-20T09:04:24+00:00,gestionnaire@smartstock.mr,63,Sortie très supérieure à l'usage.
+29335,LARGE_OUT,260,BOI-001,2026-05-21T09:27:29+00:00,gestionnaire@smartstock.mr,105,Sortie très supérieure à l'usage.
+29469,OFF_HOURS,261,BOI-001,2026-05-21T23:18:15+00:00,gestionnaire@smartstock.mr,8,Sortie en pleine nuit.
+29761,LARGE_ADJUSTMENT,262,ALI-002,2026-05-26T16:07:47+00:00,cheikh@smartstock.mr,-95,"Ajustement important, motif vague."
+29778,OFF_HOURS,263,HYG-001,2026-05-27T10:38:46+00:00,cheikh@smartstock.mr,2,Sortie un jour non ouvré.
+29779,OFF_HOURS,264,ALI-012,2026-05-28T13:34:40+00:00,gestionnaire@smartstock.mr,1,Sortie un jour non ouvré.
+29780,OFF_HOURS,265,ELE-002,2026-05-29T04:00:46+00:00,gestionnaire@smartstock.mr,1,Sortie en pleine nuit.
+29859,LARGE_ADJUSTMENT,266,BOI-001,2026-05-29T14:09:28+00:00,fatimetou@smartstock.mr,-116,"Ajustement important, motif vague."
+29915,OFF_HOURS,267,ELE-005,2026-05-30T16:26:47+00:00,gestionnaire@smartstock.mr,1,Sortie un jour non ouvré.
+29949,BURST,268,BOI-001,2026-06-01T11:00:35+00:00,fatimetou@smartstock.mr,2,Rafale de sorties par une même personne.
+29951,BURST,268,BOI-001,2026-06-01T11:03:47+00:00,fatimetou@smartstock.mr,10,Rafale de sorties par une même personne.
+29952,BURST,268,BOI-001,2026-06-01T11:09:23+00:00,fatimetou@smartstock.mr,7,Rafale de sorties par une même personne.
+29954,BURST,268,BOI-001,2026-06-01T11:14:51+00:00,fatimetou@smartstock.mr,5,Rafale de sorties par une même personne.
+29956,BURST,268,BOI-001,2026-06-01T11:21:12+00:00,fatimetou@smartstock.mr,7,Rafale de sorties par une même personne.
+29957,BURST,268,BOI-001,2026-06-01T11:23:12+00:00,fatimetou@smartstock.mr,6,Rafale de sorties par une même personne.
+30166,OFF_HOURS,270,ELE-002,2026-06-03T01:58:26+00:00,gestionnaire@smartstock.mr,1,Sortie en pleine nuit.
+30261,LOSS_SPIKE,271,HYG-005,2026-06-03T16:15:58+00:00,cheikh@smartstock.mr,13,Perte inhabituelle.
+30277,LARGE_OUT,269,QUI-001,2026-06-03T17:21:51+00:00,admin@smartstock.mr,10,Sortie très supérieure à l'usage.
+30392,OFF_HOURS,272,ALI-008,2026-06-04T22:38:46+00:00,admin@smartstock.mr,4,Sortie en pleine nuit.
+30510,LOSS_SPIKE,273,ALI-002,2026-06-05T17:31:07+00:00,gestionnaire@smartstock.mr,25,Perte inhabituelle.
+30516,LARGE_OUT,274,ALI-002,2026-06-08T08:17:23+00:00,admin@smartstock.mr,42,Sortie très supérieure à l'usage.
+30632,LARGE_ADJUSTMENT,275,BOI-006,2026-06-08T16:22:22+00:00,aichetou@smartstock.mr,-8,"Ajustement important, motif vague."
+31029,OFF_HOURS,276,ALI-008,2026-06-11T23:46:35+00:00,gestionnaire@smartstock.mr,1,Sortie en pleine nuit.
+31144,LARGE_OUT,277,ALI-011,2026-06-12T16:59:54+00:00,fatimetou@smartstock.mr,19,Sortie très supérieure à l'usage.
+31157,OFF_HOURS,278,HYG-006,2026-06-14T10:29:27+00:00,gestionnaire@smartstock.mr,1,Sortie un jour non ouvré.
+31287,OFF_HOURS,280,BUR-002,2026-06-16T02:50:40+00:00,cheikh@smartstock.mr,2,Sortie en pleine nuit.
+31354,LARGE_OUT,279,BUR-001,2026-06-16T12:57:21+00:00,aichetou@smartstock.mr,19,Sortie très supérieure à l'usage.
+31453,FREQUENT_ADJUSTMENTS,281,ALI-001,2026-06-17T09:54:35+00:00,cheikh@smartstock.mr,-2,Ajustements répétés sur un produit.
+31473,FREQUENT_ADJUSTMENTS,281,ALI-001,2026-06-17T11:20:57+00:00,cheikh@smartstock.mr,1,Ajustements répétés sur un produit.
+31485,FREQUENT_ADJUSTMENTS,281,ALI-001,2026-06-17T12:14:52+00:00,cheikh@smartstock.mr,2,Ajustements répétés sur un produit.
+31508,FREQUENT_ADJUSTMENTS,281,ALI-001,2026-06-17T13:50:08+00:00,cheikh@smartstock.mr,2,Ajustements répétés sur un produit.
+31746,LARGE_OUT,282,BOI-001,2026-06-19T13:22:21+00:00,cheikh@smartstock.mr,126,Sortie très supérieure à l'usage.
+31835,SUDDEN_VARIATION,283,BOI-001,2026-06-22T09:34:17+00:00,admin@smartstock.mr,53,Sorties du jour très au-dessus de l'usage.
+31856,SUDDEN_VARIATION,283,BOI-001,2026-06-22T10:44:30+00:00,fatimetou@smartstock.mr,53,Sorties du jour très au-dessus de l'usage.
+31922,SUDDEN_VARIATION,283,BOI-001,2026-06-22T15:16:33+00:00,gestionnaire@smartstock.mr,53,Sorties du jour très au-dessus de l'usage.
+31946,SUDDEN_VARIATION,283,BOI-001,2026-06-22T16:41:09+00:00,cheikh@smartstock.mr,53,Sorties du jour très au-dessus de l'usage.
+31961,OFF_HOURS,284,BUR-004,2026-06-23T02:17:47+00:00,admin@smartstock.mr,2,Sortie en pleine nuit.
+32090,LOSS_SPIKE,285,ALI-004,2026-06-24T09:09:32+00:00,fatimetou@smartstock.mr,18,Perte inhabituelle.
+32323,OFF_HOURS,286,BOI-003,2026-06-26T03:50:03+00:00,fatimetou@smartstock.mr,1,Sortie en pleine nuit.
+32356,FREQUENT_ADJUSTMENTS,287,HYG-002,2026-06-26T10:10:34+00:00,aichetou@smartstock.mr,-2,Ajustements répétés sur un produit.
+32409,FREQUENT_ADJUSTMENTS,287,HYG-002,2026-06-26T14:19:30+00:00,aichetou@smartstock.mr,-2,Ajustements répétés sur un produit.
+32410,FREQUENT_ADJUSTMENTS,287,HYG-002,2026-06-26T14:21:23+00:00,aichetou@smartstock.mr,-3,Ajustements répétés sur un produit.
+32411,FREQUENT_ADJUSTMENTS,287,HYG-002,2026-06-26T14:22:02+00:00,aichetou@smartstock.mr,1,Ajustements répétés sur un produit.
+32417,LOSS_SPIKE,288,ALI-002,2026-06-26T14:52:58+00:00,gestionnaire@smartstock.mr,26,Perte inhabituelle.
+32459,OFF_HOURS,289,BOI-004,2026-06-27T10:39:42+00:00,admin@smartstock.mr,1,Sortie un jour non ouvré.
+32460,OFF_HOURS,290,BOI-004,2026-06-28T12:55:38+00:00,fatimetou@smartstock.mr,2,Sortie un jour non ouvré.
+32478,LARGE_OUT,291,ALI-015,2026-06-29T09:21:05+00:00,admin@smartstock.mr,17,Sortie très supérieure à l'usage.
+32592,OFF_HOURS,292,BOI-004,2026-06-29T23:08:49+00:00,gestionnaire@smartstock.mr,1,Sortie en pleine nuit.
+33100,OFF_HOURS,293,BUR-001,2026-07-03T21:46:52+00:00,aichetou@smartstock.mr,2,Sortie en pleine nuit.
+33101,OFF_HOURS,294,HYG-001,2026-07-04T16:41:22+00:00,aichetou@smartstock.mr,1,Sortie un jour non ouvré.
+33190,LARGE_OUT,295,ALI-003,2026-07-06T15:17:41+00:00,fatimetou@smartstock.mr,24,Sortie très supérieure à l'usage.
+33286,BURST,296,BUR-001,2026-07-07T12:50:07+00:00,gestionnaire@smartstock.mr,2,Rafale de sorties par une même personne.
+33289,BURST,296,BUR-001,2026-07-07T12:54:28+00:00,gestionnaire@smartstock.mr,1,Rafale de sorties par une même personne.
+33291,BURST,296,BUR-001,2026-07-07T12:59:08+00:00,gestionnaire@smartstock.mr,2,Rafale de sorties par une même personne.
+33292,BURST,296,BUR-001,2026-07-07T13:05:44+00:00,gestionnaire@smartstock.mr,1,Rafale de sorties par une même personne.
+33293,BURST,296,BUR-001,2026-07-07T13:11:21+00:00,gestionnaire@smartstock.mr,1,Rafale de sorties par une même personne.
+33296,BURST,296,BUR-001,2026-07-07T13:15:31+00:00,gestionnaire@smartstock.mr,1,Rafale de sorties par une même personne.
+33298,BURST,296,BUR-001,2026-07-07T13:18:05+00:00,gestionnaire@smartstock.mr,1,Rafale de sorties par une même personne.
+33301,BURST,296,BUR-001,2026-07-07T13:22:54+00:00,gestionnaire@smartstock.mr,1,Rafale de sorties par une même personne.
+33360,OFF_HOURS,297,ENT-006,2026-07-08T04:21:25+00:00,fatimetou@smartstock.mr,1,Sortie en pleine nuit.
+33379,SUDDEN_VARIATION,299,BOI-004,2026-07-08T09:48:17+00:00,fatimetou@smartstock.mr,14,Sorties du jour très au-dessus de l'usage.
+33427,SUDDEN_VARIATION,299,BOI-004,2026-07-08T13:46:01+00:00,gestionnaire@smartstock.mr,13,Sorties du jour très au-dessus de l'usage.
+33428,SUDDEN_VARIATION,299,BOI-004,2026-07-08T13:47:38+00:00,cheikh@smartstock.mr,13,Sorties du jour très au-dessus de l'usage.
+33439,LOSS_SPIKE,298,BOI-002,2026-07-08T14:27:06+00:00,fatimetou@smartstock.mr,36,Perte inhabituelle.
+33440,SUDDEN_VARIATION,299,BOI-004,2026-07-08T14:34:59+00:00,aichetou@smartstock.mr,13,Sorties du jour très au-dessus de l'usage.
+33618,OFF_HOURS,300,COS-001,2026-07-10T03:34:26+00:00,aichetou@smartstock.mr,1,Sortie en pleine nuit.
+33692,LARGE_ADJUSTMENT,301,BOI-001,2026-07-10T13:33:03+00:00,cheikh@smartstock.mr,-319,"Ajustement important, motif vague."
+33756,OFF_HOURS,302,BUR-001,2026-07-11T13:10:30+00:00,gestionnaire@smartstock.mr,1,Sortie un jour non ouvré.
+33757,OFF_HOURS,304,ALI-001,2026-07-13T01:51:49+00:00,fatimetou@smartstock.mr,7,Sortie en pleine nuit.
+33763,LARGE_OUT,303,HYG-004,2026-07-13T08:22:58+00:00,fatimetou@smartstock.mr,36,Sortie très supérieure à l'usage.
+33908,OFF_HOURS,305,BOI-003,2026-07-14T01:36:14+00:00,aichetou@smartstock.mr,3,Sortie en pleine nuit.
+34051,OFF_HOURS,307,HYG-005,2026-07-15T04:12:52+00:00,fatimetou@smartstock.mr,1,Sortie en pleine nuit.
+34083,LARGE_OUT,306,ENT-005,2026-07-15T09:52:19+00:00,fatimetou@smartstock.mr,52,Sortie très supérieure à l'usage.
+34292,LARGE_OUT,308,BOI-003,2026-07-16T14:33:30+00:00,cheikh@smartstock.mr,22,Sortie très supérieure à l'usage.
+34345,OFF_HOURS,309,ALI-003,2026-07-16T22:41:36+00:00,cheikh@smartstock.mr,2,Sortie en pleine nuit.
+34491,OFF_HOURS,311,ALI-018,2026-07-20T04:39:27+00:00,fatimetou@smartstock.mr,4,Sortie en pleine nuit.
+34588,LARGE_OUT,310,ALI-008,2026-07-20T14:40:47+00:00,gestionnaire@smartstock.mr,29,Sortie très supérieure à l'usage.
+34631,OFF_HOURS,312,ELE-001,2026-07-21T03:55:49+00:00,cheikh@smartstock.mr,1,Sortie en pleine nuit.
+34794,LARGE_ADJUSTMENT,314,ENT-005,2026-07-22T08:41:04+00:00,aichetou@smartstock.mr,-40,"Ajustement important, motif vague."
+34907,LARGE_OUT,313,HYG-004,2026-07-22T17:30:58+00:00,gestionnaire@smartstock.mr,36,Sortie très supérieure à l'usage.
+35183,OFF_HOURS,315,COS-004,2026-07-24T22:40:29+00:00,gestionnaire@smartstock.mr,1,Sortie en pleine nuit.
+35184,OFF_HOURS,316,BOI-002,2026-07-25T12:30:50+00:00,gestionnaire@smartstock.mr,5,Sortie un jour non ouvré.
+35225,BURST,317,BUR-002,2026-07-27T11:35:39+00:00,aichetou@smartstock.mr,1,Rafale de sorties par une même personne.
+35228,BURST,317,BUR-002,2026-07-27T11:38:10+00:00,aichetou@smartstock.mr,4,Rafale de sorties par une même personne.
+35230,BURST,317,BUR-002,2026-07-27T11:44:31+00:00,aichetou@smartstock.mr,3,Rafale de sorties par une même personne.
+35240,BURST,317,BUR-002,2026-07-27T12:09:23+00:00,aichetou@smartstock.mr,1,Rafale de sorties par une même personne.
+35242,BURST,317,BUR-002,2026-07-27T12:13:53+00:00,aichetou@smartstock.mr,3,Rafale de sorties par une même personne.
+35352,FREQUENT_ADJUSTMENTS,319,ALI-008,2026-07-28T10:19:53+00:00,fatimetou@smartstock.mr,-3,Ajustements répétés sur un produit.
+35355,FREQUENT_ADJUSTMENTS,319,ALI-008,2026-07-28T10:30:39+00:00,fatimetou@smartstock.mr,-1,Ajustements répétés sur un produit.
+35357,FREQUENT_ADJUSTMENTS,319,ALI-008,2026-07-28T10:46:23+00:00,fatimetou@smartstock.mr,-4,Ajustements répétés sur un produit.
+35377,FREQUENT_ADJUSTMENTS,319,ALI-008,2026-07-28T12:00:37+00:00,fatimetou@smartstock.mr,-2,Ajustements répétés sur un produit.
+35423,FREQUENT_ADJUSTMENTS,319,ALI-008,2026-07-28T14:35:36+00:00,fatimetou@smartstock.mr,-4,Ajustements répétés sur un produit.
+35460,LARGE_OUT,318,ALI-018,2026-07-28T17:33:34+00:00,gestionnaire@smartstock.mr,17,Sortie très supérieure à l'usage.
+35670,LARGE_ADJUSTMENT,321,ALI-018,2026-07-30T13:42:41+00:00,cheikh@smartstock.mr,-5,"Ajustement important, motif vague."
+35721,OFF_HOURS,320,ALI-018,2026-07-30T22:23:03+00:00,cheikh@smartstock.mr,3,Sortie en pleine nuit.
+35815,LARGE_OUT,322,BOI-007,2026-07-31T14:13:04+00:00,fatimetou@smartstock.mr,12,Sortie très supérieure à l'usage.
+35871,OFF_HOURS,323,ALI-010,2026-07-31T23:41:40+00:00,cheikh@smartstock.mr,1,Sortie en pleine nuit.
+36119,LARGE_OUT,324,ENT-005,2026-08-04T13:56:47+00:00,fatimetou@smartstock.mr,56,Sortie très supérieure à l'usage.
+36146,LOSS_SPIKE,325,BOI-001,2026-08-04T15:46:48+00:00,cheikh@smartstock.mr,56,Perte inhabituelle.
+36300,OFF_HOURS,326,ALI-004,2026-08-05T22:26:16+00:00,aichetou@smartstock.mr,1,Sortie en pleine nuit.
+36417,LARGE_OUT,327,BOI-002,2026-08-06T17:16:11+00:00,fatimetou@smartstock.mr,84,Sortie très supérieure à l'usage.
+36877,BURST,328,ALI-015,2026-08-12T11:59:40+00:00,gestionnaire@smartstock.mr,2,Rafale de sorties par une même personne.
+36878,BURST,328,ALI-015,2026-08-12T12:03:56+00:00,gestionnaire@smartstock.mr,1,Rafale de sorties par une même personne.
+36880,BURST,328,ALI-015,2026-08-12T12:08:29+00:00,gestionnaire@smartstock.mr,2,Rafale de sorties par une même personne.
+36883,BURST,328,ALI-015,2026-08-12T12:14:23+00:00,gestionnaire@smartstock.mr,1,Rafale de sorties par une même personne.
+36884,BURST,328,ALI-015,2026-08-12T12:17:11+00:00,gestionnaire@smartstock.mr,2,Rafale de sorties par une même personne.
+36886,BURST,328,ALI-015,2026-08-12T12:25:02+00:00,gestionnaire@smartstock.mr,1,Rafale de sorties par une même personne.
+36889,BURST,328,ALI-015,2026-08-12T12:29:56+00:00,gestionnaire@smartstock.mr,2,Rafale de sorties par une même personne.
+36982,OFF_HOURS,329,BOI-002,2026-08-12T21:58:19+00:00,fatimetou@smartstock.mr,4,Sortie en pleine nuit.
+37376,LARGE_OUT,330,ALI-001,2026-08-17T16:14:03+00:00,fatimetou@smartstock.mr,38,Sortie très supérieure à l'usage.
+37412,OFF_HOURS,332,HYG-004,2026-08-18T01:33:02+00:00,gestionnaire@smartstock.mr,3,Sortie en pleine nuit.
+37485,LARGE_OUT,331,ENT-005,2026-08-18T14:04:26+00:00,fatimetou@smartstock.mr,47,Sortie très supérieure à l'usage.
+37567,SUDDEN_VARIATION,333,ALI-004,2026-08-19T10:00:39+00:00,fatimetou@smartstock.mr,10,Sorties du jour très au-dessus de l'usage.
+37637,SUDDEN_VARIATION,333,ALI-004,2026-08-19T14:41:42+00:00,fatimetou@smartstock.mr,9,Sorties du jour très au-dessus de l'usage.
+37641,SUDDEN_VARIATION,333,ALI-004,2026-08-19T14:56:11+00:00,gestionnaire@smartstock.mr,9,Sorties du jour très au-dessus de l'usage.
+37653,SUDDEN_VARIATION,333,ALI-004,2026-08-19T16:15:21+00:00,gestionnaire@smartstock.mr,9,Sorties du jour très au-dessus de l'usage.
+37664,OFF_HOURS,336,ENT-006,2026-08-20T03:10:12+00:00,gestionnaire@smartstock.mr,1,Sortie en pleine nuit.
+37679,LARGE_OUT,334,BUR-003,2026-08-20T09:41:01+00:00,gestionnaire@smartstock.mr,40,Sortie très supérieure à l'usage.
+37684,BURST,335,BOI-002,2026-08-20T09:49:47+00:00,gestionnaire@smartstock.mr,4,Rafale de sorties par une même personne.
+37685,BURST,335,BOI-002,2026-08-20T09:53:51+00:00,gestionnaire@smartstock.mr,8,Rafale de sorties par une même personne.
+37687,BURST,335,BOI-002,2026-08-20T10:00:46+00:00,gestionnaire@smartstock.mr,4,Rafale de sorties par une même personne.
+37688,BURST,335,BOI-002,2026-08-20T10:03:06+00:00,gestionnaire@smartstock.mr,3,Rafale de sorties par une même personne.
+37689,BURST,335,BOI-002,2026-08-20T10:07:18+00:00,gestionnaire@smartstock.mr,3,Rafale de sorties par une même personne.
+37694,BURST,335,BOI-002,2026-08-20T10:13:51+00:00,gestionnaire@smartstock.mr,3,Rafale de sorties par une même personne.
+37696,BURST,335,BOI-002,2026-08-20T10:17:26+00:00,gestionnaire@smartstock.mr,6,Rafale de sorties par une même personne.
+37699,BURST,335,BOI-002,2026-08-20T10:24:54+00:00,gestionnaire@smartstock.mr,5,Rafale de sorties par une même personne.
+37819,OFF_HOURS,337,BOI-004,2026-08-21T03:56:57+00:00,admin@smartstock.mr,2,Sortie en pleine nuit.
+38051,LOSS_SPIKE,338,ALI-018,2026-08-24T15:52:08+00:00,cheikh@smartstock.mr,14,Perte inhabituelle.
+38078,OFF_HOURS,339,ENT-005,2026-08-25T14:20:52+00:00,gestionnaire@smartstock.mr,4,Sortie un jour non ouvré.
+38193,OFF_HOURS,340,HYG-004,2026-08-27T00:51:54+00:00,fatimetou@smartstock.mr,2,Sortie en pleine nuit.
+38365,LARGE_OUT,341,ALI-007,2026-08-28T10:34:21+00:00,fatimetou@smartstock.mr,24,Sortie très supérieure à l'usage.
+38480,OFF_HOURS,344,BOI-004,2026-08-31T03:01:06+00:00,aichetou@smartstock.mr,2,Sortie en pleine nuit.
+38483,LARGE_OUT,343,ALI-001,2026-08-31T08:18:10+00:00,cheikh@smartstock.mr,30,Sortie très supérieure à l'usage.
+38498,SUDDEN_VARIATION,345,ALI-007,2026-08-31T09:09:33+00:00,fatimetou@smartstock.mr,12,Sorties du jour très au-dessus de l'usage.
+38559,SUDDEN_VARIATION,345,ALI-007,2026-08-31T13:56:38+00:00,fatimetou@smartstock.mr,13,Sorties du jour très au-dessus de l'usage.
+38628,SUDDEN_VARIATION,345,ALI-007,2026-08-31T17:43:54+00:00,admin@smartstock.mr,13,Sorties du jour très au-dessus de l'usage.
+38631,OFF_HOURS,347,ENT-001,2026-09-01T00:46:08+00:00,cheikh@smartstock.mr,1,Sortie en pleine nuit.
+38740,LARGE_OUT,346,BUR-001,2026-09-01T17:01:58+00:00,fatimetou@smartstock.mr,14,Sortie très supérieure à l'usage.
+38885,OFF_HOURS,348,ALI-007,2026-09-02T22:38:21+00:00,cheikh@smartstock.mr,1,Sortie en pleine nuit.
+39023,BURST,349,BOI-007,2026-09-03T17:10:14+00:00,cheikh@smartstock.mr,1,Rafale de sorties par une même personne.
+39025,BURST,349,BOI-007,2026-09-03T17:14:33+00:00,cheikh@smartstock.mr,1,Rafale de sorties par une même personne.
+39027,BURST,349,BOI-007,2026-09-03T17:19:51+00:00,cheikh@smartstock.mr,1,Rafale de sorties par une même personne.
+39029,BURST,349,BOI-007,2026-09-03T17:23:01+00:00,cheikh@smartstock.mr,1,Rafale de sorties par une même personne.
+39031,BURST,349,BOI-007,2026-09-03T17:29:52+00:00,cheikh@smartstock.mr,1,Rafale de sorties par une même personne.
+39034,BURST,349,BOI-007,2026-09-03T17:34:12+00:00,cheikh@smartstock.mr,1,Rafale de sorties par une même personne.
+39035,BURST,349,BOI-007,2026-09-03T17:38:13+00:00,cheikh@smartstock.mr,1,Rafale de sorties par une même personne.
+39040,BURST,349,BOI-007,2026-09-03T17:43:07+00:00,cheikh@smartstock.mr,1,Rafale de sorties par une même personne.
+39043,BURST,349,BOI-007,2026-09-03T17:49:54+00:00,cheikh@smartstock.mr,1,Rafale de sorties par une même personne.
+39044,OFF_HOURS,350,ENT-005,2026-09-03T22:37:33+00:00,fatimetou@smartstock.mr,4,Sortie en pleine nuit.
+39127,LARGE_OUT,351,BUR-002,2026-09-04T14:24:27+00:00,aichetou@smartstock.mr,21,Sortie très supérieure à l'usage.
+39172,OFF_HOURS,352,ALI-008,2026-09-05T12:03:06+00:00,aichetou@smartstock.mr,2,Sortie un jour non ouvré.
+39366,LOSS_SPIKE,355,BOI-001,2026-09-08T11:00:53+00:00,gestionnaire@smartstock.mr,49,Perte inhabituelle.
+39450,LARGE_OUT,353,HYG-002,2026-09-08T17:35:13+00:00,cheikh@smartstock.mr,14,Sortie très supérieure à l'usage.
+39451,LARGE_ADJUSTMENT,354,BOI-004,2026-09-08T17:42:54+00:00,aichetou@smartstock.mr,-93,"Ajustement important, motif vague."
+39575,OFF_HOURS,356,ALI-016,2026-09-10T01:32:04+00:00,fatimetou@smartstock.mr,4,Sortie en pleine nuit.
+39719,OFF_HOURS,357,ELE-006,2026-09-11T03:08:36+00:00,cheikh@smartstock.mr,1,Sortie en pleine nuit.
+40757,LARGE_OUT,358,COS-002,2026-09-22T16:26:59+00:00,fatimetou@smartstock.mr,11,Sortie très supérieure à l'usage.
+40843,LARGE_OUT,359,ALI-001,2026-09-23T13:15:20+00:00,fatimetou@smartstock.mr,30,Sortie très supérieure à l'usage.
+40907,OFF_HOURS,360,HYG-005,2026-09-23T21:46:29+00:00,gestionnaire@smartstock.mr,1,Sortie en pleine nuit.
+41053,OFF_HOURS,361,BUR-002,2026-09-24T23:20:21+00:00,fatimetou@smartstock.mr,1,Sortie en pleine nuit.
+41122,LARGE_ADJUSTMENT,362,ENT-005,2026-09-25T13:15:23+00:00,gestionnaire@smartstock.mr,-61,"Ajustement important, motif vague."
+41186,OFF_HOURS,363,ALI-007,2026-09-27T10:39:36+00:00,fatimetou@smartstock.mr,2,Sortie un jour non ouvré.
+41466,OFF_HOURS,364,ENT-005,2026-09-29T23:37:08+00:00,fatimetou@smartstock.mr,6,Sortie en pleine nuit.
+41720,LARGE_ADJUSTMENT,366,ALI-005,2026-10-01T15:53:33+00:00,aichetou@smartstock.mr,-6,"Ajustement important, motif vague."
+41733,LARGE_OUT,365,ALI-007,2026-10-01T16:40:24+00:00,cheikh@smartstock.mr,25,Sortie très supérieure à l'usage.
+41883,FREQUENT_ADJUSTMENTS,368,ENT-001,2026-10-05T08:12:45+00:00,fatimetou@smartstock.mr,-4,Ajustements répétés sur un produit.
+41920,FREQUENT_ADJUSTMENTS,368,ENT-001,2026-10-05T10:37:29+00:00,fatimetou@smartstock.mr,-1,Ajustements répétés sur un produit.
+41951,LARGE_OUT,367,HYG-003,2026-10-05T12:21:06+00:00,fatimetou@smartstock.mr,12,Sortie très supérieure à l'usage.
+41976,FREQUENT_ADJUSTMENTS,368,ENT-001,2026-10-05T14:06:57+00:00,fatimetou@smartstock.mr,1,Ajustements répétés sur un produit.
+42012,FREQUENT_ADJUSTMENTS,368,ENT-001,2026-10-05T16:05:23+00:00,fatimetou@smartstock.mr,2,Ajustements répétés sur un produit.
+42107,LARGE_OUT,369,BUR-003,2026-10-06T13:06:38+00:00,cheikh@smartstock.mr,41,Sortie très supérieure à l'usage.
+42206,LARGE_ADJUSTMENT,370,BOI-001,2026-10-07T11:46:03+00:00,cheikh@smartstock.mr,-219,"Ajustement important, motif vague."
+42289,OFF_HOURS,371,ENT-002,2026-10-08T05:05:33+00:00,admin@smartstock.mr,3,Sortie en pleine nuit.
+42314,LARGE_ADJUSTMENT,372,BOI-002,2026-10-08T09:37:45+00:00,aichetou@smartstock.mr,-91,"Ajustement important, motif vague."
+42456,LOSS_SPIKE,374,ALI-015,2026-10-09T10:22:35+00:00,cheikh@smartstock.mr,14,Perte inhabituelle.
+42474,LARGE_OUT,373,QUI-001,2026-10-09T12:20:00+00:00,gestionnaire@smartstock.mr,9,Sortie très supérieure à l'usage.
+42692,LARGE_OUT,375,ALI-012,2026-10-12T17:34:41+00:00,gestionnaire@smartstock.mr,17,Sortie très supérieure à l'usage.
+42694,BURST,376,BOI-005,2026-10-12T17:39:04+00:00,gestionnaire@smartstock.mr,1,Rafale de sorties par une même personne.
+42696,BURST,376,BOI-005,2026-10-12T17:42:15+00:00,gestionnaire@smartstock.mr,4,Rafale de sorties par une même personne.
+42697,BURST,376,BOI-005,2026-10-12T17:47:13+00:00,gestionnaire@smartstock.mr,3,Rafale de sorties par une même personne.
+42698,BURST,376,BOI-005,2026-10-12T17:53:26+00:00,gestionnaire@smartstock.mr,2,Rafale de sorties par une même personne.
+42699,BURST,376,BOI-005,2026-10-12T17:57:14+00:00,gestionnaire@smartstock.mr,1,Rafale de sorties par une même personne.
+42700,BURST,376,BOI-005,2026-10-12T18:04:32+00:00,gestionnaire@smartstock.mr,1,Rafale de sorties par une même personne.
+42820,LARGE_OUT,377,BOI-001,2026-10-13T16:53:42+00:00,fatimetou@smartstock.mr,107,Sortie très supérieure à l'usage.
+42835,OFF_HOURS,378,ALI-018,2026-10-14T03:13:28+00:00,gestionnaire@smartstock.mr,3,Sortie en pleine nuit.
+43004,LARGE_OUT,379,BUR-002,2026-10-15T10:43:43+00:00,cheikh@smartstock.mr,18,Sortie très supérieure à l'usage.
+43095,OFF_HOURS,380,BOI-001,2026-10-16T05:29:33+00:00,fatimetou@smartstock.mr,4,Sortie en pleine nuit.
+43218,OFF_HOURS,381,ALI-013,2026-10-17T16:25:28+00:00,cheikh@smartstock.mr,4,Sortie un jour non ouvré.
+43219,OFF_HOURS,382,ALI-012,2026-10-18T14:30:26+00:00,gestionnaire@smartstock.mr,1,Sortie un jour non ouvré.
+43397,SUDDEN_VARIATION,383,ALI-010,2026-10-20T11:40:00+00:00,gestionnaire@smartstock.mr,4,Sorties du jour très au-dessus de l'usage.
+43452,SUDDEN_VARIATION,383,ALI-010,2026-10-20T15:26:45+00:00,gestionnaire@smartstock.mr,4,Sorties du jour très au-dessus de l'usage.
+43460,SUDDEN_VARIATION,383,ALI-010,2026-10-20T15:52:35+00:00,gestionnaire@smartstock.mr,4,Sorties du jour très au-dessus de l'usage.
+43473,SUDDEN_VARIATION,383,ALI-010,2026-10-20T16:59:45+00:00,admin@smartstock.mr,4,Sorties du jour très au-dessus de l'usage.
+43620,OFF_HOURS,384,ALI-007,2026-10-21T21:50:52+00:00,fatimetou@smartstock.mr,1,Sortie en pleine nuit.
+43621,OFF_HOURS,385,ELE-001,2026-10-22T00:56:23+00:00,fatimetou@smartstock.mr,1,Sortie en pleine nuit.
+43923,LARGE_OUT,386,HYG-002,2026-10-26T10:49:24+00:00,gestionnaire@smartstock.mr,11,Sortie très supérieure à l'usage.
+43974,LOSS_SPIKE,387,ALI-001,2026-10-26T14:34:15+00:00,gestionnaire@smartstock.mr,19,Perte inhabituelle.
+44044,LARGE_ADJUSTMENT,388,ENT-002,2026-10-27T10:17:09+00:00,cheikh@smartstock.mr,-26,"Ajustement important, motif vague."
+44144,FREQUENT_ADJUSTMENTS,390,BOI-005,2026-10-28T09:06:28+00:00,gestionnaire@smartstock.mr,1,Ajustements répétés sur un produit.
+44191,FREQUENT_ADJUSTMENTS,390,BOI-005,2026-10-28T12:10:17+00:00,gestionnaire@smartstock.mr,1,Ajustements répétés sur un produit.
+44238,LARGE_OUT,389,COS-002,2026-10-28T15:53:28+00:00,cheikh@smartstock.mr,11,Sortie très supérieure à l'usage.
+44240,FREQUENT_ADJUSTMENTS,390,BOI-005,2026-10-28T15:59:21+00:00,gestionnaire@smartstock.mr,-1,Ajustements répétés sur un produit.
+44248,FREQUENT_ADJUSTMENTS,390,BOI-005,2026-10-28T16:46:05+00:00,gestionnaire@smartstock.mr,-2,Ajustements répétés sur un produit.
+44254,FREQUENT_ADJUSTMENTS,390,BOI-005,2026-10-28T17:10:13+00:00,gestionnaire@smartstock.mr,-2,Ajustements répétés sur un produit.
+44298,LARGE_ADJUSTMENT,391,ENT-004,2026-10-29T10:24:22+00:00,gestionnaire@smartstock.mr,-11,"Ajustement important, motif vague."
+44527,OFF_HOURS,392,QUI-005,2026-10-30T23:43:48+00:00,aichetou@smartstock.mr,2,Sortie en pleine nuit.
+44528,OFF_HOURS,393,ELE-006,2026-11-01T10:35:20+00:00,gestionnaire@smartstock.mr,1,Sortie un jour non ouvré.
+44651,OFF_HOURS,394,HYG-005,2026-11-02T22:52:24+00:00,gestionnaire@smartstock.mr,1,Sortie en pleine nuit.
+44733,LOSS_SPIKE,396,HYG-001,2026-11-03T14:12:02+00:00,fatimetou@smartstock.mr,12,Perte inhabituelle.
+44782,OFF_HOURS,395,BUR-001,2026-11-03T22:36:52+00:00,gestionnaire@smartstock.mr,1,Sortie en pleine nuit.
+44794,LARGE_OUT,397,HYG-001,2026-11-04T08:48:26+00:00,fatimetou@smartstock.mr,20,Sortie très supérieure à l'usage.
+45017,LOSS_SPIKE,399,ELE-002,2026-11-05T15:20:55+00:00,aichetou@smartstock.mr,12,Perte inhabituelle.
+45018,LARGE_ADJUSTMENT,398,BOI-002,2026-11-05T15:22:49+00:00,fatimetou@smartstock.mr,-65,"Ajustement important, motif vague."
+45284,BURST,400,BOI-004,2026-11-09T16:14:59+00:00,cheikh@smartstock.mr,4,Rafale de sorties par une même personne.
+45287,BURST,400,BOI-004,2026-11-09T16:18:34+00:00,cheikh@smartstock.mr,1,Rafale de sorties par une même personne.
+45290,BURST,400,BOI-004,2026-11-09T16:22:28+00:00,cheikh@smartstock.mr,3,Rafale de sorties par une même personne.
+45292,BURST,400,BOI-004,2026-11-09T16:28:49+00:00,cheikh@smartstock.mr,2,Rafale de sorties par une même personne.
+45293,BURST,400,BOI-004,2026-11-09T16:34:12+00:00,cheikh@smartstock.mr,2,Rafale de sorties par une même personne.
+45294,BURST,400,BOI-004,2026-11-09T16:38:10+00:00,cheikh@smartstock.mr,3,Rafale de sorties par une même personne.
+45295,BURST,400,BOI-004,2026-11-09T16:45:32+00:00,cheikh@smartstock.mr,5,Rafale de sorties par une même personne.
+45297,BURST,400,BOI-004,2026-11-09T16:50:41+00:00,cheikh@smartstock.mr,5,Rafale de sorties par une même personne.
+45299,BURST,400,BOI-004,2026-11-09T16:58:08+00:00,cheikh@smartstock.mr,3,Rafale de sorties par une même personne.
+45311,OFF_HOURS,401,ALI-016,2026-11-09T23:31:23+00:00,fatimetou@smartstock.mr,3,Sortie en pleine nuit.
+45374,BURST,402,BOI-001,2026-11-10T13:54:17+00:00,aichetou@smartstock.mr,6,Rafale de sorties par une même personne.
+45375,BURST,402,BOI-001,2026-11-10T14:00:51+00:00,aichetou@smartstock.mr,8,Rafale de sorties par une même personne.
+45380,BURST,402,BOI-001,2026-11-10T14:07:49+00:00,aichetou@smartstock.mr,4,Rafale de sorties par une même personne.
+45382,BURST,402,BOI-001,2026-11-10T14:11:00+00:00,aichetou@smartstock.mr,4,Rafale de sorties par une même personne.
+45384,BURST,402,BOI-001,2026-11-10T14:18:14+00:00,aichetou@smartstock.mr,6,Rafale de sorties par une même personne.
+45385,BURST,402,BOI-001,2026-11-10T14:20:21+00:00,aichetou@smartstock.mr,8,Rafale de sorties par une même personne.
+45387,BURST,402,BOI-001,2026-11-10T14:24:56+00:00,aichetou@smartstock.mr,4,Rafale de sorties par une même personne.
+45392,BURST,402,BOI-001,2026-11-10T14:30:59+00:00,aichetou@smartstock.mr,6,Rafale de sorties par une même personne.
+45550,LARGE_ADJUSTMENT,403,BUR-003,2026-11-11T16:45:52+00:00,fatimetou@smartstock.mr,-31,"Ajustement important, motif vague."
+45569,OFF_HOURS,405,ELE-003,2026-11-12T00:33:35+00:00,gestionnaire@smartstock.mr,2,Sortie en pleine nuit.
+45599,SUDDEN_VARIATION,406,BOI-005,2026-11-12T09:44:21+00:00,cheikh@smartstock.mr,12,Sorties du jour très au-dessus de l'usage.
+45606,SUDDEN_VARIATION,406,BOI-005,2026-11-12T10:04:53+00:00,fatimetou@smartstock.mr,12,Sorties du jour très au-dessus de l'usage.
+45690,SUDDEN_VARIATION,406,BOI-005,2026-11-12T16:26:03+00:00,gestionnaire@smartstock.mr,12,Sorties du jour très au-dessus de l'usage.
+45693,LARGE_OUT,404,ALI-005,2026-11-12T16:41:50+00:00,cheikh@smartstock.mr,14,Sortie très supérieure à l'usage.
+45741,LARGE_OUT,407,ALI-014,2026-11-13T10:59:11+00:00,gestionnaire@smartstock.mr,13,Sortie très supérieure à l'usage.
+45830,OFF_HOURS,408,HYG-004,2026-11-16T05:07:02+00:00,gestionnaire@smartstock.mr,3,Sortie en pleine nuit.
+45975,OFF_HOURS,410,ENT-001,2026-11-17T00:47:05+00:00,fatimetou@smartstock.mr,2,Sortie en pleine nuit.
+45976,BURST,409,ALI-002,2026-11-17T08:23:37+00:00,gestionnaire@smartstock.mr,1,Rafale de sorties par une même personne.
+45978,BURST,409,ALI-002,2026-11-17T08:26:37+00:00,gestionnaire@smartstock.mr,1,Rafale de sorties par une même personne.
+45981,BURST,409,ALI-002,2026-11-17T08:34:24+00:00,gestionnaire@smartstock.mr,3,Rafale de sorties par une même personne.
+45983,BURST,409,ALI-002,2026-11-17T08:39:56+00:00,gestionnaire@smartstock.mr,3,Rafale de sorties par une même personne.
+45984,BURST,409,ALI-002,2026-11-17T08:45:10+00:00,gestionnaire@smartstock.mr,6,Rafale de sorties par une même personne.
+45985,BURST,409,ALI-002,2026-11-17T08:48:04+00:00,gestionnaire@smartstock.mr,3,Rafale de sorties par une même personne.
+45988,BURST,409,ALI-002,2026-11-17T08:55:58+00:00,gestionnaire@smartstock.mr,3,Rafale de sorties par une même personne.
+45990,BURST,409,ALI-002,2026-11-17T09:00:32+00:00,gestionnaire@smartstock.mr,3,Rafale de sorties par une même personne.
+46364,OFF_HOURS,411,ENT-006,2026-11-19T21:53:27+00:00,fatimetou@smartstock.mr,1,Sortie en pleine nuit.
+46414,LARGE_OUT,412,HYG-001,2026-11-20T12:59:49+00:00,fatimetou@smartstock.mr,17,Sortie très supérieure à l'usage.
+46475,OFF_HOURS,413,ALI-014,2026-11-21T12:46:53+00:00,fatimetou@smartstock.mr,1,Sortie un jour non ouvré.
+46587,OFF_HOURS,414,BOI-002,2026-11-23T22:35:02+00:00,fatimetou@smartstock.mr,2,Sortie en pleine nuit.
+46905,LARGE_OUT,415,QUI-001,2026-11-26T15:29:30+00:00,gestionnaire@smartstock.mr,13,Sortie très supérieure à l'usage.
+46995,LARGE_OUT,416,ENT-001,2026-11-27T13:30:48+00:00,cheikh@smartstock.mr,19,Sortie très supérieure à l'usage.
+47055,OFF_HOURS,417,ALI-014,2026-11-28T16:00:04+00:00,fatimetou@smartstock.mr,1,Sortie un jour non ouvré.
+47056,OFF_HOURS,418,HYG-003,2026-11-29T09:05:51+00:00,gestionnaire@smartstock.mr,1,Sortie un jour non ouvré.
+47170,OFF_HOURS,419,BOI-001,2026-11-30T22:38:20+00:00,gestionnaire@smartstock.mr,4,Sortie en pleine nuit.
+47290,LARGE_OUT,420,BOI-003,2026-12-02T08:12:41+00:00,fatimetou@smartstock.mr,28,Sortie très supérieure à l'usage.
+47334,LARGE_ADJUSTMENT,421,ELE-001,2026-12-02T11:17:27+00:00,aichetou@smartstock.mr,-34,"Ajustement important, motif vague."
+47341,LOSS_SPIKE,422,BUR-001,2026-12-02T11:44:35+00:00,cheikh@smartstock.mr,15,Perte inhabituelle.
+47410,OFF_HOURS,424,HYG-004,2026-12-03T04:12:17+00:00,gestionnaire@smartstock.mr,3,Sortie en pleine nuit.
+47427,FREQUENT_ADJUSTMENTS,426,ALI-002,2026-12-03T09:29:17+00:00,cheikh@smartstock.mr,2,Ajustements répétés sur un produit.
+47436,FREQUENT_ADJUSTMENTS,426,ALI-002,2026-12-03T09:43:31+00:00,cheikh@smartstock.mr,2,Ajustements répétés sur un produit.
+47455,FREQUENT_ADJUSTMENTS,426,ALI-002,2026-12-03T11:41:50+00:00,cheikh@smartstock.mr,-4,Ajustements répétés sur un produit.
+47464,LARGE_ADJUSTMENT,425,BOI-002,2026-12-03T12:09:12+00:00,cheikh@smartstock.mr,-64,"Ajustement important, motif vague."
+47515,LARGE_OUT,423,BOI-005,2026-12-03T15:32:06+00:00,admin@smartstock.mr,25,Sortie très supérieure à l'usage.
+47517,FREQUENT_ADJUSTMENTS,426,ALI-002,2026-12-03T15:45:16+00:00,cheikh@smartstock.mr,-1,Ajustements répétés sur un produit.
+47535,FREQUENT_ADJUSTMENTS,426,ALI-002,2026-12-03T17:18:03+00:00,cheikh@smartstock.mr,-3,Ajustements répétés sur un produit.
+47987,LOSS_SPIKE,427,ALI-016,2026-12-09T15:08:01+00:00,aichetou@smartstock.mr,19,Perte inhabituelle.
+48077,SUDDEN_VARIATION,428,BOI-007,2026-12-10T13:03:45+00:00,cheikh@smartstock.mr,4,Sorties du jour très au-dessus de l'usage.
+48079,SUDDEN_VARIATION,428,BOI-007,2026-12-10T13:06:12+00:00,cheikh@smartstock.mr,4,Sorties du jour très au-dessus de l'usage.
+48086,SUDDEN_VARIATION,428,BOI-007,2026-12-10T13:33:17+00:00,cheikh@smartstock.mr,4,Sorties du jour très au-dessus de l'usage.
+48471,LARGE_OUT,429,ENT-003,2026-12-15T16:38:42+00:00,fatimetou@smartstock.mr,16,Sortie très supérieure à l'usage.
+48601,OFF_HOURS,431,ENT-007,2026-12-17T02:34:29+00:00,gestionnaire@smartstock.mr,3,Sortie en pleine nuit.
+48683,BURST,430,QUI-003,2026-12-17T16:01:48+00:00,aichetou@smartstock.mr,3,Rafale de sorties par une même personne.
+48684,BURST,430,QUI-003,2026-12-17T16:04:54+00:00,aichetou@smartstock.mr,3,Rafale de sorties par une même personne.
+48686,BURST,430,QUI-003,2026-12-17T16:09:22+00:00,aichetou@smartstock.mr,2,Rafale de sorties par une même personne.
+48688,BURST,430,QUI-003,2026-12-17T16:12:46+00:00,aichetou@smartstock.mr,5,Rafale de sorties par une même personne.
+48689,BURST,430,QUI-003,2026-12-17T16:17:19+00:00,aichetou@smartstock.mr,3,Rafale de sorties par une même personne.
+48692,BURST,430,QUI-003,2026-12-17T16:24:16+00:00,aichetou@smartstock.mr,2,Rafale de sorties par une même personne.
+48693,BURST,430,QUI-003,2026-12-17T16:26:39+00:00,aichetou@smartstock.mr,2,Rafale de sorties par une même personne.
+48765,LOSS_SPIKE,433,ENT-005,2026-12-18T12:11:55+00:00,cheikh@smartstock.mr,27,Perte inhabituelle.
+48792,LARGE_OUT,432,BOI-001,2026-12-18T14:11:18+00:00,gestionnaire@smartstock.mr,62,Sortie très supérieure à l'usage.
+48838,OFF_HOURS,434,ELE-001,2026-12-19T14:12:54+00:00,aichetou@smartstock.mr,1,Sortie un jour non ouvré.
+48839,OFF_HOURS,435,ALI-010,2026-12-20T11:51:28+00:00,aichetou@smartstock.mr,2,Sortie un jour non ouvré.
+48849,BURST,436,BOI-001,2026-12-21T09:14:46+00:00,gestionnaire@smartstock.mr,4,Rafale de sorties par une même personne.
+48851,BURST,436,BOI-001,2026-12-21T09:19:22+00:00,gestionnaire@smartstock.mr,7,Rafale de sorties par une même personne.
+48852,BURST,436,BOI-001,2026-12-21T09:21:50+00:00,gestionnaire@smartstock.mr,5,Rafale de sorties par une même personne.
+48853,BURST,436,BOI-001,2026-12-21T09:25:59+00:00,gestionnaire@smartstock.mr,4,Rafale de sorties par une même personne.
+48854,BURST,436,BOI-001,2026-12-21T09:28:48+00:00,gestionnaire@smartstock.mr,3,Rafale de sorties par une même personne.
+48856,BURST,436,BOI-001,2026-12-21T09:32:23+00:00,gestionnaire@smartstock.mr,2,Rafale de sorties par une même personne.
+48858,BURST,436,BOI-001,2026-12-21T09:37:21+00:00,gestionnaire@smartstock.mr,2,Rafale de sorties par une même personne.
+48860,BURST,436,BOI-001,2026-12-21T09:42:57+00:00,gestionnaire@smartstock.mr,4,Rafale de sorties par une même personne.
+48862,BURST,436,BOI-001,2026-12-21T09:49:44+00:00,gestionnaire@smartstock.mr,11,Rafale de sorties par une même personne.
+49019,LARGE_ADJUSTMENT,437,ALI-002,2026-12-22T12:11:10+00:00,fatimetou@smartstock.mr,-63,"Ajustement important, motif vague."
