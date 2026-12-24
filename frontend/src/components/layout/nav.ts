@@ -51,7 +51,7 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: LayoutDashboard,
         built: true,
       },
-      { title: "Rapports", href: "/rapports", icon: FileText },
+      { title: "Rapports", href: "/rapports", icon: FileText, built: true },
     ],
   },
   {

@@ -44,6 +44,14 @@ function toDate(value: DateInput): Date | null {
 // Intl formatters are costly to build: create each one once.
 const integerFormat = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 });
 const decimalFormat = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 2 });
+const amountFormat = new Intl.NumberFormat(LOCALE, {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+const oneDecimalFormat = new Intl.NumberFormat(LOCALE, {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
 const currencyFormat = new Intl.NumberFormat(LOCALE, {
   style: "currency",
   currency: CURRENCY,
@@ -100,6 +108,18 @@ const relativeFormat = new Intl.RelativeTimeFormat(LOCALE, { numeric: "auto" });
 export function formatNumber(value: NumericInput): string {
   const number = toNumber(value);
   return number === null ? EMPTY : spaced(decimalFormat.format(number));
+}
+
+/** An amount without its currency (named in the column header): "1234.5" → "1 234,50", a true minus sign. */
+export function formatAmount(value: NumericInput): string {
+  const number = toNumber(value);
+  return number === null ? EMPTY : spaced(amountFormat.format(number)).replace("-", "\u2212");
+}
+
+/** Exactly one decimal (turnover, average stock): "2.45" → "2,5". */
+export function formatOneDecimal(value: NumericInput): string {
+  const number = toNumber(value);
+  return number === null ? EMPTY : spaced(oneDecimalFormat.format(number));
 }
 
 /** A stock quantity, always whole: 1250 → "1 250"; with a unit: "1 250 unités". */

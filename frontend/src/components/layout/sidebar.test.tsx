@@ -38,7 +38,11 @@ describe("SidebarNav", () => {
       "href",
       "/tableau-de-bord",
     );
+    expect(within(nav).getByRole("link", { name: "Rapports" })).toHaveAttribute(
+      "href",
+      "/rapports",
+    );
     // Pages of later phases are not links yet.
-    expect(within(nav).queryByRole("link", { name: /Rapports/ })).toBeNull();
+    expect(within(nav).queryByRole("link", { name: /Prévisions/ })).toBeNull();
   });
 });

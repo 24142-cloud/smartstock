@@ -1,8 +1,10 @@
 "use client";
 
-import { ArrowUpFromLine, ClipboardList, PackageSearch } from "lucide-react";
+import { ArrowUpFromLine, ClipboardList, FileDown, Loader2, PackageSearch } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { toast } from "sonner";
 
 import { MovementsChart } from "@/components/charts/movements-chart";
 import { Sparkline } from "@/components/charts/sparkline";
@@ -16,6 +18,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMovementSheet } from "@/features/movements/movement-sheet";
 import { MovementTypeLabel, signedQuantity } from "@/features/movements/movement-columns";
+import { downloadReport, problemOf } from "@/features/reports/api";
 import { useSession } from "@/lib/auth/session";
 import {
   countLabel,
@@ -190,6 +193,18 @@ function DashboardHeader({
   const user = useSession();
   const openMovement = useMovementSheet();
   const kpis = summary?.kpis;
+  const [exporting, setExporting] = useState(false);
+  const exportStockState = async () => {
+    setExporting(true);
+    try {
+      const filename = await downloadReport("stock-state", {}, "pdf");
+      toast.success("PDF téléchargé", { description: filename });
+    } catch (error) {
+      toast.error("Téléchargement impossible", { description: problemOf(error) });
+    } finally {
+      setExporting(false);
+    }
+  };
   return (
     <header className="flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
       <div className="min-w-0 space-y-4">
@@ -224,10 +239,25 @@ function DashboardHeader({
           unit={kpis && kpis.late_orders > 0 ? `dont ${kpis.late_orders} en retard` : undefined}
           loading={!kpis}
         />
-        <Button onClick={() => openMovement({ type: "OUT" })}>
-          <ArrowUpFromLine strokeWidth={1.75} aria-hidden />
-          Enregistrer une sortie
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            disabled={exporting}
+            aria-label="Exporter l'état du stock en PDF"
+            onClick={() => void exportStockState()}
+          >
+            {exporting ? (
+              <Loader2 className="animate-spin" aria-hidden />
+            ) : (
+              <FileDown strokeWidth={1.5} aria-hidden />
+            )}
+            Exporter
+          </Button>
+          <Button onClick={() => openMovement({ type: "OUT" })}>
+            <ArrowUpFromLine strokeWidth={1.75} aria-hidden />
+            Enregistrer une sortie
+          </Button>
+        </div>
       </div>
     </header>
   );

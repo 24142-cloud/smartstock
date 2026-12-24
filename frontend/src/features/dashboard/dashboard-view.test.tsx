@@ -217,4 +217,35 @@ describe("DashboardView", () => {
     expect(screen.getAllByText("545 unités")).toHaveLength(2);
     expect(screen.getByText("Aucun mouvement enregistré")).toBeInTheDocument();
   });
+
+  it("exports the stock state as a PDF", async () => {
+    let format: string | null = null;
+    server.use(
+      http.get(`${API}/reports/stock-state`, ({ request }) => {
+        format = new URL(request.url).searchParams.get("format");
+        return new HttpResponse(new Uint8Array([0x25, 0x50, 0x44, 0x46]), {
+          headers: {
+            "Content-Type": "application/pdf",
+            "Content-Disposition": 'attachment; filename="etat-du-stock-2026-12-24.pdf"',
+          },
+        });
+      }),
+    );
+    URL.createObjectURL = vi.fn(() => "blob:report");
+    URL.revokeObjectURL = vi.fn();
+    const saved: string[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      saved.push(this.download);
+    });
+    renderView();
+
+    screen.getByRole("button", { name: "Exporter l'état du stock en PDF" }).click();
+
+    expect(await screen.findByText("PDF téléchargé")).toBeInTheDocument();
+    expect(format).toBe("pdf");
+    expect(saved).toEqual(["etat-du-stock-2026-12-24.pdf"]);
+    click.mockRestore();
+  });
 });
