@@ -421,7 +421,9 @@ def receive_purchase_order(
         order = _locked_order(order_id)
         if not order.is_open:
             raise DomainError("Cette commande est déjà réceptionnée ou annulée.")
-        if received_at < order.ordered_at:
+        # At the minute: the form's time field has no seconds, and a reception may follow
+        # its order within the same minute.
+        if received_at < order.ordered_at.replace(second=0, microsecond=0):
             raise ValidationError(
                 {"received_at": ["La réception ne peut pas précéder la date de commande."]}
             )

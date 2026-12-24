@@ -511,3 +511,26 @@ def test_an_order_total_too_large_to_show_is_refused(
 
     assert "dépasse" in str(error.value.detail["lines"][0])  # pyright: ignore[reportIndexIssue, reportCallIssue, reportArgumentType]
     assert not PurchaseOrder.objects.exists()
+
+
+def test_a_reception_may_follow_its_order_in_the_same_minute(
+    supplier: Supplier, rice: Product, admin_user: User
+) -> None:
+    ordered = timezone.now().replace(second=23, microsecond=0) - timedelta(minutes=5)
+    po = order(supplier, [(rice, 4)], admin_user)
+    PurchaseOrder.objects.filter(pk=po.pk).update(ordered_at=ordered)
+    line = po.lines.get().pk  # pyright: ignore[reportAttributeAccessIssue]
+
+    # The form sends minutes only: 10:00:00 for an order placed at 10:00:23.
+    received = receive_purchase_order(
+        order_id=po.pk, lines=[(line, 4)], user=admin_user, received_at=ordered.replace(second=0)
+    )
+
+    assert received.status == OrderStatus.RECEIVED
+    with pytest.raises(ValidationError):
+        receive_purchase_order(
+            order_id=order(supplier, [(rice, 1)], admin_user).pk,
+            lines=[(0, 1)],
+            user=admin_user,
+            received_at=ordered - timedelta(days=1),
+        )
