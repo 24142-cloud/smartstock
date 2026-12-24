@@ -419,3 +419,21 @@ def test_stock_history_days_window(manager_client: APIClient, manager_user: User
     assert len(manager_client.get(url, {"days": 7}).json()["points"]) == 7
     assert _errors(manager_client.get(url, {"days": 731})) == {"days": ["Au plus 730 jours."]}
     assert manager_client.get("/api/v1/products/999999/stock-history/").status_code == 404
+
+
+def test_authors_lists_users_who_recorded_movements(
+    manager_client: APIClient, manager_user: User, admin_user: User
+) -> None:
+    UserFactory()  # never recorded anything
+    product = ProductFactory()
+    receive(product, 5, admin_user)
+    receive(product, 5, admin_user)
+    sell(product, 1, manager_user)
+
+    response = manager_client.get(f"{URL}authors/")
+
+    assert response.status_code == 200
+    assert sorted(user["id"] for user in response.json()) == sorted(
+        [manager_user.pk, admin_user.pk]
+    )
+    assert set(response.json()[0]) == {"id", "full_name"}

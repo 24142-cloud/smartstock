@@ -916,6 +916,110 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: Introuvable.
+  /api/v1/movements/authors/:
+    get:
+      operationId: movements_authors_list
+      description: 'Utilisateurs ayant saisi au moins un mouvement, par nom : options
+        du filtre « Saisi par » (lisible par les deux rôles, contrairement à `users/`).'
+      summary: Auteurs des mouvements
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Identifiants de catégories.
+        explode: false
+        style: form
+      - in: query
+        name: created_by
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Identifiants des utilisateurs qui ont saisi.
+        explode: false
+        style: form
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+        description: Depuis ce jour (inclus).
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+        description: Jusqu'à ce jour (inclus).
+      - in: query
+        name: movement_type
+        schema:
+          type: array
+          items:
+            type: string
+        description: 'Types : IN, OUT, ADJUSTMENT (séparés par des virgules).'
+        explode: false
+        style: form
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - in: query
+        name: product
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Identifiants de produits.
+        explode: false
+        style: form
+      - in: query
+        name: reason
+        schema:
+          type: array
+          items:
+            type: string
+        description: 'Motifs de sortie : SALE, INTERNAL_USE, LOSS, RETURN_TO_SUPPLIER.'
+        explode: false
+        style: form
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      - in: query
+        name: supplier
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Identifiants de fournisseurs (entrées).
+        explode: false
+        style: form
+      tags:
+      - Mouvements
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserRef'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
   /api/v1/notifications/summary/:
     get:
       operationId: notifications_summary_retrieve
@@ -2019,7 +2123,7 @@ components:
           readOnly: true
         type:
           allOf:
-          - $ref: '#/components/schemas/TypeEnum'
+          - $ref: '#/components/schemas/AlertTypeEnum'
           readOnly: true
         type_display:
           type: string
@@ -2086,6 +2190,16 @@ components:
       - quantity
       - reference
       - stock_status
+    AlertTypeEnum:
+      enum:
+      - LOW_STOCK
+      - OUT_OF_STOCK
+      - CLASS_CHANGE
+      type: string
+      description: |-
+        * `LOW_STOCK` - Stock faible
+        * `OUT_OF_STOCK` - Rupture de stock
+        * `CLASS_CHANGE` - Changement de classe
     Category:
       type: object
       description: Catégorie (``Category``) ; ``product_count`` = produits actifs.
@@ -2212,11 +2326,6 @@ components:
       - database
       - redis
       - status
-    KindEnum:
-      enum:
-      - ALERT
-      type: string
-      description: '* `ALERT` - Alerte'
     LoginRequest:
       type: object
       properties:
@@ -2385,11 +2494,11 @@ components:
       type: object
       properties:
         kind:
-          $ref: '#/components/schemas/KindEnum'
+          $ref: '#/components/schemas/NotificationKindEnum'
         id:
           type: integer
         severity:
-          $ref: '#/components/schemas/SeverityEnum'
+          $ref: '#/components/schemas/NotificationSeverityEnum'
         title:
           type: string
         message:
@@ -2408,6 +2517,19 @@ components:
       - message
       - severity
       - title
+    NotificationKindEnum:
+      enum:
+      - ALERT
+      type: string
+      description: '* `ALERT` - Alerte'
+    NotificationSeverityEnum:
+      enum:
+      - warning
+      - danger
+      type: string
+      description: |-
+        * `warning` - Attention
+        * `danger` - Urgent
     NotificationSummary:
       type: object
       properties:
@@ -3198,14 +3320,6 @@ components:
           minLength: 1
       required:
       - new_password
-    SeverityEnum:
-      enum:
-      - warning
-      - danger
-      type: string
-      description: |-
-        * `warning` - Attention
-        * `danger` - Urgent
     StockHistory:
       type: object
       description: Stock en fin de journée sur la période, reconstruit depuis les
@@ -3545,16 +3659,6 @@ components:
       required:
       - access
       - refresh
-    TypeEnum:
-      enum:
-      - LOW_STOCK
-      - OUT_OF_STOCK
-      - CLASS_CHANGE
-      type: string
-      description: |-
-        * `LOW_STOCK` - Stock faible
-        * `OUT_OF_STOCK` - Rupture de stock
-        * `CLASS_CHANGE` - Changement de classe
     User:
       type: object
       description: 'Utilisateur vu par un administrateur : ``UserMe`` + statut et

@@ -182,6 +182,12 @@ SPECTACULAR_SETTINGS = {
     "COMPONENT_SPLIT_REQUEST": True,
     "SERVE_PERMISSIONS": ["rest_framework.permissions.AllowAny"],
     "SERVE_AUTHENTICATION": [],
+    # Named enums, so the generated TypeScript types stay readable and stable.
+    "ENUM_NAME_OVERRIDES": {
+        "AlertTypeEnum": "apps.inventory.models.AlertType",
+        "NotificationKindEnum": "apps.inventory.serializers.NOTIFICATION_KINDS",
+        "NotificationSeverityEnum": "apps.inventory.serializers.NOTIFICATION_SEVERITIES",
+    },
 }
 
 # ─── Celery ───────────────────────────────────────────────────────────

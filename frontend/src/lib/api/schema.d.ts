@@ -302,6 +302,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/movements/authors/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Auteurs des mouvements
+         * @description Utilisateurs ayant saisi au moins un mouvement, par nom : options du filtre « Saisi par » (lisible par les deux rôles, contrairement à `users/`).
+         */
+        get: operations["movements_authors_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications/summary/": {
         parameters: {
             query?: never;
@@ -601,7 +621,7 @@ export interface components {
         Alert: {
             readonly id: number;
             readonly product: components["schemas"]["AlertProduct"];
-            readonly type: components["schemas"]["TypeEnum"];
+            readonly type: components["schemas"]["AlertTypeEnum"];
             readonly type_display: string;
             readonly message: string;
             readonly context: unknown;
@@ -623,6 +643,13 @@ export interface components {
             readonly min_threshold: number;
             readonly stock_status: components["schemas"]["StockStatusEnum"];
         };
+        /**
+         * @description * `LOW_STOCK` - Stock faible
+         *     * `OUT_OF_STOCK` - Rupture de stock
+         *     * `CLASS_CHANGE` - Changement de classe
+         * @enum {string}
+         */
+        AlertTypeEnum: "LOW_STOCK" | "OUT_OF_STOCK" | "CLASS_CHANGE";
         /** @description Catégorie (``Category``) ; ``product_count`` = produits actifs. */
         Category: {
             readonly id: number;
@@ -683,11 +710,6 @@ export interface components {
             /** @description « ok » quand Redis répond. */
             redis: string;
         };
-        /**
-         * @description * `ALERT` - Alerte
-         * @enum {string}
-         */
-        KindEnum: "ALERT";
         LoginRequest: {
             /** Format: email */
             email: string;
@@ -759,9 +781,9 @@ export interface components {
          */
         MovementTypeEnum: "IN" | "OUT" | "ADJUSTMENT";
         NotificationItem: {
-            kind: components["schemas"]["KindEnum"];
+            kind: components["schemas"]["NotificationKindEnum"];
             id: number;
-            severity: components["schemas"]["SeverityEnum"];
+            severity: components["schemas"]["NotificationSeverityEnum"];
             title: string;
             message: string;
             /** Format: date-time */
@@ -769,6 +791,17 @@ export interface components {
             /** @description Page de l'interface à ouvrir. */
             link: string;
         };
+        /**
+         * @description * `ALERT` - Alerte
+         * @enum {string}
+         */
+        NotificationKindEnum: "ALERT";
+        /**
+         * @description * `warning` - Attention
+         *     * `danger` - Urgent
+         * @enum {string}
+         */
+        NotificationSeverityEnum: "warning" | "danger";
         NotificationSummary: {
             open_alerts_count: number;
             out_of_stock_count: number;
@@ -1208,12 +1241,6 @@ export interface components {
         SetPasswordRequest: {
             new_password: string;
         };
-        /**
-         * @description * `warning` - Attention
-         *     * `danger` - Urgent
-         * @enum {string}
-         */
-        SeverityEnum: "warning" | "danger";
         /** @description Stock en fin de journée sur la période, reconstruit depuis les mouvements. */
         StockHistory: {
             product_id: number;
@@ -1423,13 +1450,6 @@ export interface components {
             access: string;
             refresh: string;
         };
-        /**
-         * @description * `LOW_STOCK` - Stock faible
-         *     * `OUT_OF_STOCK` - Rupture de stock
-         *     * `CLASS_CHANGE` - Changement de classe
-         * @enum {string}
-         */
-        TypeEnum: "LOW_STOCK" | "OUT_OF_STOCK" | "CLASS_CHANGE";
         /** @description Utilisateur vu par un administrateur : ``UserMe`` + statut et date de création. */
         User: {
             readonly id: number;
@@ -2358,6 +2378,55 @@ export interface operations {
             };
             /** @description Introuvable. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    movements_authors_list: {
+        parameters: {
+            query?: {
+                /** @description Identifiants de catégories. */
+                category?: number[];
+                /** @description Identifiants des utilisateurs qui ont saisi. */
+                created_by?: number[];
+                /** @description Depuis ce jour (inclus). */
+                date_from?: string;
+                /** @description Jusqu'à ce jour (inclus). */
+                date_to?: string;
+                /** @description Types : IN, OUT, ADJUSTMENT (séparés par des virgules). */
+                movement_type?: string[];
+                /** @description Quel champ utiliser pour classer les résultats. */
+                ordering?: string;
+                /** @description Identifiants de produits. */
+                product?: number[];
+                /** @description Motifs de sortie : SALE, INTERNAL_USE, LOSS, RETURN_TO_SUPPLIER. */
+                reason?: string[];
+                /** @description Un terme de recherche. */
+                search?: string;
+                /** @description Identifiants de fournisseurs (entrées). */
+                supplier?: number[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserRef"][];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

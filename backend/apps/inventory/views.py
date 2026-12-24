@@ -24,6 +24,7 @@ from apps.inventory.serializers import (
     MovementCreateSerializer,
     MovementSerializer,
     NotificationSummarySerializer,
+    UserRefSerializer,
 )
 
 E400 = OpenApiResponse(ErrorSerializer, description="Données invalides.")
@@ -81,6 +82,17 @@ class MovementViewSet(
 
     def get_queryset(self):  # pyright: ignore[reportIncompatibleMethodOverride]
         return selectors.movement_list()
+
+    @extend_schema(
+        summary="Auteurs des mouvements",
+        description="Utilisateurs ayant saisi au moins un mouvement, par nom : options du "
+        "filtre « Saisi par » (lisible par les deux rôles, contrairement à `users/`).",
+        tags=["Mouvements"],
+        responses={200: UserRefSerializer(many=True), 401: E401},
+    )
+    @action(detail=False, methods=["get"], pagination_class=None)
+    def authors(self, request: Request) -> Response:
+        return Response(UserRefSerializer(selectors.movement_authors(), many=True).data)
 
     def create(self, request: Request) -> Response:
         serializer = MovementCreateSerializer(data=request.data)

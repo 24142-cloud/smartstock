@@ -243,10 +243,14 @@ class AlertSerializer(serializers.ModelSerializer):
 # ─── Notifications ────────────────────────────────────────────────────
 
 
+NOTIFICATION_KINDS = [("ALERT", "Alerte")]
+NOTIFICATION_SEVERITIES = [("warning", "Attention"), ("danger", "Urgent")]
+
+
 class NotificationItemSerializer(serializers.Serializer):
-    kind = serializers.ChoiceField(choices=[("ALERT", "Alerte")])
+    kind = serializers.ChoiceField(choices=NOTIFICATION_KINDS)
     id = serializers.IntegerField()
-    severity = serializers.ChoiceField(choices=[("warning", "Attention"), ("danger", "Urgent")])
+    severity = serializers.ChoiceField(choices=NOTIFICATION_SEVERITIES)
     title = serializers.CharField()
     message = serializers.CharField()
     created_at = serializers.DateTimeField()

@@ -299,6 +299,7 @@ Cahier §5.5, §5.8 (historique et filtre par période), §4 (« Consulter l'ens
 | GET | `movements/` | Tous | `movement_type`, `reason`, `product`, `category`, `supplier`, `created_by`, `purchase_order` (commande, via la ligne), `date_from`, `date_to` (sur `occurred_at`) ; `search` (nom / référence produit, commentaire) ; `ordering` (`occurred_at` — défaut `-occurred_at`, `quantity`) | paginée `Movement` | 200 ; 400 |
 | POST | `movements/` | Tous | `MovementCreate` | `Movement` | 201 ; 400 ; 409 stock insuffisant, produit archivé |
 | GET | `movements/{id}/` | Tous | — | `Movement` | 200 ; 404 |
+| GET | `movements/authors/` | Tous | — | `[{id, full_name}]` (non paginée) : utilisateurs ayant saisi au moins un mouvement, options du filtre « Saisi par » | 200 |
 | PUT, PATCH, DELETE | `movements/{id}/` | — | — | erreur `method_not_allowed` | **405** |
 
 `MovementCreate` :
@@ -771,7 +772,7 @@ Cette matrice est vérifiée par le test paramétré `apps/core/tests/test_permi
 
 ## 16. Index des endpoints et sections du cahier
 
-Liste exhaustive (76 opérations, hors routes BFF). Rôles : `P` public, `T` tous (Admin et Gestionnaire), `A` Admin. Les codes communs du § 1.6 (401, 403, 404, 405, 429) s'ajoutent à chaque ligne.
+Liste exhaustive (77 opérations, hors routes BFF). Rôles : `P` public, `T` tous (Admin et Gestionnaire), `A` Admin. Les codes communs du § 1.6 (401, 403, 404, 405, 429) s'ajoutent à chaque ligne.
 
 | # | Méthode | Chemin | Rôles | Succès | Cahier |
 |--:|---|---|:-:|:-:|---|
@@ -812,42 +813,43 @@ Liste exhaustive (76 opérations, hors routes BFF). Rôles : `P` public, `T` tou
 | 35 | POST | `movements/` | T | 201 | §5.5 Entrées et sorties ; §7 Fiabilité |
 | 36 | GET | `movements/{id}/` | T | 200 | §5.5, §10 Opérations vérifiables |
 | 37 | PUT / PATCH / DELETE | `movements/{id}/` | — | 405 | §10 Opérations vérifiables (immuabilité) |
-| 38 | GET | `purchase-orders/` | T | 200 | §6.2 Commandes en attente ; §5.4 |
-| 39 | POST | `purchase-orders/` | T | 201 | §6.2 |
-| 40 | GET | `purchase-orders/{id}/` | T | 200 | §6.2 |
-| 41 | PATCH | `purchase-orders/{id}/` | T | 200 | §6.2 |
-| 42 | POST | `purchase-orders/{id}/receive/` | T | 200 | §5.5 Entrées (quantité par ligne, date de réception, fournisseur) |
-| 43 | POST | `purchase-orders/{id}/cancel/` | T | 200 | §6.2 |
-| 44 | GET | `alerts/` | T | 200 | §5.6 Historique des alertes ; §4 Gestionnaire « Recevoir les alertes » |
-| 45 | GET | `alerts/{id}/` | T | 200 | §5.6 |
-| 46 | POST | `alerts/{id}/resolve/` | T | 200 | §5.6, §6.4 (changement de classe) |
-| 47 | GET | `dashboard/summary/` | T | 200 | §5.7 KPI, dernières opérations, résumé intelligent ; §5.6 ; §6.2 |
-| 48 | GET | `dashboard/movements-chart/` | T | 200 | §5.7 Graphiques des mouvements |
-| 49 | GET | `dashboard/top-products/` | T | 200 | §5.7 Produits les plus / moins demandés |
-| 50 | GET | `analytics/runs/` | T | 200 | §7 Traçabilité ; §10 |
-| 51 | POST | `analytics/runs/` | A | 202 | §6 (exécution des modules) ; §7 Performance |
-| 52 | GET | `analytics/runs/{id}/` | T | 200 | §6, §7 |
-| 53 | GET | `analytics/forecasts/` | T | 200 | §6.1 |
-| 54 | GET | `analytics/forecasts/overview/` | T | 200 | §6.1 ; §7 Précision |
-| 55 | GET | `analytics/forecasts/by-product/{product_id}/` | T | 200 | §6.1 Graphiques, comparaison prévision / réel, tendances |
-| 56 | GET | `analytics/recommendations/` | T | 200 | §6.2 |
-| 57 | GET | `analytics/recommendations/summary/` | T | 200 | §6.2 Budget, priorités |
-| 58 | GET | `analytics/recommendations/{id}/` | T | 200 | §6.2 |
-| 59 | POST | `analytics/recommendations/create-orders/` | T | 201 | §6.2 ; §3 Recommandations (une commande par fournisseur) |
-| 60 | POST | `analytics/recommendations/{id}/dismiss/` | T | 200 | §6.2 ; §7 Traçabilité des décisions |
-| 61 | GET | `analytics/anomalies/` | T | 200 | §6.3 ; §4 Admin « Consulter les anomalies » |
-| 62 | GET | `analytics/anomalies/{id}/` | T | 200 | §6.3 Détails pour vérification |
-| 63 | POST | `analytics/anomalies/{id}/review/` | T | 200 | §6.3 ; §4 Gestionnaire « Vérifier les mouvements inhabituels » |
-| 64 | GET | `analytics/classifications/` | T | 200 | §6.4 Tableau, surveillance particulière |
-| 65 | GET | `analytics/classifications/matrix/` | T | 200 | §6.4 Matrice |
-| 66 | GET | `analytics/classifications/pareto/` | T | 200 | §6.4 Valeur de consommation |
-| 67 | GET | `reports/stock-state/` | T | 200 | §5.8 État du stock, export PDF / Excel |
-| 68 | GET | `reports/product-performance/` | T | 200 | §5.8 Performances des produits |
-| 69 | GET | `reports/movements/` | T | 200 | §5.8 Historique des entrées et sorties |
-| 70 | GET | `settings/` | A | 200 | §4 Admin « Gérer les paramètres du système » |
-| 71 | PATCH | `settings/` | A | 200 | §4 |
-| 72 | GET | `settings/public/` | T | 200 | §5.7 (devise, nom de l'entreprise) |
-| 73 | GET | `audit-logs/` | A | 200 | §7 Traçabilité |
-| 74 | GET | `audit-logs/{id}/` | A | 200 | §7 Traçabilité |
-| 75 | GET | `notifications/summary/` | T | 200 | §4 Gestionnaire « Recevoir les alertes » ; §6.3 Générer des alertes |
-| 76 | GET | `health/` | P | 200 | §7 Fiabilité (supervision) |
+| 38 | GET | `movements/authors/` | T | 200 | §5.8 Filtre par responsable |
+| 39 | GET | `purchase-orders/` | T | 200 | §6.2 Commandes en attente ; §5.4 |
+| 40 | POST | `purchase-orders/` | T | 201 | §6.2 |
+| 41 | GET | `purchase-orders/{id}/` | T | 200 | §6.2 |
+| 42 | PATCH | `purchase-orders/{id}/` | T | 200 | §6.2 |
+| 43 | POST | `purchase-orders/{id}/receive/` | T | 200 | §5.5 Entrées (quantité par ligne, date de réception, fournisseur) |
+| 44 | POST | `purchase-orders/{id}/cancel/` | T | 200 | §6.2 |
+| 45 | GET | `alerts/` | T | 200 | §5.6 Historique des alertes ; §4 Gestionnaire « Recevoir les alertes » |
+| 46 | GET | `alerts/{id}/` | T | 200 | §5.6 |
+| 47 | POST | `alerts/{id}/resolve/` | T | 200 | §5.6, §6.4 (changement de classe) |
+| 48 | GET | `dashboard/summary/` | T | 200 | §5.7 KPI, dernières opérations, résumé intelligent ; §5.6 ; §6.2 |
+| 49 | GET | `dashboard/movements-chart/` | T | 200 | §5.7 Graphiques des mouvements |
+| 50 | GET | `dashboard/top-products/` | T | 200 | §5.7 Produits les plus / moins demandés |
+| 51 | GET | `analytics/runs/` | T | 200 | §7 Traçabilité ; §10 |
+| 52 | POST | `analytics/runs/` | A | 202 | §6 (exécution des modules) ; §7 Performance |
+| 53 | GET | `analytics/runs/{id}/` | T | 200 | §6, §7 |
+| 54 | GET | `analytics/forecasts/` | T | 200 | §6.1 |
+| 55 | GET | `analytics/forecasts/overview/` | T | 200 | §6.1 ; §7 Précision |
+| 56 | GET | `analytics/forecasts/by-product/{product_id}/` | T | 200 | §6.1 Graphiques, comparaison prévision / réel, tendances |
+| 57 | GET | `analytics/recommendations/` | T | 200 | §6.2 |
+| 58 | GET | `analytics/recommendations/summary/` | T | 200 | §6.2 Budget, priorités |
+| 59 | GET | `analytics/recommendations/{id}/` | T | 200 | §6.2 |
+| 60 | POST | `analytics/recommendations/create-orders/` | T | 201 | §6.2 ; §3 Recommandations (une commande par fournisseur) |
+| 61 | POST | `analytics/recommendations/{id}/dismiss/` | T | 200 | §6.2 ; §7 Traçabilité des décisions |
+| 62 | GET | `analytics/anomalies/` | T | 200 | §6.3 ; §4 Admin « Consulter les anomalies » |
+| 63 | GET | `analytics/anomalies/{id}/` | T | 200 | §6.3 Détails pour vérification |
+| 64 | POST | `analytics/anomalies/{id}/review/` | T | 200 | §6.3 ; §4 Gestionnaire « Vérifier les mouvements inhabituels » |
+| 65 | GET | `analytics/classifications/` | T | 200 | §6.4 Tableau, surveillance particulière |
+| 66 | GET | `analytics/classifications/matrix/` | T | 200 | §6.4 Matrice |
+| 67 | GET | `analytics/classifications/pareto/` | T | 200 | §6.4 Valeur de consommation |
+| 68 | GET | `reports/stock-state/` | T | 200 | §5.8 État du stock, export PDF / Excel |
+| 69 | GET | `reports/product-performance/` | T | 200 | §5.8 Performances des produits |
+| 70 | GET | `reports/movements/` | T | 200 | §5.8 Historique des entrées et sorties |
+| 71 | GET | `settings/` | A | 200 | §4 Admin « Gérer les paramètres du système » |
+| 72 | PATCH | `settings/` | A | 200 | §4 |
+| 73 | GET | `settings/public/` | T | 200 | §5.7 (devise, nom de l'entreprise) |
+| 74 | GET | `audit-logs/` | A | 200 | §7 Traçabilité |
+| 75 | GET | `audit-logs/{id}/` | A | 200 | §7 Traçabilité |
+| 76 | GET | `notifications/summary/` | T | 200 | §4 Gestionnaire « Recevoir les alertes » ; §6.3 Générer des alertes |
+| 77 | GET | `health/` | P | 200 | §7 Fiabilité (supervision) |

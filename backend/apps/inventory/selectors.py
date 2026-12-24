@@ -10,6 +10,7 @@ from django.db.models import Count, Q, QuerySet, Sum
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 
+from apps.accounts.models import User
 from apps.catalog.models import Product
 from apps.inventory.models import Alert, AlertType, StockMovement
 from apps.inventory.serializers import ALERT_SEVERITY
@@ -112,3 +113,12 @@ def notification_summary() -> dict[str, Any]:
             for alert in recent
         ],
     }
+
+
+def movement_authors() -> QuerySet[User]:
+    """Users who recorded at least one movement, by name (the « Saisi par » filter)."""
+    return (
+        User.objects.filter(stock_movements__isnull=False)
+        .distinct()
+        .order_by("first_name", "last_name", "id")
+    )

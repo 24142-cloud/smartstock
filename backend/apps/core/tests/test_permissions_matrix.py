@@ -101,6 +101,7 @@ ENDPOINTS: list[tuple[str, str, dict[str, Any], set[str]]] = [
         ALL,
     ),
     ("get", "/api/v1/movements/{movement}/", {}, ALL),
+    ("get", "/api/v1/movements/authors/", {}, ALL),
     ("get", "/api/v1/alerts/", {}, ALL),
     ("get", "/api/v1/alerts/{alert}/", {}, ALL),
     ("post", "/api/v1/alerts/{class_alert}/resolve/", {}, ALL),
