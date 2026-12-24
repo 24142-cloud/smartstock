@@ -18,8 +18,17 @@ export type Notification = {
   tone: "danger" | "warning";
 };
 
-/** Header bell: open alerts + new high-risk anomalies (notifications/summary/). */
-export function NotificationsBell({ notifications }: { notifications: Notification[] }) {
+/**
+ * Header bell: open alerts + new high-risk anomalies (notifications/summary/). `count` is
+ * the total to handle; the list shows the most recent ones only.
+ */
+export function NotificationsBell({
+  notifications,
+  count = notifications.length,
+}: {
+  notifications: Notification[];
+  count?: number;
+}) {
   const [open, setOpen] = useState(false);
   // Reference time for « il y a 2 h », taken when the list opens.
   const [now, setNow] = useState(() => new Date(0));
@@ -27,7 +36,6 @@ export function NotificationsBell({ notifications }: { notifications: Notificati
     if (next) setNow(new Date());
     setOpen(next);
   };
-  const count = notifications.length;
 
   return (
     <Popover open={open} onOpenChange={changeOpen}>
@@ -35,14 +43,16 @@ export function NotificationsBell({ notifications }: { notifications: Notificati
         <Button variant="ghost" size="icon" className="relative">
           <Bell strokeWidth={1.5} aria-hidden />
           <span className="sr-only">
-            {count > 0 ? `Notifications, ${count} non traitées` : "Notifications"}
+            {count > 0
+              ? `Notifications, ${count} ${count > 1 ? "non traitées" : "non traitée"}`
+              : "Notifications"}
           </span>
           {count > 0 ? (
             <span
               className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive-solid px-1 text-[0.625rem] font-semibold text-white tabular-nums"
               aria-hidden
             >
-              {count}
+              {count > 99 ? "99+" : count}
             </span>
           ) : null}
         </Button>
@@ -50,7 +60,9 @@ export function NotificationsBell({ notifications }: { notifications: Notificati
       <PopoverContent align="end" className="w-[min(22rem,calc(100vw-2rem))] gap-0 p-0">
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <p className="text-sm font-semibold">Notifications</p>
-          <span className="text-xs text-muted-foreground">{count} non traitées</span>
+          <span className="text-xs text-muted-foreground tabular-nums">
+            {count > 1 ? `${count} non traitées` : `${count} non traitée`}
+          </span>
         </div>
         {count === 0 ? (
           <p className="px-4 py-8 text-center text-sm text-muted-foreground">

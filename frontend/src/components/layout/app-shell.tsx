@@ -24,6 +24,8 @@ export function AppShell({
   user,
   alertCount,
   notifications,
+  notificationCount,
+  headerActions,
   products,
   actions,
   onLogout,
@@ -36,6 +38,10 @@ export function AppShell({
   alertCount: number;
   /** The bell is shown only when there is a real list to show (`undefined`: hidden). */
   notifications?: Notification[];
+  /** Total of notifications to handle (the list holds the most recent ones). */
+  notificationCount?: number;
+  /** Buttons at the start of the top bar's right side (« Nouveau mouvement »). */
+  headerActions?: React.ReactNode;
   products: PaletteProduct[];
   actions: PaletteAction[];
   onLogout: () => void;
@@ -134,7 +140,10 @@ export function AppShell({
             </kbd>
           </button>
           <div className="ml-auto flex items-center gap-2">
-            {notifications ? <NotificationsBell notifications={notifications} /> : null}
+            {headerActions}
+            {notifications ? (
+              <NotificationsBell notifications={notifications} count={notificationCount} />
+            ) : null}
             <ThemeToggle />
             <UserMenu user={user} onLogout={onLogout} />
           </div>

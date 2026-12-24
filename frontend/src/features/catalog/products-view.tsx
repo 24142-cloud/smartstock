@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { idsFrom, useTableUrlState } from "@/hooks/use-table-url-state";
 import { messageOf } from "@/lib/api/client";
+import { downloadFile } from "@/lib/csv";
 import { useSession } from "@/lib/auth/session";
 import { countLabel, formatCurrency, formatQuantity, formatWholeCurrency } from "@/lib/format";
 
@@ -32,7 +33,7 @@ import {
   type ProductListItem,
 } from "./api";
 import { ArchiveProductDialog, useRestore } from "./catalog-dialogs";
-import { downloadFile, productsToCsv } from "./products-csv";
+import { productsToCsv } from "./products-csv";
 
 /** Table columns → the API's `ordering` fields. */
 const SORTABLE: Record<string, string> = {

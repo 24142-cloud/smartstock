@@ -1,14 +1,18 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Plus, SlidersHorizontal } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { AppShell } from "@/components/layout/app-shell";
 import type { PaletteAction, PaletteProduct } from "@/components/layout/command-palette";
+import type { Notification } from "@/components/layout/notifications-bell";
+import { Button } from "@/components/ui/button";
+import { useNotificationSummary } from "@/features/alerts/api";
 import { catalogKeys, loadProducts } from "@/features/catalog/api";
+import { MovementSheetProvider, useMovementSheet } from "@/features/movements/movement-sheet";
 import { NOTICE_COOKIE } from "@/lib/auth/constants";
 import { SessionProvider, useLogout, type SessionUser } from "@/lib/auth/session";
 import { formatQuantity } from "@/lib/format";
@@ -55,20 +59,52 @@ function usePaletteProducts(): [PaletteProduct[], (search: string) => void] {
   return [products, setTyped];
 }
 
-/** The app shell wired to the real session: name, role, logout, ⌘K pages of the role. */
-export function SignedInShell({
-  user,
-  children,
-}: {
-  user: SessionUser;
-  children: React.ReactNode;
-}) {
+/** The bell's items and counts, polled every 60 s (`undefined` until the first answer). */
+function useNotifications() {
+  const summary = useNotificationSummary();
+  if (!summary.data) return { items: undefined, total: 0, openAlerts: 0 };
+  const items: Notification[] = summary.data.items.map((item) => ({
+    id: `${item.kind}-${item.id}`,
+    title: item.title,
+    description: item.message,
+    occurredAt: item.created_at,
+    href: item.link,
+    tone: item.severity,
+  }));
+  return {
+    items,
+    total: summary.data.open_alerts_count + summary.data.new_high_risk_anomalies_count,
+    openAlerts: summary.data.open_alerts_count,
+  };
+}
+
+function Shell({ user, children }: { user: SessionUser; children: React.ReactNode }) {
   useProxyNotice();
   const logout = useLogout();
   const router = useRouter();
+  const openMovement = useMovementSheet();
+  const notifications = useNotifications();
   const [products, onProductSearch] = usePaletteProducts();
-  const actions: PaletteAction[] =
-    user.role === "ADMIN"
+  const actions: PaletteAction[] = [
+    {
+      id: "record-in",
+      label: "Enregistrer une entrée",
+      icon: ArrowDownToLine,
+      onSelect: () => openMovement({ type: "IN" }),
+    },
+    {
+      id: "record-out",
+      label: "Enregistrer une sortie",
+      icon: ArrowUpFromLine,
+      onSelect: () => openMovement({ type: "OUT" }),
+    },
+    {
+      id: "record-adjustment",
+      label: "Enregistrer un ajustement",
+      icon: SlidersHorizontal,
+      onSelect: () => openMovement({ type: "ADJUSTMENT" }),
+    },
+    ...(user.role === "ADMIN"
       ? [
           {
             id: "new-product",
@@ -83,20 +119,46 @@ export function SignedInShell({
             onSelect: () => router.push("/fournisseurs/nouveau"),
           },
         ]
-      : [];
+      : []),
+  ];
+  return (
+    <AppShell
+      user={{ fullName: user.full_name || user.email, email: user.email, role: user.role }}
+      alertCount={notifications.openAlerts}
+      notifications={notifications.items}
+      notificationCount={notifications.total}
+      headerActions={
+        <Button onClick={() => openMovement()}>
+          <Plus strokeWidth={1.5} aria-hidden />
+          <span className="sr-only md:not-sr-only">Nouveau mouvement</span>
+        </Button>
+      }
+      products={products}
+      actions={actions}
+      onProductSearch={onProductSearch}
+      onLogout={() => void logout()}
+    >
+      {children}
+    </AppShell>
+  );
+}
+
+/**
+ * The app shell wired to the real session: name, role, logout, ⌘K pages and actions of
+ * the role, the live bell and the movement sheet (header button, ⌘K, product page).
+ */
+export function SignedInShell({
+  user,
+  children,
+}: {
+  user: SessionUser;
+  children: React.ReactNode;
+}) {
   return (
     <SessionProvider user={user}>
-      <AppShell
-        user={{ fullName: user.full_name || user.email, email: user.email, role: user.role }}
-        // Alert counts and notifications arrive with alerts (Phase 5, Part B).
-        alertCount={0}
-        products={products}
-        actions={actions}
-        onProductSearch={onProductSearch}
-        onLogout={() => void logout()}
-      >
-        {children}
-      </AppShell>
+      <MovementSheetProvider>
+        <Shell user={user}>{children}</Shell>
+      </MovementSheetProvider>
     </SessionProvider>
   );
 }

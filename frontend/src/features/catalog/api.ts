@@ -50,6 +50,7 @@ export const catalogKeys = {
   products: () => [...catalogKeys.all, "products"] as const,
   productList: (filters: ProductFilters) => [...catalogKeys.products(), "list", filters] as const,
   product: (id: number) => [...catalogKeys.products(), "detail", id] as const,
+  productOptions: () => [...catalogKeys.products(), "options"] as const,
 };
 
 /** A missing object stays missing: no retry on 404. */
@@ -89,6 +90,20 @@ export function useProduct(id: number | null) {
       ),
     enabled: id !== null,
     retry: noRetryOn404,
+  });
+}
+
+/**
+ * Every active product with its current stock, by name: the movement sheet's picker.
+ * Refreshed with the catalog after each movement (`catalogKeys.all`).
+ */
+export function useProductOptions(enabled = true) {
+  return useQuery({
+    queryKey: catalogKeys.productOptions(),
+    queryFn: ({ signal }) =>
+      fetchAllPages((page) => loadProducts({ page, page_size: 100, ordering: "name" }, signal)),
+    staleTime: 30_000,
+    enabled,
   });
 }
 

@@ -202,3 +202,41 @@ export function formatPhone(value: string | null | undefined): string {
   const match = /^\+222(\d{2})(\d{2})(\d{2})(\d{2})$/.exec(value);
   return match ? ["+222", ...match.slice(1)].join(NBSP) : value;
 }
+
+// ─── Business time zone ───────────────────────────────────────────────
+
+const zonedPartsFormat = new Intl.DateTimeFormat("en-CA", {
+  timeZone: TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** The calendar day and the time of `date` in the business time zone. */
+export function zonedParts(date: Date): { day: string; time: string } {
+  const parts = Object.fromEntries(
+    zonedPartsFormat.formatToParts(date).map((part) => [part.type, part.value]),
+  );
+  return {
+    day: `${parts.year}-${parts.month}-${parts.day}`,
+    time: `${parts.hour}:${parts.minute}`,
+  };
+}
+
+/** Minutes the business time zone is ahead of UTC at the instant `utc`. */
+function zoneOffsetMinutes(utc: number): number {
+  const { day, time } = zonedParts(new Date(utc));
+  return (Date.parse(`${day}T${time}:00Z`) - Math.floor(utc / 60_000) * 60_000) / 60_000;
+}
+
+/**
+ * « 2026-12-22 » + « 14:05 » read in the business time zone → the instant, as an ISO
+ * string for the API (whatever the browser's own time zone is).
+ */
+export function fromZonedParts(day: string, time: string): string {
+  const asUtc = Date.parse(`${day}T${time}:00Z`);
+  return new Date(asUtc - zoneOffsetMinutes(asUtc) * 60_000).toISOString();
+}

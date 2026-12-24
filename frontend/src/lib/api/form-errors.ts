@@ -20,6 +20,8 @@ export function applyApiErrors<T extends FieldValues>(
       placed = true;
     }
   }
-  if (placed && error.type === "validation_error") return null;
+  // A message shown under its field needs no banner (validation errors, or a 409 such as
+  // « Stock insuffisant » attached to `quantity`).
+  if (placed) return null;
   return fieldError(error.errors, "non_field_errors") ?? error.message;
 }

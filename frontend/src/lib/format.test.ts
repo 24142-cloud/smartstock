@@ -15,6 +15,8 @@ import {
   formatQuantity,
   formatRelative,
   formatTime,
+  fromZonedParts,
+  zonedParts,
 } from "./format";
 
 // Thousands and units are separated by a regular no-break space (U+00A0): Plus Jakarta
@@ -166,5 +168,22 @@ describe("phones", () => {
     expect(formatPhone("+22245257710")).toBe("+222\u00a045\u00a025\u00a077\u00a010");
     expect(formatPhone("")).toBe(EMPTY);
     expect(formatPhone("+33612345678")).toBe("+33612345678");
+  });
+});
+
+describe("business time zone", () => {
+  it("reads the day and time in Nouakchott", () => {
+    expect(zonedParts(new Date("2026-12-22T23:30:00Z"))).toEqual({
+      day: "2026-12-22",
+      time: "23:30",
+    });
+  });
+
+  it("turns a Nouakchott day and time into the instant", () => {
+    expect(fromZonedParts("2026-12-22", "14:05")).toBe("2026-12-22T14:05:00.000Z");
+    expect(zonedParts(new Date(fromZonedParts("2026-01-03", "00:00")))).toEqual({
+      day: "2026-01-03",
+      time: "00:00",
+    });
   });
 });
