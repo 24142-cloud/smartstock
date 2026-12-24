@@ -181,6 +181,21 @@ def test_summary_of_an_empty_shop(manager_client: APIClient) -> None:
     assert body["recent_movements"] == []
 
 
+def test_extreme_amounts_never_break_the_dashboard(
+    manager_client: APIClient, manager_user: User
+) -> None:
+    # 2 billion units at the highest price: a 20-digit stock value.
+    product = ProductFactory(unit_price=Decimal("9999999999.99"))
+    receive(product, 2_000_000_000, manager_user)
+
+    summary = manager_client.get(SUMMARY)
+    chart = manager_client.get(CHART, {"period": "7d"})
+
+    assert summary.status_code == chart.status_code == 200
+    assert summary.json()["kpis"]["stock_value"] == "19999999999980000000.00"
+    assert chart.json()["totals"]["in_value"] == "19999999999980000000.00"
+
+
 def test_summary_query_count_does_not_grow(
     manager_client: APIClient, manager_user: User, shop: dict[str, Product]
 ) -> None:

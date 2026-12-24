@@ -2958,11 +2958,9 @@ components:
         stock_value:
           type: string
           format: decimal
-          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
         stock_value_30_days_ago:
           type: string
           format: decimal
-          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
           description: Valeur du stock d'il y a 30 jours, aux prix unitaires actuels.
         out_of_stock:
           type: integer
@@ -3383,11 +3381,9 @@ components:
         in_value:
           type: string
           format: decimal
-          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
         out_value:
           type: string
           format: decimal
-          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
         date:
           type: string
           format: date
@@ -3408,11 +3404,9 @@ components:
         in_value:
           type: string
           format: decimal
-          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
         out_value:
           type: string
           format: decimal
-          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
       required:
       - in_qty
       - in_value
@@ -5087,7 +5081,6 @@ components:
         demand_value:
           type: string
           format: decimal
-          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
           description: Demande valorisée au prix unitaire actuel.
         trend:
           type: array

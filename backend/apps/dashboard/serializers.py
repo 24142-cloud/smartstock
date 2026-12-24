@@ -14,8 +14,9 @@ from apps.inventory.serializers import (
 
 
 def money(help_text: str | None = None) -> serializers.DecimalField:
-    """An amount in the company currency (up to 99 999 999 999 999,99)."""
-    return serializers.DecimalField(max_digits=16, decimal_places=2, help_text=help_text)
+    """An amount in the company currency. These are sums over the whole stock or period:
+    no digit limit, so an extreme value can never make the dashboard fail."""
+    return serializers.DecimalField(max_digits=None, decimal_places=2, help_text=help_text)
 
 
 class DashboardKpisSerializer(serializers.Serializer):
