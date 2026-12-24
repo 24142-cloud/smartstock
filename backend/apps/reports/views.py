@@ -46,7 +46,7 @@ def _too_many(error: selectors.TooManyRowsError, file_format: str) -> Validation
         {
             "format": [
                 f"Trop de lignes pour {FORMAT_NAMES[file_format]} : {fr.number(error.count)} "
-                f"mouvements, {fr.number(error.limit)} au plus. {advice}"
+                f"lignes, {fr.number(error.limit)} au plus. {advice}"
             ]
         }
     )
@@ -132,6 +132,7 @@ class StockStateReportView(ReportView):
             categories=params.get("category"),
             suppliers=params.get("supplier"),
             statuses=params.get("stock_status"),
+            max_rows=selectors.MAX_ROWS.get(file_format),
         )
 
 
@@ -154,6 +155,7 @@ class ProductPerformanceReportView(ReportView):
             date_to=params["date_to"],
             categories=params.get("category"),
             suppliers=params.get("supplier"),
+            max_rows=selectors.MAX_ROWS.get(file_format),
         )
 
 

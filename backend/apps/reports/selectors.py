@@ -55,6 +55,14 @@ class TooManyRowsError(Exception):
         self.limit = limit
 
 
+def _check_size(queryset: QuerySet[Any], max_rows: int | None) -> int:
+    """The number of rows; ``TooManyRowsError`` before anything is loaded if too many."""
+    count = queryset.count()
+    if max_rows is not None and count > max_rows:
+        raise TooManyRowsError(count, max_rows)
+    return count
+
+
 def _start_of(day: date) -> datetime:
     return timezone.make_aware(datetime.combine(day, time.min))
 
@@ -149,6 +157,7 @@ def stock_state(
     categories: list[Category] | None = None,
     suppliers: list[Supplier] | None = None,
     statuses: list[str] | None = None,
+    max_rows: int | None = None,
 ) -> Report:
     """Every active product: quantity, threshold, price, value and status, now."""
     products = product_list().filter(is_active=True)
@@ -166,6 +175,7 @@ def stock_state(
         products = products.filter(condition)
         filters.append(Filter("États", ", ".join(STATUS_CHOICES[status] for status in statuses)))
 
+    _check_size(products, max_rows)
     rows: list[dict[str, Any]] = []
     ordered = sorted(
         products, key=lambda p: (fr.sort_key(p.category.name), fr.sort_key(p.name), p.pk)
@@ -321,6 +331,7 @@ def product_performance(
     date_to: date,
     categories: list[Category] | None = None,
     suppliers: list[Supplier] | None = None,
+    max_rows: int | None = None,
 ) -> Report:
     """Demand, average stock, turnover, days of cover and stock-out days per product."""
     products_qs = Product.objects.select_related("category").filter(is_active=True)
@@ -331,6 +342,7 @@ def product_performance(
     if suppliers:
         products_qs = products_qs.filter(supplier__in=suppliers)
         filters.append(Filter("Fournisseurs", _names(suppliers, "fournisseurs")))
+    _check_size(products_qs, max_rows)
     products = sorted(products_qs, key=lambda product: (fr.sort_key(product.name), product.pk))
 
     start, end = _start_of(date_from), _start_of(date_to + timedelta(days=1))
@@ -547,9 +559,7 @@ def movements(
             else Filter("Saisi par", f"{len(authors)} utilisateurs")
         )
 
-    count = queryset.count()
-    if max_rows is not None and count > max_rows:
-        raise TooManyRowsError(count, max_rows)
+    count = _check_size(queryset, max_rows)
 
     value = Sum(F("quantity") * F("product__unit_price"), output_field=MONEY)
     by_type = {

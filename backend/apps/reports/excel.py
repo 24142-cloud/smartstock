@@ -65,6 +65,17 @@ def _value(value: Value, column: Column) -> Any:
     return value
 
 
+def _cell(sheet: Any, value: Any, number_format: str | None = None) -> Any:
+    """A cell; text is always stored as text, so a value typed by a user (a comment
+    beginning with « = ») can never become a formula in the reader's spreadsheet."""
+    cell = WriteOnlyCell(sheet, value=value)
+    if isinstance(value, str):
+        cell.data_type = "s"
+    if number_format is not None:
+        cell.number_format = number_format
+    return cell
+
+
 def _sheet_name(title: str) -> str:
     for character in "[]:*?/\\":
         title = title.replace(character, " ")
@@ -99,10 +110,8 @@ def _data_sheet(workbook: Workbook, table: Table, currency: str) -> None:
         cells: list[Any] = []
         for column, number_format in zip(columns, formats, strict=True):
             value = _value(row.get(column.key), column)
-            if number_format and value is not None:
-                cell = WriteOnlyCell(sheet, value=value)
-                cell.number_format = number_format
-                cells.append(cell)
+            if isinstance(value, str) or (number_format and value is not None):
+                cells.append(_cell(sheet, value, number_format))
             else:
                 cells.append(value)
         sheet.append(cells)
@@ -117,19 +126,17 @@ def _summary_sheet(workbook: Workbook, report: Report) -> None:
     sheet.column_dimensions["B"].width = 34
 
     def styled(value: Any, font: Font | None = None, number_format: str | None = None) -> Any:
-        cell = WriteOnlyCell(sheet, value=value)
+        cell = _cell(sheet, value, number_format)
         if font is not None:
             cell.font = font
-        if number_format is not None:
-            cell.number_format = number_format
         return cell
 
     sheet.append([styled(report.title, TITLE_FONT)])
-    sheet.append([report.company_name])
+    sheet.append([styled(report.company_name)])
     sheet.append([styled(report.description, MUTED_FONT)])
     sheet.append([])
     if report.period is not None:
-        sheet.append([styled("Période", LABEL_FONT), fr.period(*report.period)])
+        sheet.append([styled("Période", LABEL_FONT), styled(fr.period(*report.period))])
     sheet.append(
         [
             styled("Généré le", LABEL_FONT),
@@ -138,14 +145,14 @@ def _summary_sheet(workbook: Workbook, report: Report) -> None:
     )
     if report.filters:
         for item in report.filters:
-            sheet.append([styled(item.label, LABEL_FONT), item.value])
+            sheet.append([styled(item.label, LABEL_FONT), styled(item.value)])
     else:
         sheet.append([styled("Filtres", LABEL_FONT), "aucun"])
     sheet.append([])
     sheet.append([styled("Indicateurs", LABEL_FONT)])
     for total in report.totals:
         label = f"{total.label} ({report.currency})" if total.kind == Kind.MONEY else total.label
-        sheet.append([label, styled(total.value, number_format=FORMATS.get(total.kind))])
+        sheet.append([styled(label), styled(total.value, number_format=FORMATS.get(total.kind))])
     if report.notes:
         sheet.append([])
         sheet.append([styled("Définitions", LABEL_FONT)])

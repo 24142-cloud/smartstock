@@ -143,6 +143,21 @@ def test_stock_state_workbook(shop: dict[str, Any]) -> None:
     assert categories["D2"].number_format == "0.0%"
 
 
+def test_text_typed_by_a_user_never_becomes_a_formula(
+    shop: dict[str, Any], manager_user: Any
+) -> None:
+    from apps.inventory.tests.helpers import adjust
+
+    adjust(shop["rice"], -1, manager_user, comment='=HYPERLINK("http://exemple.test","Voir")')
+    book = workbook(
+        excel.render(selectors.movements(date_from=date(2026, 12, 16), date_to=date(2026, 12, 16)))
+    )
+
+    cell = book["Mouvements"]["J3"]
+    assert cell.value == '=HYPERLINK("http://exemple.test","Voir")'
+    assert cell.data_type == "s"
+
+
 def test_movements_workbook(shop: dict[str, Any]) -> None:
     book = workbook(
         excel.render(selectors.movements(date_from=date(2026, 12, 1), date_to=date(2026, 12, 16)))

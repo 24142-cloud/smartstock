@@ -170,11 +170,38 @@ def test_a_file_longer_than_allowed_is_a_400(
 
     assert as_pdf == {
         "format": [
-            "Trop de lignes pour un PDF : 9 mouvements, 5 au plus. Réduisez la période, "
+            "Trop de lignes pour un PDF : 9 lignes, 5 au plus. Réduisez la période, "
             "filtrez, ou téléchargez le fichier Excel."
         ]
     }
-    assert as_xlsx["format"][0].startswith("Trop de lignes pour un fichier Excel : 9 mouvements")
+    assert as_xlsx["format"][0].startswith("Trop de lignes pour un fichier Excel : 9 lignes")
+
+
+def test_every_report_refuses_a_file_too_long(
+    manager_client: APIClient, shop: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(selectors, "MAX_ROWS", {"pdf": 3, "xlsx": 3})
+
+    stock = errors(manager_client.get(STOCK, {"format": "pdf"}))
+    performance = errors(manager_client.get(PERFORMANCE, {"format": "xlsx"}))
+
+    assert stock["format"][0].startswith("Trop de lignes pour un PDF : 4 lignes, 3 au plus.")
+    assert performance["format"][0].startswith("Trop de lignes pour un fichier Excel : 4 lignes")
+
+
+def test_the_author_filter_reveals_no_one_who_never_recorded_a_movement(
+    manager_client: APIClient, shop: dict[str, Any], admin_user: Any
+) -> None:
+    author = shop["author"].pk
+    accepted = manager_client.get(MOVEMENTS, {**PERIOD, "created_by": author})
+    refused = errors(manager_client.get(MOVEMENTS, {**PERIOD, "created_by": admin_user.pk}))
+
+    assert accepted.status_code == 200
+    assert accepted.json()["filters"] == [
+        {"label": "Saisi par", "value": shop["author"].get_full_name()}
+    ]
+    assert refused == {"created_by": [f"Utilisateur inconnu : {admin_user.pk}."]}
+    assert admin_user.get_full_name() not in str(refused)
 
 
 # ─── Validation ───────────────────────────────────────────────────────

@@ -13,7 +13,7 @@ from rest_framework import serializers
 from apps.accounts.models import User
 from apps.catalog.models import Category, Product, StockStatus, Supplier
 from apps.core import formatting as fr
-from apps.inventory.models import MovementType, OutReason
+from apps.inventory.models import MovementType, OutReason, StockMovement
 from apps.reports.data import Kind, Report, Table, Value
 
 #: Longest period a report covers (cahier §7 performance: files stay synchronous).
@@ -154,7 +154,14 @@ class MovementsReportQuerySerializer(serializers.Serializer):
         return _objects(Category, value, "Catégorie inconnue")
 
     def validate_created_by(self, value: list[int]) -> list[User]:
-        return _objects(User, value, "Utilisateur inconnu")
+        """Only people who recorded movements (the « Saisi par » list everyone sees): any
+        other id gets the same answer as an unknown one, so no other name is revealed."""
+        authors = User.objects.filter(pk__in=StockMovement.objects.values("created_by"))
+        found = {user.pk: user for user in authors.filter(pk__in=value)}
+        missing = [str(pk) for pk in value if pk not in found]
+        if missing:
+            raise serializers.ValidationError(f"Utilisateur inconnu : {', '.join(missing)}.")
+        return [found[pk] for pk in value]
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         check_period(attrs["date_from"], attrs["date_to"])
