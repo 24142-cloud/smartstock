@@ -68,7 +68,9 @@ describe("movementSchema", () => {
     expect(errors({ day: "2026-12-15", time: "13:59" })).toEqual({
       day: "La date ne peut pas remonter à plus de 7 jours.",
     });
-    expect(errors({ time: "1430" })).toEqual({ time: "Saisissez l'heure, par exemple 14:05." });
+    const badTime = { time: "Saisissez l'heure sur 24 h, par exemple 14:05." };
+    expect(errors({ time: "1430" })).toEqual(badTime);
+    expect(errors({ time: "25:10" })).toEqual(badTime);
   });
 });
 

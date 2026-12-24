@@ -14,6 +14,7 @@ import { FormAlert } from "@/components/form-alert";
 import { FormField } from "@/components/form-field";
 import { useSubmitError } from "@/components/form-page";
 import { SegmentedControl } from "@/components/segmented-control";
+import { TimeField } from "@/components/time-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -400,16 +401,24 @@ function MovementForm({
                 </FormField>
               )}
             />
-            <FormField label="Heure" error={formState.errors.time?.message}>
-              {(controlProps) => (
-                <Input
-                  {...controlProps}
-                  type="time"
-                  className="tabular-nums"
-                  {...register("time")}
-                />
+            <Controller
+              control={control}
+              name="time"
+              render={({ field, fieldState }) => (
+                <FormField label="Heure" error={fieldState.error?.message}>
+                  {(controlProps) => (
+                    <TimeField
+                      {...controlProps}
+                      ref={field.ref}
+                      name={field.name}
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      onBlur={field.onBlur}
+                    />
+                  )}
+                </FormField>
               )}
-            </FormField>
+            />
           </div>
           <FormField
             label="Commentaire"

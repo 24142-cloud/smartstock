@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { TIME_PATTERN } from "@/components/time-field";
 import { formatQuantity, fromZonedParts } from "@/lib/format";
 
 import type { MovementBody, MovementType, OutReason } from "./api";
@@ -66,7 +67,7 @@ export function movementSchema(available: number | undefined, now: () => Date = 
       reason: z.enum(["", "SALE", "INTERNAL_USE", "LOSS", "RETURN_TO_SUPPLIER"]),
       supplier: z.string(),
       day: z.string().min(1, "Choisissez la date de l'opération."),
-      time: z.string().regex(/^\d{2}:\d{2}$/, "Saisissez l'heure, par exemple 14:05."),
+      time: z.string().regex(TIME_PATTERN, "Saisissez l'heure sur 24 h, par exemple 14:05."),
       comment: z.string().trim().max(1000, "1 000 caractères au maximum."),
     })
     .superRefine((values, context) => {
@@ -88,7 +89,7 @@ export function movementSchema(available: number | undefined, now: () => Date = 
       if (values.movement_type === "ADJUSTMENT" && !values.comment) {
         issue("comment", "Expliquez la raison de l'ajustement.");
       }
-      if (values.day && /^\d{2}:\d{2}$/.test(values.time)) {
+      if (values.day && TIME_PATTERN.test(values.time)) {
         const moment = Date.parse(fromZonedParts(values.day, values.time));
         const current = now().getTime();
         if (moment > current + FUTURE_TOLERANCE_MS) {
