@@ -1,13 +1,21 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = Number(process.env.PORT ?? 3000);
+// Not 3000: a `next dev` running there talks to the development API and its data.
+const PORT = Number(process.env.PORT ?? 3300);
 const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`;
 const isCI = Boolean(process.env.CI);
+/**
+ * The API the suite writes to. Locally: the compose service `backend-e2e` (port 8001,
+ * database `smartstock_e2e`), started below, so tests never write into the development
+ * database. CI sets E2E_API_URL to the API it starts on its own throw-away database.
+ */
+const apiURL = process.env.E2E_API_URL ?? "http://localhost:8001";
+const startOwnApi = !process.env.E2E_API_URL;
 
 /**
  * Full suite on Chromium; the smoke suite (e2e/smoke.spec.ts) also on Firefox and WebKit
  * (cahier §7 browser compatibility at a reasonable CI cost). Runs against the real API
- * with the demo accounts of `python manage.py create_demo_accounts`.
+ * — its own instance and database, never the development one — with the demo accounts.
  */
 export default defineConfig({
   testDir: "./e2e",
@@ -45,15 +53,30 @@ export default defineConfig({
     },
   ],
   // Runs against the production build; set E2E_BASE_URL to test a server already running.
-  webServer: process.env.E2E_BASE_URL
-    ? undefined
-    : {
-        command: "npm run start",
-        // The suite talks to the real Django API (BACKEND_URL, default http://localhost:8000)
-        // over plain http://localhost: the session cookies cannot be Secure there.
-        env: { PORT: String(PORT), AUTH_COOKIE_SECURE: "false" },
-        url: baseURL,
-        reuseExistingServer: !isCI,
-        timeout: 120_000,
-      },
+  webServer: [
+    ...(startOwnApi
+      ? [
+          {
+            // Creates and migrates smartstock_e2e if needed, then serves it on :8001.
+            command: "docker compose --profile e2e up backend-e2e",
+            cwd: "..",
+            url: `${apiURL}/api/v1/health/`,
+            reuseExistingServer: true,
+            timeout: 180_000,
+          },
+        ]
+      : []),
+    ...(process.env.E2E_BASE_URL
+      ? []
+      : [
+          {
+            command: "npm run start",
+            // Plain http://localhost: the session cookies cannot be Secure there.
+            env: { PORT: String(PORT), AUTH_COOKIE_SECURE: "false", BACKEND_URL: apiURL },
+            url: baseURL,
+            reuseExistingServer: !isCI,
+            timeout: 120_000,
+          },
+        ]),
+  ],
 });

@@ -159,12 +159,14 @@ npm run test:e2e                 # Playwright sur le build de production
 npm run test:design              # /design : accessibilité, clavier, captures d'écran
 ```
 
-Playwright parle à la vraie API (`BACKEND_URL`, par défaut `http://localhost:8000`) et se
-connecte avec les comptes de démonstration : lancez `create_demo_accounts` avant, avec
-le même `DEMO_PASSWORD`. Si le conteneur `frontend` tourne déjà sur le port 3000,
-`npm run test:e2e` le réutilise : lancez `PORT=3300 npm run test:e2e` pour tester le build
-local. Captures 1280×720 des pages : `SCREENSHOTS=1 npm run test:e2e -- screenshots`
-(dans `test-results/screenshots/`). Les captures de `/design`
+Les tests E2E n'écrivent jamais dans la base de développement : `npm run test:e2e`
+démarre le service compose `backend-e2e` (profil `e2e`, http://localhost:8001), une API
+sur sa propre base `smartstock_e2e` et ses propres bases Redis. Au premier lancement,
+`prepare_e2e_database` crée cette base, la migre et crée les comptes de démonstration
+(`DEMO_PASSWORD` du `.env`). Le serveur Next.js des tests écoute sur le port 3300 (le
+`next dev` du port 3000 reste branché sur la base de développement). Arrêter l'API de
+test : `docker compose --profile e2e stop backend-e2e`. Captures 1280×720 des pages :
+`SCREENSHOTS=1 npm run test:e2e -- screenshots` (dans `test-results/screenshots/`). Les captures de `/design`
 sont écrites dans `docs/screenshots/design/`.
 
 Tout le dépôt : `pre-commit run --all-files`.

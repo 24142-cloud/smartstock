@@ -63,15 +63,18 @@ test.describe("administrateur", () => {
 
     // 4. Edit it.
     await page.goto(productUrl);
-    await page.getByRole("link", { name: "Modifier" }).click();
-    await page.getByLabel("Seuil minimal").fill("25");
+    await page.getByRole("button", { name: "Plus d'actions sur le produit" }).click();
+    await page.getByRole("menuitem", { name: "Modifier" }).click();
+    await expect(page).toHaveURL(/\/modifier$/);
+    await page.getByRole("textbox", { name: "Seuil minimal" }).fill("25");
     await page.getByRole("button", { name: "Enregistrer" }).click();
     await expect(page).toHaveURL(productUrl);
     await expect(page.getByText("Produit enregistré")).toBeVisible();
     await expect(page.getByText("25 unités")).toBeVisible();
 
     // 5. Archive it: it leaves the list and shows under « Archivés ».
-    await page.getByRole("button", { name: "Archiver" }).click();
+    await page.getByRole("button", { name: "Plus d'actions sur le produit" }).click();
+    await page.getByRole("menuitem", { name: "Archiver" }).click();
     await page
       .getByRole("alertdialog")
       .getByRole("button", { name: "Archiver le produit" })
@@ -157,8 +160,13 @@ test.describe("gestionnaire", () => {
     await page.goto(`/produits/${product.id}`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Eau minérale 1,5 L ${tag}`);
     await expect(page.getByText("0 unité", { exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Archiver" })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Modifier" })).toHaveCount(0);
+    // Both roles record movements; only the administrator edits or archives.
+    await expect(page.getByRole("button", { name: "Enregistrer une sortie" })).toBeVisible();
+    await page.getByRole("button", { name: "Plus d'actions sur le produit" }).click();
+    await expect(page.getByRole("menuitem", { name: "Enregistrer un ajustement" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Modifier" })).toHaveCount(0);
+    await expect(page.getByRole("menuitem", { name: "Archiver" })).toHaveCount(0);
+    await page.keyboard.press("Escape");
 
     await page.goto(`/fournisseurs/${supplier.id}`);
     await expect(page.getByRole("link", { name: `Eau minérale 1,5 L ${tag}` })).toBeVisible();

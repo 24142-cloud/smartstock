@@ -149,6 +149,8 @@ jobs:
       API_NUM_PROXIES: "1"
       DEMO_PASSWORD: SmartStock-CI-Demo-2026
       BACKEND_URL: http://localhost:8000
+      # The API started below, on this job's throw-away database (no compose service).
+      E2E_API_URL: http://localhost:8000
       APP_URL: http://localhost:3000
     steps:
       - uses: actions/checkout@v7

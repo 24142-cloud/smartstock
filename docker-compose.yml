@@ -66,6 +66,32 @@ services:
       retries: 10
       start_period: 20s
 
+  # The API of the Playwright suite, on its own database and Redis databases: the E2E
+  # tests never write into the development data. Started by `npm run test:e2e`
+  # (docker compose --profile e2e up backend-e2e), on http://localhost:8001.
+  backend-e2e:
+    <<: *backend
+    profiles: ["e2e"]
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}_e2e
+      REDIS_URL: redis://redis:6379/2
+      CACHE_URL: redis://redis:6379/3
+    command:
+      [
+        "sh",
+        "-c",
+        "python manage.py prepare_e2e_database && exec python manage.py runserver 0.0.0.0:8000",
+      ]
+    ports:
+      - "127.0.0.1:8001:8000"
+    restart: "no"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/api/v1/health/"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
   worker:
     <<: *backend
     command: ["celery", "-A", "config", "worker", "--loglevel=INFO", "--concurrency=2"]

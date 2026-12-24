@@ -78,6 +78,51 @@ test.describe("administrateur", () => {
     await page.screenshot({ path: `${OUT}/categorie-dialogue.png` });
   });
 
+  test("mouvements et alertes", async ({ page }) => {
+    const baseURL = test.info().project.use.baseURL!;
+    const { product } = await createCatalog(page.request, baseURL, uniqueTag());
+    const origin = { Origin: new URL(baseURL).origin };
+    for (const data of [
+      { movement_type: "IN", quantity: 60 },
+      { movement_type: "OUT", reason: "SALE", quantity: 22 },
+      { movement_type: "OUT", reason: "SALE", quantity: 25 },
+    ]) {
+      const response = await page.request.post("/api/backend/movements", {
+        data: { product: product.id, ...data },
+        headers: origin,
+      });
+      expect(response.status()).toBe(201);
+    }
+    const shots: [string, string][] = [
+      ["mouvements", "/mouvements"],
+      ["alertes", "/alertes"],
+      ["alertes-historique", "/alertes?vue=historique"],
+      ["produit-stock", `/produits/${product.id}`],
+      ["produit-mouvements", `/produits/${product.id}?onglet=mouvements`],
+    ];
+    for (const [name, path] of shots) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+      await noHorizontalOverflow(page);
+      await page.screenshot({ path: `${OUT}/${name}.png` });
+    }
+
+    await page.goto(`/produits/${product.id}`);
+    await page.getByRole("button", { name: "Enregistrer une sortie" }).click();
+    const sheet = page.getByRole("dialog", { name: "Nouveau mouvement de stock" });
+    await sheet.getByLabel(/^Quantité/).fill("20");
+    await sheet.getByRole("button", { name: "Enregistrer la sortie" }).click();
+    await expect(sheet.getByText("Stock insuffisant : 13 unités disponibles.")).toBeVisible();
+    await page.screenshot({ path: `${OUT}/mouvement-panneau.png` });
+    await page.keyboard.press("Escape");
+
+    await page.getByRole("button", { name: /^Notifications/ }).click();
+    await expect(page.getByText("Voir toutes les alertes")).toBeVisible();
+    await page.screenshot({ path: `${OUT}/notifications.png` });
+  });
+
   test("utilisateurs-modifier", async ({ page }) => {
     await page.goto("/utilisateurs");
     await page
