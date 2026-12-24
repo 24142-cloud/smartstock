@@ -111,6 +111,14 @@ for (const theme of ["light", "dark"] as const) {
       });
 
       test("/rapports, avec un aperçu ouvert", async ({ page }) => {
+        // A movement of the last 30 days, so the preview holds a table (CI starts empty).
+        const baseURL = test.info().project.use.baseURL!;
+        const { product } = await createCatalog(page.request, baseURL, uniqueTag());
+        await apiCreate(page.request, baseURL, "movements", {
+          product: product.id,
+          movement_type: "IN",
+          quantity: 30,
+        });
         await page.goto("/rapports");
         await expect(page.getByRole("heading", { level: 1, name: "Rapports" })).toBeVisible();
         const card = page.getByRole("region", { name: "Historique des mouvements" });
