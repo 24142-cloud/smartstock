@@ -115,6 +115,7 @@ def test_indexes_and_trigger_exist() -> None:
 
     assert {
         "movement_product_occurred_ix",
+        "movement_occurred_ix",
         "movement_type_occurred_ix",
         "movement_user_occurred_ix",
         "alert_open_ix",

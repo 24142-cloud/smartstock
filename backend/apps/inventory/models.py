@@ -97,6 +97,8 @@ class StockMovement(models.Model):
         ]
         indexes = [
             models.Index(fields=["product", "occurred_at"], name="movement_product_occurred_ix"),
+            # Default order of the movement list: newest first, without sorting the table.
+            models.Index(fields=["-occurred_at", "-id"], name="movement_occurred_ix"),
             models.Index(fields=["movement_type", "occurred_at"], name="movement_type_occurred_ix"),
             models.Index(fields=["created_by", "occurred_at"], name="movement_user_occurred_ix"),
         ]

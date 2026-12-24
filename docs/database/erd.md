@@ -542,7 +542,7 @@ Contraintes de cohérence par type :
 | `movement_adjustment_valid` | `movement_type <> 'ADJUSTMENT' OR (quantity <> 0 AND reason IS NULL AND supplier_id IS NULL AND comment <> '')` |
 | `movement_po_only_in` | `purchase_order_line_id IS NULL OR movement_type = 'IN'` |
 
-Index : `movement_product_occurred_ix (product_id, occurred_at)`, `movement_type_occurred_ix (movement_type, occurred_at)`, `movement_user_occurred_ix (created_by_id, occurred_at)`.
+Index : `movement_product_occurred_ix (product_id, occurred_at)`, `movement_occurred_ix (occurred_at DESC, id DESC)`, `movement_type_occurred_ix (movement_type, occurred_at)`, `movement_user_occurred_ix (created_by_id, occurred_at)`.
 
 Immuabilité : en plus du refus applicatif (405 sur `PUT/PATCH/DELETE`), un trigger PostgreSQL `stockmovement_immutable` (`BEFORE UPDATE OR DELETE … FOR EACH ROW`) lève une exception. La remise à zéro des données de démonstration utilise `TRUNCATE`, qui n'est pas concerné.
 
@@ -859,6 +859,7 @@ Singleton (une seule ligne, `id = 1`, CK `settings_singleton` : `id = 1`).
 | catalog_product | `product_reference_trgm` | GIN `(upper(reference) gin_trgm_ops)` | Recherche par référence |
 | catalog_product | `product_active_category_ix` | `(is_active, category_id)` | Filtre catégorie |
 | inventory_stockmovement | `movement_product_occurred_ix` | `(product_id, occurred_at)` | Historique d'un produit, séries de demande |
+| inventory_stockmovement | `movement_occurred_ix` | `(occurred_at DESC, id DESC)` | Ordre par défaut de l'historique des mouvements (les 25 plus récents sans trier la table) |
 | inventory_stockmovement | `movement_type_occurred_ix` | `(movement_type, occurred_at)` | Graphiques, rapports par période |
 | inventory_stockmovement | `movement_user_occurred_ix` | `(created_by_id, occurred_at)` | Filtre par responsable, détection de rafales |
 | inventory_purchaseorder | `po_status_expected_ix` | `(status, expected_at)` | Commandes en attente |
