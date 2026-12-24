@@ -129,7 +129,9 @@ def test_failure_is_recorded_and_fails_the_chain(
     second.refresh_from_db()
     parent.refresh_from_db()
     assert first.status == RunStatus.FAILED
-    assert first.error == "ValueError : données illisibles"
+    # The exception text stays in the server log: every role reads the run.
+    assert first.error == runs.UNEXPECTED_ERROR
+    assert "illisibles" not in first.error
     assert second.status == RunStatus.FAILED
     assert second.error == runs.PREVIOUS_STEP_FAILED
     assert parent.status == RunStatus.FAILED
@@ -157,7 +159,7 @@ def test_command_fails_loudly_on_a_failed_run(
         classification, "run_abc_xyz", lambda run: (_ for _ in ()).throw(RuntimeError("panne"))
     )
 
-    with pytest.raises(CommandError, match="panne"):
+    with pytest.raises(CommandError, match="Erreur inattendue"):
         call_command("compute_abc_xyz")
 
 

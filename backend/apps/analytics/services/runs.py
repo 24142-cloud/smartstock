@@ -38,6 +38,10 @@ STALE_AFTER = timedelta(minutes=30)
 
 STALE_MESSAGE = "Interrompue : l'exécution n'a pas abouti en 30 minutes (worker arrêté ?)."
 PREVIOUS_STEP_FAILED = "Étape précédente en échec."
+UNEXPECTED_ERROR = (
+    "Erreur inattendue pendant le calcul ; le détail est dans le journal du serveur. "
+    "Les résultats précédents restent affichés."
+)
 
 
 class RunAlreadyActiveError(DomainError):
@@ -204,9 +208,10 @@ def execute(run_id: int) -> AnalyticsRun | None:
     _start(run)
     try:
         summary = _module_function(run.module)(run)
-    except Exception as exc:  # recorded on the run, shown on /analyses
+    except Exception:
+        # The details (traceback, SQL…) go to the server log only: every role reads the run.
         logger.exception("Analytics run %s failed", run.pk)
-        _fail(run, f"{type(exc).__name__} : {exc}"[:2000])
+        _fail(run, UNEXPECTED_ERROR)
         return None
 
     AnalyticsRun.objects.filter(pk=run.pk).update(
