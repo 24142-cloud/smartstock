@@ -26,10 +26,10 @@ function dayCount(count: number): string {
 }
 
 const PERIODS = [
-  { value: "30", label: "30 j" },
-  { value: "90", label: "90 j" },
-  { value: "180", label: "6 mois" },
+  { value: "91", label: "3 mois" },
+  { value: "182", label: "6 mois" },
   { value: "365", label: "12 mois" },
+  { value: "548", label: "18 mois" },
 ] as const;
 type PeriodValue = (typeof PERIODS)[number]["value"];
 
@@ -41,7 +41,7 @@ function units(count: number) {
 
 /** « Niveau de stock »: end-of-day stock with the seuil minimal, over a chosen period. */
 export function StockLevelCard({ product }: { product: ProductDetail }) {
-  const [days, setDays] = useState<PeriodValue>("180");
+  const [days, setDays] = useState<PeriodValue>("182");
   const history = useStockHistory(product.id, Number(days));
   const points = history.data?.points ?? [];
   const lowest = points.reduce<number | null>(
@@ -149,7 +149,7 @@ export function ProductMovements({ product }: { product: ProductDetail }) {
         )
       }
       toolbar={() => (
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-3">
           <DataTableFacetedFilter
             title="Type"
             options={TYPE_OPTIONS}

@@ -11,19 +11,18 @@ import { PeriodFilter, periodLabel } from "@/components/data-table/period-filter
 import { DataTableToolbar, type FilterChip } from "@/components/data-table/toolbar";
 import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/states/empty-state";
-import { ORDER_STATUS, type OrderStatus } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { useProductOptions, useSupplierOptions } from "@/features/catalog/api";
 import { idsFrom, useTableUrlState } from "@/hooks/use-table-url-state";
 import { countLabel } from "@/lib/format";
 
 import { useOrders, type OrderFilters } from "./api";
-import { ORDER_SORTABLE, orderColumns } from "./order-columns";
+import {
+  ORDER_SORTABLE,
+  ORDER_STATUS_OPTIONS as STATUS_OPTIONS,
+  orderColumns,
+} from "./order-columns";
 
-const STATUS_OPTIONS = (Object.keys(ORDER_STATUS) as OrderStatus[]).map((value) => ({
-  value,
-  label: ORDER_STATUS[value].label,
-}));
 const LATE_OPTIONS = [{ value: "oui", label: "En retard" }];
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 

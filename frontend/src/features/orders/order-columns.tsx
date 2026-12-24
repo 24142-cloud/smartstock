@@ -5,7 +5,7 @@ import Link from "next/link";
 
 import { DataTableColumnHeader } from "@/components/data-table/column-header";
 import { DataTableRowActions, type RowAction } from "@/components/data-table/row-actions";
-import { OrderStatusBadge } from "@/components/status-badge";
+import { ORDER_STATUS, OrderStatusBadge, type OrderStatus } from "@/components/status-badge";
 import { Progress } from "@/components/ui/progress";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { EMPTY, formatDate, formatQuantity, formatWholeCurrency } from "@/lib/format";
@@ -14,6 +14,12 @@ import { cn } from "@/lib/utils";
 import { isOpen, type PurchaseOrder } from "./api";
 
 /** Table columns → the API's `ordering` fields. */
+/** Options of the « État » filters. */
+export const ORDER_STATUS_OPTIONS = (Object.keys(ORDER_STATUS) as OrderStatus[]).map((value) => ({
+  value,
+  label: ORDER_STATUS[value].label,
+}));
+
 export const ORDER_SORTABLE: Record<string, string> = {
   ordered_at: "ordered_at",
   expected_at: "expected_at",

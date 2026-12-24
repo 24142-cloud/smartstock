@@ -30,6 +30,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useMovementSheet } from "@/features/movements/movement-sheet";
 import { ProductMovements, StockLevelCard } from "@/features/movements/product-stock";
+import { useLeadTimeStats } from "@/features/orders/api";
+import { ProductOrders } from "@/features/orders/product-orders";
+import { measuredLabel } from "@/features/orders/supplier-supply";
 import { useIdParam } from "@/hooks/use-id-param";
 import { useListParams } from "@/hooks/use-list-params";
 import { ApiError } from "@/lib/api/client";
@@ -57,6 +60,35 @@ export function ProductDetailSkeleton() {
 
 function plural(count: number, word: string) {
   return `${formatQuantity(count)} ${count > 1 ? `${word}s` : word}`;
+}
+
+/** The main supplier's delay as measured on its received orders (what replenishment uses). */
+function MeasuredLeadTime({ product }: { product: ProductDetail }) {
+  const query = useLeadTimeStats(product.supplier.id);
+  const count = query.data?.measured.sample_size ?? 0;
+  const label = query.data ? measuredLabel(query.data) : null;
+  return (
+    <GroupedListItem
+      label="Délai mesuré du fournisseur"
+      description={
+        query.data
+          ? count > 0
+            ? `Moyenne ± écart type sur ${plural(count, "livraison")} reçues en entier.`
+            : "Aucune commande de ce fournisseur reçue en entier."
+          : undefined
+      }
+    >
+      {query.isPending ? (
+        <Skeleton className="h-5 w-24" />
+      ) : query.isError ? (
+        <span className="text-muted-foreground">Indisponible</span>
+      ) : (
+        <span className="tabular-nums" data-testid="product-measured-lead-time">
+          {label ?? "Pas encore mesuré"}
+        </span>
+      )}
+    </GroupedListItem>
+  );
 }
 
 function Informations({ product }: { product: ProductDetail }) {
@@ -91,6 +123,7 @@ function Informations({ product }: { product: ProductDetail }) {
         >
           <ValuePill>{plural(product.effective_lead_time_days, "jour")}</ValuePill>
         </GroupedListItem>
+        <MeasuredLeadTime product={product} />
         <GroupedListItem label="Description">
           <span className="max-w-72 text-right whitespace-pre-line">
             {product.description || "Aucune description."}
@@ -148,12 +181,18 @@ function Informations({ product }: { product: ProductDetail }) {
   );
 }
 
-const TABS = { apercu: "Vue d'ensemble", mouvements: "Mouvements" } as const;
+const TABS = {
+  apercu: "Vue d'ensemble",
+  mouvements: "Mouvements",
+  commandes: "Commandes",
+} as const;
 type Tab = keyof typeof TABS;
+const isTab = (value: string | null): value is Tab => value !== null && value in TABS;
 
 /**
  * Product page: header (status, quick movement actions, admin menu), then the tabs
- * « Vue d'ensemble » (stock chart, information) and « Mouvements » (`?onglet=`).
+ * « Vue d'ensemble » (stock chart, information), « Mouvements » and « Commandes »
+ * (`?onglet=`).
  */
 export function ProductDetailView() {
   const productId = useIdParam();
@@ -164,7 +203,8 @@ export function ProductDetailView() {
   const openMovement = useMovementSheet();
   const { params, update } = useListParams();
   const [archiving, setArchiving] = useState(false);
-  const tab: Tab = params.get("onglet") === "mouvements" ? "mouvements" : "apercu";
+  const requested = params.get("onglet");
+  const tab: Tab = isTab(requested) ? requested : "apercu";
 
   if (productId === null || (query.error instanceof ApiError && query.error.status === 404)) {
     return (
@@ -265,7 +305,7 @@ export function ProductDetailView() {
       />
       <Tabs
         value={tab}
-        onValueChange={(value) => update({ onglet: value === "mouvements" ? value : null })}
+        onValueChange={(value) => update({ onglet: value === "apercu" ? null : value })}
         className="gap-6"
       >
         <TabsList>
@@ -281,6 +321,9 @@ export function ProductDetailView() {
         </TabsContent>
         <TabsContent value="mouvements">
           <ProductMovements product={product} />
+        </TabsContent>
+        <TabsContent value="commandes">
+          <ProductOrders product={product} />
         </TabsContent>
       </Tabs>
       <ArchiveProductDialog

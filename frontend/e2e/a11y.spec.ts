@@ -52,6 +52,8 @@ for (const theme of ["light", "dark"] as const) {
           [`/produits?categorie=${category.id}`, "Produits"],
           ["/produits/nouveau", "Nouveau produit"],
           [`/produits/${product.id}`, product.name],
+          [`/produits/${product.id}?onglet=mouvements`, product.name],
+          [`/produits/${product.id}?onglet=commandes`, product.name],
           [`/produits/${product.id}/modifier`, `Modifier ${product.name}`],
           ["/categories", "Catégories"],
           ["/fournisseurs", "Fournisseurs"],

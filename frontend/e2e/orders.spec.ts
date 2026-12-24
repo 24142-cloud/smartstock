@@ -107,6 +107,12 @@ test.describe("administrateur", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(water.name);
     await expect(page.getByText("25 unités", { exact: true }).first()).toBeVisible();
     await expect(page.getByRole("link", { name: "15 unités" })).toBeVisible();
+    // Its « Commandes » tab lists the order, still partially received.
+    await page.getByRole("tab", { name: "Commandes" }).click();
+    const productOrders = page.getByRole("table", { name: `Commandes contenant ${water.name}` });
+    await expect(productOrders.getByRole("row").filter({ hasText: number })).toContainText(
+      "Partiellement reçue",
+    );
 
     // Complete it from the list: each quantity defaults to what remains.
     await page.goto(`/commandes?q=${encodeURIComponent(number)}`);
