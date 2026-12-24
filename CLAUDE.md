@@ -337,3 +337,14 @@ Add one line per important decision: `YYYY-MM-DD — decision — why`.
 - 2026-12-23 — Playwright runs against the real Django API with the demo accounts (CI
   starts PostgreSQL, Redis and `runserver`); each test sends its own `X-Forwarded-For` so
   the login limit applies per test.
+- 2026-12-24 — E2E tests run against their own API: compose service `backend-e2e`
+  (profile `e2e`, port 8001, database `smartstock_e2e`, Redis db 2 / 3), started by the
+  Playwright config; `prepare_e2e_database` refuses any database not named `*_e2e` — the
+  tests never write into the development data. CI keeps its throw-away database
+  (`E2E_API_URL`).
+- 2026-12-24 — Movements are recorded in a side sheet (header, product page, ⌘K), not on
+  `/mouvements/nouveau`; the header opens it on « Sortie », the most frequent operation.
+- 2026-12-24 — `GET movements/authors/` lists who recorded movements, for the « Saisi
+  par » filter — a gestionnaire cannot read `users/`.
+- 2026-12-24 — The « Niveau de stock » chart is a stepped line of end-of-day stock, rebuilt
+  backwards from the current quantity — stock changes by steps, not along a curve.

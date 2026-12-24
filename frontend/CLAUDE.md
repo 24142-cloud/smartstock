@@ -404,7 +404,7 @@ Use the frontend-design skill when designing a new page, within these rules.
 | `/categories` | List + form + products of a category (§5.3) | admin edits, all view |
 | `/fournisseurs`, `/fournisseurs/[id]` | List, form, products supplied, supply history, measured lead time (§5.4) | admin edits, all view |
 | `/mouvements` | History with filters by period, type, reason, product, user (§5.5, §5.8) | all |
-| `/mouvements/nouveau` | Entry / exit / adjustment form with live availability (§5.5) | all |
+| Side sheet « Nouveau mouvement de stock » (header, product page, ⌘K) | Entry / exit / adjustment form with live availability (§5.5) — replaces `/mouvements/nouveau` | all |
 | `/commandes`, `/commandes/nouveau`, `/commandes/[id]` | Purchase orders with several lines (one supplier per order): pending / partially received / received / cancelled; create, edit while pending, receive with a quantity per line (partial), cancel (§5.5, §6.2) | all |
 | `/alertes` | Open alerts + history, link to the product and to "Créer la commande" (§5.6) | all |
 | `/previsions`, `/previsions/[productId]` | Forecast overview (accuracy per product, chosen model) and per-product chart with interval, forecast vs actual, metrics, explanation (§6.1) | all |

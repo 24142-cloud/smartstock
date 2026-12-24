@@ -45,3 +45,14 @@ Each item: what to change, where, and why it matters to the user.
 - [ ] **Phone numbers grouped everywhere** — the supplier pages show « +222 45 25 77 10 »
   (`formatPhone`); use it in the users table and on the account page too, so a number
   reads the same on every screen.
+
+## Mouvements et alertes
+
+- [ ] **One primary button on /mouvements** — the top bar's « Nouveau mouvement » and the
+  page header's open the same sheet, both plum: keep one primary per view (e.g. hide the
+  page button on this route, or make it outline) (`features/movements/movements-view.tsx`).
+- [ ] **Time field in 24 h** — the native `<input type="time">` follows the browser's
+  locale (« 11:59 AM » in an English browser); a small 24 h field would read the same
+  everywhere (`features/movements/movement-sheet.tsx`).
+- [ ] **Bell badge size** — the count pill on the bell is small at 1280 px; consider the
+  same size as the sidebar « Alertes » badge (`components/layout/notifications-bell.tsx`).
