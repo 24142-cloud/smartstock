@@ -16,7 +16,7 @@ describe("navigation by role", () => {
   });
 
   it("lists only the pages that exist (no dead link)", () => {
-    const stock = ["Produits", "Catégories", "Mouvements", "Alertes", "Fournisseurs"];
+    const stock = ["Produits", "Catégories", "Mouvements", "Alertes", "Fournisseurs", "Commandes"];
     expect(titles("ADMIN")).toEqual([...stock, "Utilisateurs"]);
     expect(titles("MANAGER")).toEqual(stock);
     for (const group of navGroupsFor("ADMIN")) expect(group.items.length).toBeGreaterThan(0);
@@ -41,6 +41,9 @@ describe("navigation by role", () => {
     expect(isAdminOnly("/produits/12/modifier")).toBe(true);
     expect(isAdminOnly("/fournisseurs/3/modifier")).toBe(true);
     expect(isAdminOnly("/produits")).toBe(false);
+    // Both roles create, edit and receive purchase orders.
+    expect(isAdminOnly("/commandes/nouveau")).toBe(false);
+    expect(isAdminOnly("/commandes/311/modifier")).toBe(false);
     expect(isAdminOnly("/produits/12")).toBe(false);
     expect(isAdminOnly("/fournisseurs/3")).toBe(false);
     expect(isAdminOnly("/utilisateurs-archives")).toBe(false);

@@ -68,7 +68,7 @@ export const NAV_GROUPS: NavGroup[] = [
     title: "Achats",
     items: [
       { title: "Fournisseurs", href: "/fournisseurs", icon: Truck, built: true },
-      { title: "Commandes", href: "/commandes", icon: ClipboardList },
+      { title: "Commandes", href: "/commandes", icon: ClipboardList, built: true },
       { title: "Réapprovisionnement", href: "/reapprovisionnement", icon: PackagePlus },
     ],
   },

@@ -108,6 +108,21 @@ function Informations({ product }: { product: ProductDetail }) {
             </span>
           </GroupedListItem>
           <GroupedListItem
+            label="En commande"
+            description="Reste à recevoir sur les commandes en cours."
+          >
+            {product.quantity_on_order > 0 ? (
+              <Link
+                href={`/commandes?produit=${product.id}&statut=PENDING&statut=PARTIALLY_RECEIVED`}
+                className="text-link tabular-nums underline-offset-2 hover:underline"
+              >
+                {plural(product.quantity_on_order, "unité")}
+              </Link>
+            ) : (
+              <span className="tabular-nums">Aucune</span>
+            )}
+          </GroupedListItem>
+          <GroupedListItem
             label="Seuil minimal"
             description="À ce niveau ou en dessous, le stock est « faible »."
           >

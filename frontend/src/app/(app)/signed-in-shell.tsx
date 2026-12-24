@@ -1,7 +1,13 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ArrowDownToLine, ArrowUpFromLine, Plus, SlidersHorizontal } from "lucide-react";
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  ClipboardList,
+  Plus,
+  SlidersHorizontal,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -103,6 +109,12 @@ function Shell({ user, children }: { user: SessionUser; children: React.ReactNod
       label: "Enregistrer un ajustement",
       icon: SlidersHorizontal,
       onSelect: () => openMovement({ type: "ADJUSTMENT" }),
+    },
+    {
+      id: "new-order",
+      label: "Nouvelle commande fournisseur",
+      icon: ClipboardList,
+      onSelect: () => router.push("/commandes/nouveau"),
     },
     ...(user.role === "ADMIN"
       ? [

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArchiveRestore, Pencil, Trash2 } from "lucide-react";
+import { ArchiveRestore, ClipboardList, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useIdParam } from "@/hooks/use-id-param";
 import { ApiError } from "@/lib/api/client";
 import { useSession } from "@/lib/auth/session";
+import { LeadTimePanel, SupplyHistory } from "@/features/orders/supplier-supply";
 import { formatPhone, formatQuantity } from "@/lib/format";
 
 import { useProducts, useSupplier, type Supplier } from "./api";
@@ -96,8 +97,17 @@ function SupplierDetail({ supplier }: { supplier: Supplier }) {
   const restore = useRestore();
   const [deleting, setDeleting] = useState(false);
 
+  const newOrder = supplier.is_active ? (
+    <Button variant={isAdmin ? "outline" : "default"} asChild>
+      <Link href={`/commandes/nouveau?fournisseur=${supplier.id}`}>
+        <ClipboardList strokeWidth={1.5} aria-hidden />
+        Nouvelle commande
+      </Link>
+    </Button>
+  ) : null;
   const actions = isAdmin ? (
     <div className="flex flex-wrap gap-2">
+      {newOrder}
       {supplier.is_active ? (
         <Button variant="outline" onClick={() => setDeleting(true)}>
           <Trash2 strokeWidth={1.5} aria-hidden />
@@ -136,7 +146,7 @@ function SupplierDetail({ supplier }: { supplier: Supplier }) {
             ) : null}
           </span>
         }
-        actions={actions}
+        actions={actions ?? newOrder}
       />
       <div className="grid content-start gap-6 lg:grid-cols-2">
         <GroupedList title="Informations">
@@ -179,8 +189,12 @@ function SupplierDetail({ supplier }: { supplier: Supplier }) {
             <span className="tabular-nums">{formatQuantity(supplier.product_count)}</span>
           </GroupedListItem>
         </GroupedList>
-        <SuppliedProducts supplier={supplier} />
+        <div className="flex flex-col gap-6">
+          <LeadTimePanel supplierId={supplier.id} />
+          <SuppliedProducts supplier={supplier} />
+        </div>
       </div>
+      <SupplyHistory supplierId={supplier.id} />
       <DeleteSupplierDialog
         supplier={deleting ? supplier : null}
         onClose={() => setDeleting(false)}

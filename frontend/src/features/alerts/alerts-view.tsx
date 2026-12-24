@@ -22,6 +22,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useMovementSheet } from "@/features/movements/movement-sheet";
 import { useTableUrlState } from "@/hooks/use-table-url-state";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { messageOf } from "@/lib/api/client";
 import { countLabel, formatDateTime, formatQuantity, formatRelative } from "@/lib/format";
 
@@ -217,6 +218,10 @@ export function AlertsView() {
             label: "Enregistrer une entrée",
             onSelect: () => openMovement({ type: "IN", productId: alert.product.id }),
           });
+          actions.push({
+            label: "Créer la commande",
+            onSelect: () => router.push(`/commandes/nouveau?produit=${alert.product.id}`),
+          });
         }
         if (!history && alert.type === "CLASS_CHANGE") {
           actions.push({
@@ -238,7 +243,9 @@ export function AlertsView() {
   }, [history, now, openMovement, router]);
 
   const count = query.data?.count;
-  const openCount = summary.data?.open_alerts_count;
+  // The header's bell may have loaded the summary before this section hydrates.
+  const hydrated = useHydrated();
+  const openCount = hydrated ? summary.data?.open_alerts_count : undefined;
   const hasFilters = Boolean(filters.search) || chips.length > 0;
   // Clears the filters but stays on the selected tab.
   const resetFilters = () => {
