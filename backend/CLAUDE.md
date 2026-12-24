@@ -263,6 +263,22 @@ Execution:
   `compute_replenishment`, `detect_anomalies`, `run_all_analytics`, `evaluate_models`.
 - Tests run Celery eagerly (`CELERY_TASK_ALWAYS_EAGER = True` in test settings).
 
+Task design rule (applies to every analytics module):
+- Analytics tasks are **small, idempotent and resumable**: one task = one module, or one
+  batch of products, each well under a few minutes (soft limit 4 min, hard 5 min).
+- Steps are **chained through the `AnalyticsRun` record**, not a Celery `chain()`: a task
+  executes its step (`services/runs.py: execute`), then looks up the next `QUEUED` step of
+  the parent in the database and sends it. The database is the only source of truth.
+- Re-running a step never duplicates results: a step first deletes its own results, then
+  writes them again; open alerts are refreshed, not duplicated; a step already
+  `SUCCESS` / `FAILED` delivered again is skipped. `acks_late` redelivers a step whose
+  worker died; a run still active after 30 min is marked `FAILED` « Interrompue ».
+- The broker (`CELERY_BROKER_URL`, default `REDIS_URL`) and the nightly trigger
+  (`ANALYTICS_NIGHTLY_CRON`, default `0 2 * * *`) are configuration: Redis + Celery beat
+  locally, anything Celery supports elsewhere — the engine depends on no hosting platform.
+- Management commands (`compute_abc_xyz`, `run_all_analytics`) create the same records and
+  execute the steps in-process, without a broker.
+
 ### 1. ABC/XYZ classification — `abc_xyz.py`
 - Period: last 12 months (configurable).
 - ABC: consumption value = Σ demand quantity × unit_price. Sort descending; cumulative

@@ -175,6 +175,22 @@ def evaluate_stock_alerts(product: Product) -> list[Alert]:
     return [alert]
 
 
+def raise_class_change_alert(*, product_id: int, message: str, context: dict[str, Any]) -> Alert:
+    """Open the ``CLASS_CHANGE`` alert of a product, or refresh the one still open (one
+    open alert per type and product). Closed by hand (``resolve_alert``)."""
+    alert = Alert.objects.filter(
+        product_id=product_id, type=AlertType.CLASS_CHANGE, resolved_at__isnull=True
+    ).first()
+    if alert is None:
+        return Alert.objects.create(
+            product_id=product_id, type=AlertType.CLASS_CHANGE, message=message, context=context
+        )
+    alert.message = message
+    alert.context = context
+    alert.save(update_fields=["message", "context"])
+    return alert
+
+
 def resolve_alert(*, alert_id: int, user: Any, request: Request | None = None) -> Alert:
     """Close a ``CLASS_CHANGE`` alert by hand. Stock alerts close themselves (409)."""
     with transaction.atomic():

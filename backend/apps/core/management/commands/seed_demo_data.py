@@ -23,6 +23,7 @@ from typing import Any
 from django.conf import settings
 from django.contrib.auth import password_validation
 from django.core.exceptions import ValidationError
+from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError, CommandParser
 from django.db import connection, transaction
 from django.utils import timezone
@@ -32,6 +33,7 @@ from apps.accounts.management.commands.create_demo_accounts import (
     ensure_demo_accounts,
 )
 from apps.accounts.models import Role, User
+from apps.analytics.models import AnalyticsRun, ProductClassification
 from apps.catalog.models import Category, Product, Supplier
 from apps.core.demo import business
 from apps.core.demo.checks import check_demo_data
@@ -41,6 +43,8 @@ from apps.inventory.models import Alert, PurchaseOrder, PurchaseOrderLine, Stock
 
 #: Tables emptied by ``--reset`` (users are kept: they are only reset to the demo values).
 RESET_MODELS = (
+    ProductClassification,
+    AnalyticsRun,
     AuditLog,
     Alert,
     StockMovement,
@@ -212,6 +216,12 @@ class Command(BaseCommand):
                     + "\n  ".join(problems)
                 )
         write_anomalies(options["anomalies_csv"], history.anomaly_rows)
+        # Every analytics page has results from the first login.
+        call_command(
+            "run_all_analytics",
+            as_of=(options["end_date"] or timezone.localdate()),
+            stdout=self.stdout,
+        )
         self.report(summary, users, password, options["anomalies_csv"], time.monotonic() - began)
 
     def reset(self) -> None:

@@ -8,6 +8,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import environ
+from celery.schedules import crontab
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 REPO_DIR = BASE_DIR.parent
@@ -190,14 +191,19 @@ SPECTACULAR_SETTINGS = {
         "OrderStatusEnum": "apps.inventory.models.OrderStatus",
         "LeadTimeSourceEnum": "apps.inventory.serializers.LEAD_TIME_SOURCES",
         "ReportValueKindEnum": "apps.reports.serializers.KIND_CHOICES",
+        "RunModuleEnum": "apps.analytics.models.RunModule",
+        "RunStatusEnum": "apps.analytics.models.RunStatus",
+        "AbcClassEnum": "apps.analytics.models.AbcClass",
+        "XyzClassEnum": "apps.analytics.models.XyzClass",
     },
 }
 
 # ─── Celery ───────────────────────────────────────────────────────────
-# Redis: Celery broker and results; also checked by GET /api/v1/health/.
+# Redis: Celery broker and results; also checked by GET /api/v1/health/. The broker can be
+# replaced (CELERY_BROKER_URL, e.g. RabbitMQ or a managed Redis): nothing depends on one host.
 REDIS_URL = env.str("REDIS_URL", default="redis://localhost:6379/0")
-CELERY_BROKER_URL = REDIS_URL
-CELERY_RESULT_BACKEND = CELERY_BROKER_URL
+CELERY_BROKER_URL = env.str("CELERY_BROKER_URL", default=REDIS_URL)
+CELERY_RESULT_BACKEND = env.str("CELERY_RESULT_BACKEND", default=REDIS_URL)
 CELERY_RESULT_EXPIRES = timedelta(hours=24)
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
@@ -206,8 +212,23 @@ CELERY_TIMEZONE = TIME_ZONE
 CELERY_TASK_TRACK_STARTED = True
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 CELERY_WORKER_HIJACK_ROOT_LOGGER = False
-# Periodic tasks (nightly analytics) are added with their modules in Phase 7.
-CELERY_BEAT_SCHEDULE: dict[str, dict[str, object]] = {}
+# Nightly analytics: the whole chain at 02:00 (business time zone) by default; the task
+# itself checks SystemSettings.nightly_analytics_enabled. Any cron expression works
+# (ANALYTICS_NIGHTLY_CRON = "minute hour day month weekday").
+ANALYTICS_NIGHTLY_CRON = env.str("ANALYTICS_NIGHTLY_CRON", default="0 2 * * *")
+_cron = ANALYTICS_NIGHTLY_CRON.split()
+CELERY_BEAT_SCHEDULE: dict[str, dict[str, object]] = {
+    "nightly-analytics": {
+        "task": "analytics.nightly",
+        "schedule": crontab(
+            minute=_cron[0],
+            hour=_cron[1],
+            day_of_month=_cron[2],
+            month_of_year=_cron[3],
+            day_of_week=_cron[4],
+        ),
+    }
+}
 
 # ─── Logging ──────────────────────────────────────────────────────────
 LOGGING = {

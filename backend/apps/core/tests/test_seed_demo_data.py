@@ -76,6 +76,15 @@ def test_small_seed_builds_the_company(small_seed: Path) -> None:
         assert User.objects.get(email=email).check_password(PASSWORD)
 
 
+def test_seed_ends_with_the_analytics(small_seed: Path) -> None:
+    from apps.analytics.models import AnalyticsRun, ProductClassification, RunModule, RunStatus
+
+    run = AnalyticsRun.objects.get(module=RunModule.ALL)
+    assert run.status == RunStatus.SUCCESS
+    assert run.triggered_by is None
+    assert ProductClassification.objects.count() == Product.objects.filter(is_active=True).count()
+
+
 def test_stock_is_never_negative_and_equals_the_sum_of_movements(small_seed: Path) -> None:
     assert not Product.objects.filter(quantity__lt=0).exists()
     assert not StockMovement.objects.filter(quantity_after__lt=0).exists()

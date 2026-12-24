@@ -1,0 +1,250 @@
+"""Analytics runs: trigger, execute and chain the steps through the ``AnalyticsRun`` record.
+
+Task design (backend/CLAUDE.md « Analytics »): a task executes **one** step (one module, or
+later one batch of products), well under a few minutes. It is idempotent — a step already
+finished is skipped, a step run again replaces its own results — and resumable: Celery
+acknowledges a task only once it has returned (``acks_late``), so a step interrupted by a
+dying worker is delivered again. The next step is looked up in the database, not carried
+by a Celery chain, so the record is the only source of truth.
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Callable
+from datetime import timedelta
+from typing import Any, cast
+
+from celery import Task
+from django.db import IntegrityError, transaction
+from django.utils import timezone
+from rest_framework.request import Request
+
+from apps.analytics.models import ACTIVE_STATUSES, AnalyticsRun, RunModule, RunStatus
+from apps.core.exceptions import DomainError
+from apps.core.models import AuditAction, SystemSettings
+from apps.core.services import record_audit
+
+logger = logging.getLogger(__name__)
+
+#: Modules of an ``ALL`` chain, in order (each uses the results of the previous ones).
+#: Forecasting, replenishment and anomalies join it with their own phase.
+CHAIN: tuple[str, ...] = (RunModule.ABC_XYZ,)
+#: Modules an admin can launch.
+AVAILABLE_MODULES: tuple[str, ...] = (*CHAIN, RunModule.ALL)
+#: A run still queued or running after this long is considered lost (dead worker, broker
+#: down) and marked failed, so it never blocks its module.
+STALE_AFTER = timedelta(minutes=30)
+
+STALE_MESSAGE = "Interrompue : l'exécution n'a pas abouti en 30 minutes (worker arrêté ?)."
+PREVIOUS_STEP_FAILED = "Étape précédente en échec."
+
+
+class RunAlreadyActiveError(DomainError):
+    """A run of the same module, or an ``ALL`` chain, is queued or running (409)."""
+
+    def __init__(self, run_id: int) -> None:
+        super().__init__(f"Une analyse est déjà en cours (exécution n° {run_id}).")
+        self.run_id = run_id
+
+
+def default_parameters(overrides: dict[str, Any] | None = None) -> dict[str, Any]:
+    """The effective parameters of a run: a copy of ``SystemSettings`` plus overrides."""
+    settings = SystemSettings.load()
+    parameters: dict[str, Any] = {
+        "classification_months": settings.classification_months,
+        "abc_threshold_a": float(settings.abc_threshold_a),
+        "abc_threshold_b": float(settings.abc_threshold_b),
+        "xyz_threshold_x": float(settings.xyz_threshold_x),
+        "xyz_threshold_y": float(settings.xyz_threshold_y),
+    }
+    parameters.update(overrides or {})
+    return parameters
+
+
+def expire_stale_runs() -> int:
+    """Mark failed the runs queued or running for longer than ``STALE_AFTER``."""
+    now = timezone.now()
+    limit = now - STALE_AFTER
+    stale = AnalyticsRun.objects.filter(status__in=ACTIVE_STATUSES, created_at__lt=limit)
+    return stale.update(status=RunStatus.FAILED, error=STALE_MESSAGE, finished_at=now)
+
+
+def _active_top_level(modules: list[str]) -> int | None:
+    run = (
+        AnalyticsRun.objects.filter(status__in=ACTIVE_STATUSES, module__in=modules)
+        .order_by("created_at")
+        .first()
+    )
+    if run is None:
+        return None
+    return run.parent_id or run.pk  # pyright: ignore[reportAttributeAccessIssue]
+
+
+def trigger_run(
+    *,
+    module: str,
+    user: Any | None = None,
+    parameters: dict[str, Any] | None = None,
+    request: Request | None = None,
+    enqueue: bool = True,
+) -> AnalyticsRun:
+    """Queue a run of ``module`` (``ALL`` = the whole chain, one child run per step).
+
+    Refused (``RunAlreadyActiveError`` → 409) when a run of the same module or an ``ALL``
+    chain is queued or running; the partial unique index ``run_one_active_per_module``
+    is the last guard against two simultaneous triggers. The first step is sent to Celery
+    once the transaction is committed (``enqueue=False``: the caller executes it).
+    """
+    expire_stale_runs()
+    concerned = [*CHAIN, RunModule.ALL] if module == RunModule.ALL else [module, RunModule.ALL]
+    active = _active_top_level(concerned)
+    if active is not None:
+        raise RunAlreadyActiveError(active)
+
+    effective = default_parameters(parameters)
+    try:
+        with transaction.atomic():
+            run = AnalyticsRun.objects.create(
+                module=module, triggered_by=user, parameters=effective
+            )
+            if module == RunModule.ALL:
+                AnalyticsRun.objects.bulk_create(
+                    AnalyticsRun(parent=run, module=step, triggered_by=user, parameters=effective)
+                    for step in CHAIN
+                )
+            record_audit(
+                actor=user,
+                action=AuditAction.ANALYTICS_RUN,
+                target=run,
+                changes={"module": module, "parameters": effective},
+                request=request,
+            )
+    except IntegrityError:
+        raise RunAlreadyActiveError(_active_top_level(concerned) or 0) from None
+
+    if enqueue:
+        transaction.on_commit(lambda: send(first_step(run)))
+    return run
+
+
+def first_step(run: AnalyticsRun) -> AnalyticsRun:
+    """The step to execute first: the run itself, or its first queued child."""
+    if run.module != RunModule.ALL:
+        return run
+    step = run.steps.filter(status=RunStatus.QUEUED).order_by("pk").first()  # pyright: ignore[reportAttributeAccessIssue]
+    return step or run
+
+
+def send(step: AnalyticsRun) -> None:
+    """Hand a step to Celery and remember its task id."""
+    from apps.analytics.tasks import execute_run  # tasks import this module
+
+    result = cast("Task", execute_run).delay(step.pk)
+    AnalyticsRun.objects.filter(pk=step.pk).update(celery_task_id=result.id or "")
+
+
+def _module_function(module: str) -> Callable[[AnalyticsRun], dict[str, Any]]:
+    from apps.analytics.services import classification
+
+    functions: dict[str, Callable[[AnalyticsRun], dict[str, Any]]] = {
+        RunModule.ABC_XYZ: classification.run_abc_xyz,
+    }
+    return functions[module]
+
+
+def _start(run: AnalyticsRun) -> None:
+    now = timezone.now()
+    AnalyticsRun.objects.filter(pk=run.pk).update(status=RunStatus.RUNNING, started_at=now)
+    run.status, run.started_at = RunStatus.RUNNING, now
+    if run.parent_id is not None:  # pyright: ignore[reportAttributeAccessIssue]
+        AnalyticsRun.objects.filter(
+            pk=run.parent_id,  # pyright: ignore[reportAttributeAccessIssue]
+            status=RunStatus.QUEUED,
+        ).update(status=RunStatus.RUNNING, started_at=now)
+
+
+def _fail(run: AnalyticsRun, error: str) -> None:
+    now = timezone.now()
+    AnalyticsRun.objects.filter(pk=run.pk).update(
+        status=RunStatus.FAILED, error=error, finished_at=now
+    )
+    parent_id = run.parent_id  # pyright: ignore[reportAttributeAccessIssue]
+    if parent_id is None:
+        return
+    AnalyticsRun.objects.filter(parent_id=parent_id, status=RunStatus.QUEUED).update(
+        status=RunStatus.FAILED, error=PREVIOUS_STEP_FAILED, finished_at=now
+    )
+    label = RunModule(run.module).label
+    AnalyticsRun.objects.filter(pk=parent_id).update(
+        status=RunStatus.FAILED,
+        error=f"L'étape « {label} » a échoué : {error}",
+        finished_at=now,
+    )
+
+
+def _finish_parent(parent_id: int) -> None:
+    steps = AnalyticsRun.objects.filter(parent_id=parent_id).order_by("pk")
+    summary = {step.module: step.summary for step in steps}
+    AnalyticsRun.objects.filter(pk=parent_id).update(
+        status=RunStatus.SUCCESS, summary=summary, finished_at=timezone.now()
+    )
+
+
+def execute(run_id: int) -> AnalyticsRun | None:
+    """Execute one step and return the next one to send (``None`` when the chain ends,
+    failed, or the step was already finished — a message delivered twice)."""
+    run = AnalyticsRun.objects.get(pk=run_id)
+    if run.status in (RunStatus.SUCCESS, RunStatus.FAILED):
+        return None
+    if run.module == RunModule.ALL:
+        step = first_step(run)
+        return step if step.pk != run.pk else None
+
+    _start(run)
+    try:
+        summary = _module_function(run.module)(run)
+    except Exception as exc:  # recorded on the run, shown on /analyses
+        logger.exception("Analytics run %s failed", run.pk)
+        _fail(run, f"{type(exc).__name__} : {exc}"[:2000])
+        return None
+
+    AnalyticsRun.objects.filter(pk=run.pk).update(
+        status=RunStatus.SUCCESS, summary=summary, finished_at=timezone.now()
+    )
+    parent_id = run.parent_id  # pyright: ignore[reportAttributeAccessIssue]
+    if parent_id is None:
+        return None
+    following = (
+        AnalyticsRun.objects.filter(parent_id=parent_id, status=RunStatus.QUEUED)
+        .order_by("pk")
+        .first()
+    )
+    if following is None:
+        _finish_parent(parent_id)
+    return following
+
+
+def run_now(
+    module: str, user: Any | None = None, parameters: dict[str, Any] | None = None
+) -> AnalyticsRun:
+    """Trigger and execute a run in this process, step after step (management commands):
+    no broker needed. Same records and rules as a run sent to Celery. ``parameters`` may
+    hold ``as_of`` (ISO date, default today): the day the analysis is computed for."""
+    run = trigger_run(module=module, user=user, parameters=parameters, enqueue=False)
+    step: AnalyticsRun | None = first_step(run)
+    while step is not None:
+        step = execute(step.pk)
+    run.refresh_from_db()
+    return run
+
+
+def nightly() -> str:
+    """The 02:00 run (Celery beat): the whole chain when enabled in ``SystemSettings``."""
+    if not SystemSettings.load().nightly_analytics_enabled:
+        return "Analyse nocturne désactivée."
+    try:
+        run = trigger_run(module=RunModule.ALL)
+    except RunAlreadyActiveError as error:
+        return error.message
+    return f"Exécution n° {run.pk} mise en file."

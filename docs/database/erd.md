@@ -247,6 +247,7 @@ erDiagram
         numeric cv2
         char previous_abc_class
         char previous_xyz_class
+        varchar explanation
         date period_start
         date period_end
         timestamptz created_at
@@ -730,19 +731,20 @@ Table d'association `analytics_anomaly_related_movements (anomaly_id FK CASCADE,
 | xyz_class | char(1) | non | — | CK `X`, `Y`, `Z` | Classe XYZ |
 | demand_profile | varchar(15) | non | — | CK `SMOOTH`, `ERRATIC`, `INTERMITTENT`, `LUMPY`, `NO_DEMAND` | Profil Syntetos–Boylan |
 | demand_qty | integer | non | — | CK ≥ 0 | Demande totale sur la période |
-| consumption_value | numeric(14,2) | non | — | CK ≥ 0 | Σ demande × prix unitaire |
-| value_share | numeric(7,6) | non | — | CK `0..1` | Part de la valeur totale |
-| cumulative_share | numeric(7,6) | non | — | CK `0..1` | Part cumulée (tri décroissant) |
+| consumption_value | numeric(14,2) | non | — | CK `classification_value_gte_0` | Σ demande × prix unitaire |
+| value_share | numeric(7,6) | non | — | CK `classification_share_range` `0..1` | Part de la valeur totale |
+| cumulative_share | numeric(7,6) | non | — | CK `classification_cumulative_range` `0..1` | Part cumulée (tri décroissant) |
 | cv | numeric(8,4) | oui | `NULL` | — | Coefficient de variation de la demande mensuelle (`NULL` si aucune demande) |
 | adi | numeric(8,4) | oui | `NULL` | — | Intervalle moyen entre demandes |
 | cv2 | numeric(8,4) | oui | `NULL` | — | CV² des demandes non nulles |
 | previous_abc_class | char(1) | oui | `NULL` | — | Classe ABC à l'exécution précédente |
 | previous_xyz_class | char(1) | oui | `NULL` | — | Classe XYZ à l'exécution précédente |
+| explanation | varchar(400) | non | — | — | Explication en français affichée telle quelle (« Classe A : 9,8 % de la valeur consommée… ») |
 | period_start | date | non | — | CK `period_start < period_end` | Début de la période analysée |
 | period_end | date | non | — | — | Fin de la période analysée |
 | created_at | timestamptz | non | `now()` | — | Création |
 
-UQ `classification_run_product_unique (run_id, product_id)` ; IX `classification_product_created_ix (product_id, created_at)` (historique des classes).
+UQ `classification_run_product_unique (run_id, product_id)` ; IX `classification_history_ix (product_id, created_at)` (historique des classes ; un nom d'index Django tient en 30 caractères).
 
 ### 2.13 `AuditLog` — table `core_auditlog`
 
@@ -844,7 +846,7 @@ Singleton (une seule ligne, `id = 1`, CK `settings_singleton` : `id = 1`).
 | analytics_forecast | `forecast_horizon_range`, `forecast_interval_valid` | voir § 2.9 |
 | analytics_recommendation | `recommendation_*_gte_0`, `recommendation_priority_valid`, `recommendation_status_valid`, `recommendation_decision_consistent` | voir § 2.10 |
 | analytics_anomaly | `anomaly_kind_valid`, `anomaly_score_range`, `anomaly_risk_valid`, `anomaly_status_valid`, `anomaly_review_consistent`, `anomaly_justification_comment` | voir § 2.11 |
-| analytics_productclassification | `classification_abc_valid`, `classification_xyz_valid`, `classification_profile_valid`, `classification_shares_range`, `classification_period_valid` | voir § 2.12 |
+| analytics_productclassification | `classification_abc_valid`, `classification_xyz_valid`, `classification_profile_valid`, `classification_value_gte_0`, `classification_share_range`, `classification_cumulative_range`, `classification_period_valid` | voir § 2.12 |
 | core_systemsettings | `settings_singleton`, `settings_working_days_valid` et contraintes d'intervalles | voir § 2.14 |
 | core_auditlog | `audit_action_valid` | valeurs de l'énumération |
 
@@ -873,7 +875,7 @@ Singleton (une seule ligne, `id = 1`, CK `settings_singleton` : `id = 1`).
 | analytics_anomaly | `anomaly_status_risk_occurred_ix` | `(status, risk_level, occurred_at)` | Onglets par statut / risque |
 | analytics_anomaly | `anomaly_product_occurred_ix` | `(product_id, occurred_at)` | Anomalies d'un produit |
 | analytics_productclassification | `classification_cell_ix` | `(abc_class, xyz_class)` | Matrice ABC/XYZ |
-| analytics_productclassification | `classification_product_created_ix` | `(product_id, created_at)` | Historique des classes |
+| analytics_productclassification | `classification_history_ix` | `(product_id, created_at)` | Historique des classes |
 | core_auditlog | `audit_created_ix`, `audit_actor_created_ix`, `audit_action_created_ix`, `audit_target_ix` | voir § 2.13 | Filtres du journal |
 
 ### 3.4 Triggers et extensions

@@ -234,7 +234,10 @@ sequenceDiagram
 
 Déclenchement manuel par l'Administrateur (ou nocturne par Celery beat, `triggered_by =
 NULL`). La chaîne `ALL` enchaîne les quatre modules, chacun utilisant le résultat du
-précédent.
+précédent. Chaque tâche Celery exécute **une seule étape** puis met en file la suivante,
+lue dans les enregistrements `AnalyticsRun` (pas de `chain()` Celery) : une étape est
+petite, idempotente (elle remplace ses propres résultats) et reprise si le worker meurt
+(`acks_late`).
 
 <!-- diagram: seq-analytics-run -->
 ```mermaid
@@ -262,27 +265,29 @@ sequenceDiagram
         V-->>N: 409 « Une analyse est déjà en cours (exécution n° 87). »
     else Aucune exécution active
         RS->>DB: INSERT AuditLog (ANALYTICS_RUN)
-        RS->>R: chain(run_abc_xyz, run_forecasts, run_replenishment, run_anomalies).apply_async() après commit
+        RS->>R: execute_run(89) après commit (première étape)
         RS-->>V: AnalyticsRun
         V-->>N: 202 {id 88, status QUEUED, steps}
         N-->>B: 202
     end
 
     par Exécution dans le worker
-        R->>W: run_abc_xyz(89)
-        W->>DB: Étape RUNNING, lit la demande mensuelle (data.py)
-        W->>W: AbcXyzClassifier.classify (pandas)
-        W->>DB: INSERT ProductClassification, Alert CLASS_CHANGE si un produit A change, étape SUCCESS
-        R->>W: run_forecasts(90)
+        R->>W: execute_run(89) — ABC_XYZ
+        W->>DB: Étape RUNNING, lit la demande (data.py)
+        W->>W: abc_xyz.classify (pandas)
+        W->>DB: Remplace les ProductClassification de l'étape, Alert CLASS_CHANGE si un produit A change, étape SUCCESS
+        W->>DB: Étape suivante QUEUED du parent ?
+        W->>R: execute_run(90)
+        R->>W: execute_run(90) — FORECAST
         W->>W: ModelSelector par produit (backtest à origine glissante, WAPE vs naïf)
         W->>DB: INSERT Forecast (prévision, intervalle 80 %, métriques, explication)
-        R->>W: run_replenishment(91)
+        R->>W: execute_run(91) — REPLENISHMENT
         W->>W: SS, ROP, EOQ, priorité, budget, PolicySimulator
         W->>DB: INSERT Recommendation (rationale en français, simulation)
-        R->>W: run_anomalies(92)
+        R->>W: execute_run(92) — ANOMALIES
         W->>W: Règles + IsolationForest + LOF, ensemble, empreintes déjà connues ignorées
         W->>DB: INSERT Anomaly (risk_level, contributing_factors)
-        W->>DB: Run ALL SUCCESS, summary, finished_at
+        W->>DB: Plus d'étape en attente : run ALL SUCCESS, summary (par module), finished_at
     and Suivi par le navigateur (toutes les 2 s tant que QUEUED ou RUNNING)
         loop refetchInterval 2000 ms
             B->>N: GET /api/backend/analytics/runs/88/
@@ -304,6 +309,7 @@ sequenceDiagram
     Note over BT,R: Chaque nuit à 02:00
     BT->>R: nightly_analytics()
     R->>W: Lit SystemSettings.nightly_analytics_enabled, trigger_run(ALL, user = NULL)
+    Note over W,DB: Une exécution restée QUEUED / RUNNING plus de 30 min (worker arrêté) est marquée FAILED « Interrompue » avant tout nouveau déclenchement
 ```
 
 Les listes `analytics/*` renvoient par défaut les résultats de la **dernière exécution
