@@ -485,3 +485,29 @@ def test_measured_lead_time_sets_the_default_expected_date(
         _received_order(supplier, rice, manager_user, ordered, days, ordered.date())
 
     assert order(supplier, [(rice, 1)], manager_user).expected_at == date(2027, 1, 1)
+
+
+def test_numbering_goes_past_9999(supplier: Supplier, rice: Product, admin_user: User) -> None:
+    year = timezone.localdate().year
+    first = order(supplier, [(rice, 1)], admin_user)
+    PurchaseOrder.objects.filter(pk=first.pk).update(number=f"CMD-{year}-9999")
+
+    following = order(supplier, [(rice, 1)], admin_user)
+    after = order(supplier, [(rice, 1)], admin_user)
+
+    assert (following.number, after.number) == (f"CMD-{year}-10000", f"CMD-{year}-10001")
+
+
+def test_an_order_total_too_large_to_show_is_refused(
+    supplier: Supplier, rice: Product, admin_user: User
+) -> None:
+    Product.objects.filter(pk=rice.pk).update(unit_price=Decimal("9999999999.99"))
+    rice.refresh_from_db()
+
+    with pytest.raises(ValidationError) as error:
+        create_purchase_order(
+            supplier=supplier, lines=[LineInput(rice, 1_000_000)], user=admin_user
+        )
+
+    assert "dépasse" in str(error.value.detail["lines"][0])  # pyright: ignore[reportIndexIssue, reportCallIssue, reportArgumentType]
+    assert not PurchaseOrder.objects.exists()

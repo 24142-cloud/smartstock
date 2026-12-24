@@ -2872,7 +2872,6 @@ components:
         received_value:
           type: string
           format: decimal
-          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
         monthly:
           type: array
           items:

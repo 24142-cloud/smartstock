@@ -528,7 +528,8 @@ class LeadTimeStatsSerializer(serializers.Serializer):
     )
     orders_received = serializers.IntegerField()
     orders_pending = serializers.IntegerField(help_text="Commandes en cours (toutes dates).")
-    received_value = serializers.DecimalField(max_digits=14, decimal_places=2)
+    # A sum over many orders: no digit limit, so no stored value can fail to render.
+    received_value = serializers.DecimalField(max_digits=None, decimal_places=2)
     monthly = MonthlyLeadTimeSerializer(many=True)
     period_start = serializers.DateField()
 

@@ -21,6 +21,7 @@ from typing import Any
 
 from django.db import connection, transaction
 from django.db.models import Case, F, IntegerField, Sum, When
+from django.db.models.functions import Length
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 from rest_framework.request import Request
@@ -201,6 +202,9 @@ def resolve_alert(*, alert_id: int, user: Any, request: Request | None = None) -
 
 #: Key of the transaction-level advisory lock that serializes order numbering.
 ORDER_NUMBER_LOCK = 4_202_612
+# The largest total the order fields hold (14 digits, 2 decimals): a larger one could not
+# be shown in the list.
+MAX_ORDER_TOTAL = Decimal("999999999999.99")
 
 
 @dataclass(frozen=True)
@@ -221,7 +225,8 @@ def _next_order_number(year: int) -> str:
     prefix = f"CMD-{year}-"
     last = (
         PurchaseOrder.objects.filter(number__startswith=prefix)
-        .order_by("-number")
+        # By length first: as text, « CMD-2026-9999 » sorts after « CMD-2026-10000 ».
+        .order_by(Length("number").desc(), "-number")
         .values_list("number", flat=True)
         .first()
     )
@@ -255,6 +260,17 @@ def _check_lines(supplier: Supplier, lines: list[LineInput]) -> None:
         seen.setdefault(product.pk, index)
     if errors:
         raise ValidationError({"lines": errors})
+    total = sum(
+        (
+            line.quantity * (line.product.unit_price if line.unit_cost is None else line.unit_cost)
+            for line in lines
+        ),
+        Decimal(0),
+    )
+    if total > MAX_ORDER_TOTAL:
+        raise ValidationError(
+            {"lines": ["Le total de la commande dépasse 999 999 999 999,99 : scindez-la."]}
+        )
     for line in lines:
         if not line.product.is_active:
             raise ArchivedObjectError(
