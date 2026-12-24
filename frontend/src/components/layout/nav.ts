@@ -92,7 +92,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { title: "Utilisateurs", href: "/utilisateurs", icon: Users, built: true },
       { title: "Paramètres", href: "/parametres", icon: Settings },
-      { title: "Journal", href: "/journal", icon: ScrollText },
+      { title: "Journal", href: "/journal", icon: ScrollText, built: true },
     ],
   },
 ];

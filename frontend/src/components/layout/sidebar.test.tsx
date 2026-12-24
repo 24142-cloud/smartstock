@@ -24,6 +24,7 @@ describe("SidebarNav", () => {
     const nav = renderNav("MANAGER", true);
 
     expect(within(nav).queryByRole("link", { name: /Utilisateurs/ })).toBeNull();
+    expect(within(nav).queryByRole("link", { name: /Journal/ })).toBeNull();
     expect(within(nav).queryByText("Administration")).toBeNull();
     expect(within(nav).getByRole("link", { name: /Produits/ })).toBeInTheDocument();
   });
@@ -42,6 +43,7 @@ describe("SidebarNav", () => {
       "href",
       "/rapports",
     );
+    expect(within(nav).getByRole("link", { name: "Journal" })).toHaveAttribute("href", "/journal");
     // Pages of later phases are not links yet.
     expect(within(nav).queryByRole("link", { name: /Prévisions/ })).toBeNull();
   });

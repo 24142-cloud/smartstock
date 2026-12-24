@@ -18,7 +18,7 @@ describe("navigation by role", () => {
   it("lists only the pages that exist (no dead link)", () => {
     const stock = ["Produits", "Catégories", "Mouvements", "Alertes", "Fournisseurs", "Commandes"];
     const pilotage = ["Tableau de bord", "Rapports"];
-    expect(titles("ADMIN")).toEqual([...pilotage, ...stock, "Utilisateurs"]);
+    expect(titles("ADMIN")).toEqual([...pilotage, ...stock, "Utilisateurs", "Journal"]);
     expect(titles("MANAGER")).toEqual([...pilotage, ...stock]);
     for (const group of navGroupsFor("ADMIN")) expect(group.items.length).toBeGreaterThan(0);
   });
