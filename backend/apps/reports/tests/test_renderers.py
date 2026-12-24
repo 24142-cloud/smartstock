@@ -174,3 +174,21 @@ def test_movements_workbook(shop: dict[str, Any]) -> None:
     totals = {row[0].value: row[1].value for row in book["Synthèse"].iter_rows(min_row=8)}
     assert totals["Valeur des sorties (MRU)"] == 3750
     assert totals["Ajustements (écart net)"] == 1
+
+
+def test_many_categories_fit_the_pdf(shop: dict[str, Any]) -> None:
+    """Forty categories: the summary table runs over pages, the chart keeps ten bars."""
+    from apps.catalog.tests.factories import CategoryFactory, ProductFactory
+
+    for index in range(40):
+        ProductFactory(category=CategoryFactory(name=f"Rayon {index:02d}"))
+
+    report = selectors.stock_state()
+    pages = pdfium.PdfDocument(pdf.render(report))
+
+    assert report.charts[0].title == "Les 10 catégories de plus forte valeur"
+    assert len(report.charts[0].labels) == 10
+    assert len(list(report.sections[0].rows)) == 42
+    text = "".join(page.get_textpage().get_text_bounded() for page in pages)
+    assert "Rayon 00" in text
+    assert "Rayon 39" in text

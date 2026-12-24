@@ -55,6 +55,25 @@ class TooManyRowsError(Exception):
         self.limit = limit
 
 
+CHART_BARS = 10
+
+
+def _category_chart(categories_rows: list[dict[str, Any]]) -> Chart:
+    """Stock value per category; beyond ten categories, the ten that weigh most."""
+    ranked = sorted(categories_rows, key=lambda group: group["value"], reverse=True)
+    title = "Valeur du stock par catégorie"
+    if len(ranked) > CHART_BARS:
+        title = f"Les {CHART_BARS} catégories de plus forte valeur"
+    top = ranked[:CHART_BARS]
+    return Chart(
+        title,
+        "hbars",
+        [group["category"] for group in top],
+        [Series("Valeur", [float(group["value"]) for group in top])],
+        "MRU",
+    )
+
+
 def _check_size(queryset: QuerySet[Any], max_rows: int | None) -> int:
     """The number of rows; ``TooManyRowsError`` before anything is loaded if too many."""
     count = queryset.count()
@@ -248,17 +267,7 @@ def stock_state(
                 categories_rows,
             )
         ],
-        charts=[
-            Chart(
-                "Valeur du stock par catégorie",
-                "hbars",
-                [group["category"] for group in categories_rows],
-                [Series("Valeur", [float(group["value"]) for group in categories_rows])],
-                "MRU",
-            )
-        ]
-        if rows
-        else [],
+        charts=[_category_chart(categories_rows)] if rows else [],
         notes=[
             "Valeur = quantité × prix unitaire actuel.",
             "Stock faible : quantité au plus égale au seuil minimal. Rupture : quantité nulle.",
@@ -403,7 +412,7 @@ def product_performance(
     for group in categories_rows:
         group["share"] = _share(group["demand_value"], demand_value)
 
-    top = [row for row in rows if row["demand_value"] > 0][:10]
+    top = [row for row in rows if row["demand_value"] > 0][:CHART_BARS]
     charts = []
     if demand_value:
         charts = [

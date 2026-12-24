@@ -184,6 +184,11 @@ def _kpis(report: Report) -> Flowable:
     return grid
 
 
+#: Longest summary table placed beside a chart; a longer one takes the whole width and
+#: may run over several pages (a side-by-side pair cannot be split).
+SIDE_BY_SIDE_ROWS = 14
+
+
 def _side_by_side(blocks: list[list[Flowable]], gap: float = 8 * mm) -> Flowable:
     width = (CONTENT_WIDTH - gap * (len(blocks) - 1)) / len(blocks)
     columns: list[float] = []
@@ -253,16 +258,31 @@ def _story(report: Report) -> list[Flowable]:
         for chart in report.charts
         if chart.kind == "hbars"
     ]
-    blocks += [
-        [Paragraph(escape(section.title), HEADING), _grid(section, report.currency, half)]
+    listed = [
+        (section, section.rows)
         for section in report.sections
         if isinstance(section.rows, list) and section.rows
+    ]
+    sections = [section for section, _ in listed]
+    # A pair is one unbreakable row: only a short table may sit beside a chart.
+    short = [section for section, rows in listed if len(rows) <= SIDE_BY_SIDE_ROWS]
+    blocks += [
+        [Paragraph(escape(section.title), HEADING), _grid(section, report.currency, half)]
+        for section in short
     ]
     for start in range(0, len(blocks), 2):
         pair = blocks[start : start + 2]
         if len(pair) == 1:
             pair.append([Spacer(0, 0)])
         story += [_side_by_side(pair), Spacer(0, 5 * mm)]
+    for section in sections:
+        if section not in short:
+            story += [
+                CondPageBreak(45 * mm),
+                Paragraph(escape(section.title), HEADING),
+                _grid(section, report.currency, CONTENT_WIDTH),
+                Spacer(0, 5 * mm),
+            ]
 
     story += [Paragraph(escape(note), NOTE) for note in report.notes]
     count = fr.number(report.table.total_rows)
