@@ -16,8 +16,9 @@ describe("navigation by role", () => {
   });
 
   it("lists only the pages that exist (no dead link)", () => {
-    expect(titles("ADMIN")).toEqual(["Produits", "Catégories", "Fournisseurs", "Utilisateurs"]);
-    expect(titles("MANAGER")).toEqual(["Produits", "Catégories", "Fournisseurs"]);
+    const stock = ["Produits", "Catégories", "Mouvements", "Alertes", "Fournisseurs"];
+    expect(titles("ADMIN")).toEqual([...stock, "Utilisateurs"]);
+    expect(titles("MANAGER")).toEqual(stock);
     for (const group of navGroupsFor("ADMIN")) expect(group.items.length).toBeGreaterThan(0);
   });
 

@@ -54,8 +54,14 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { title: "Produits", href: "/produits", icon: Package, built: true },
       { title: "Catégories", href: "/categories", icon: Tags, built: true },
-      { title: "Mouvements", href: "/mouvements", icon: ArrowLeftRight },
-      { title: "Alertes", href: "/alertes", icon: BellRing, showAlertCount: true },
+      { title: "Mouvements", href: "/mouvements", icon: ArrowLeftRight, built: true },
+      {
+        title: "Alertes",
+        href: "/alertes",
+        icon: BellRing,
+        showAlertCount: true,
+        built: true,
+      },
     ],
   },
   {

@@ -1,7 +1,16 @@
 "use client";
 
-import { Archive, ArchiveRestore, Pencil } from "lucide-react";
+import {
+  Archive,
+  ArchiveRestore,
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  MoreHorizontal,
+  Pencil,
+  SlidersHorizontal,
+} from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { GroupedList, GroupedListItem } from "@/components/grouped-list";
@@ -10,8 +19,19 @@ import { ErrorPage } from "@/components/states/error-page";
 import { ErrorState } from "@/components/states/error-state";
 import { OnPage, StatusBadge, StockStatusBadge, ValuePill } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useMovementSheet } from "@/features/movements/movement-sheet";
+import { ProductMovements, StockLevelCard } from "@/features/movements/product-stock";
 import { useIdParam } from "@/hooks/use-id-param";
+import { useListParams } from "@/hooks/use-list-params";
 import { ApiError } from "@/lib/api/client";
 import { useSession } from "@/lib/auth/session";
 import { formatCurrency, formatDateTime, formatQuantity, formatWholeCurrency } from "@/lib/format";
@@ -113,13 +133,23 @@ function Informations({ product }: { product: ProductDetail }) {
   );
 }
 
-/** Product page: header (status, actions) and its information. */
+const TABS = { apercu: "Vue d'ensemble", mouvements: "Mouvements" } as const;
+type Tab = keyof typeof TABS;
+
+/**
+ * Product page: header (status, quick movement actions, admin menu), then the tabs
+ * « Vue d'ensemble » (stock chart, information) and « Mouvements » (`?onglet=`).
+ */
 export function ProductDetailView() {
   const productId = useIdParam();
   const query = useProduct(productId);
+  const router = useRouter();
   const isAdmin = useSession().role === "ADMIN";
   const restore = useRestore();
+  const openMovement = useMovementSheet();
+  const { params, update } = useListParams();
   const [archiving, setArchiving] = useState(false);
+  const tab: Tab = params.get("onglet") === "mouvements" ? "mouvements" : "apercu";
 
   if (productId === null || (query.error instanceof ApiError && query.error.status === 404)) {
     return (
@@ -141,27 +171,61 @@ export function ProductDetailView() {
   }
 
   const product = query.data;
-  const actions = isAdmin ? (
+  const record = (type: "IN" | "OUT" | "ADJUSTMENT") =>
+    openMovement({ type, productId: product.id });
+  const actions = (
     <div className="flex flex-wrap gap-2">
       {product.is_active ? (
-        <Button variant="outline" onClick={() => setArchiving(true)}>
-          <Archive strokeWidth={1.5} aria-hidden />
-          Archiver
-        </Button>
-      ) : (
-        <Button variant="outline" onClick={() => void restore("product", product)}>
-          <ArchiveRestore strokeWidth={1.5} aria-hidden />
-          Restaurer
-        </Button>
-      )}
-      <Button asChild>
-        <Link href={`/produits/${product.id}/modifier`}>
-          <Pencil strokeWidth={1.5} aria-hidden />
-          Modifier
-        </Link>
-      </Button>
+        <>
+          <Button variant="outline" onClick={() => record("IN")}>
+            <ArrowDownToLine strokeWidth={1.5} aria-hidden />
+            Enregistrer une entrée
+          </Button>
+          <Button onClick={() => record("OUT")}>
+            <ArrowUpFromLine strokeWidth={1.5} aria-hidden />
+            Enregistrer une sortie
+          </Button>
+        </>
+      ) : null}
+      {product.is_active || isAdmin ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="icon" aria-label="Plus d'actions sur le produit">
+              <MoreHorizontal strokeWidth={1.5} aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {product.is_active ? (
+              <DropdownMenuItem onSelect={() => record("ADJUSTMENT")}>
+                <SlidersHorizontal strokeWidth={1.5} aria-hidden />
+                Enregistrer un ajustement
+              </DropdownMenuItem>
+            ) : null}
+            {isAdmin ? (
+              <>
+                {product.is_active ? <DropdownMenuSeparator /> : null}
+                <DropdownMenuItem onSelect={() => router.push(`/produits/${product.id}/modifier`)}>
+                  <Pencil strokeWidth={1.5} aria-hidden />
+                  Modifier
+                </DropdownMenuItem>
+                {product.is_active ? (
+                  <DropdownMenuItem variant="destructive" onSelect={() => setArchiving(true)}>
+                    <Archive strokeWidth={1.5} aria-hidden />
+                    Archiver
+                  </DropdownMenuItem>
+                ) : (
+                  <DropdownMenuItem onSelect={() => void restore("product", product)}>
+                    <ArchiveRestore strokeWidth={1.5} aria-hidden />
+                    Restaurer
+                  </DropdownMenuItem>
+                )}
+              </>
+            ) : null}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : null}
     </div>
-  ) : null;
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -184,7 +248,26 @@ export function ProductDetailView() {
         }
         actions={actions}
       />
-      <Informations product={product} />
+      <Tabs
+        value={tab}
+        onValueChange={(value) => update({ onglet: value === "mouvements" ? value : null })}
+        className="gap-6"
+      >
+        <TabsList>
+          {(Object.keys(TABS) as Tab[]).map((value) => (
+            <TabsTrigger key={value} value={value}>
+              {TABS[value]}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        <TabsContent value="apercu" className="flex flex-col gap-6">
+          <StockLevelCard product={product} />
+          <Informations product={product} />
+        </TabsContent>
+        <TabsContent value="mouvements">
+          <ProductMovements product={product} />
+        </TabsContent>
+      </Tabs>
       <ArchiveProductDialog
         product={archiving ? product : null}
         onClose={() => setArchiving(false)}
