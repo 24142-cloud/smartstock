@@ -441,38 +441,59 @@ Cahier §5.7, §6.2 (« Afficher des recommandations dans le tableau de bord »)
 | GET | `dashboard/movements-chart/` | Tous | `period` (`7d`, `30d`, `90d`, `12m` ; défaut `30d`) | `MovementsChart` | 200 ; 400 période inconnue |
 | GET | `dashboard/top-products/` | Tous | `order` (`most`, `least`), `days` (défaut 30, max 365), `limit` (défaut 5, max 20) | liste `TopProduct` | 200 ; 400 |
 
-`DashboardSummary` :
+`DashboardSummary` — les indicateurs avec les chiffres de leur ligne secondaire, la liste
+« À traiter » et les 10 dernières opérations :
 
 ```json
 {
   "generated_at": "2026-12-22T14:05:00+00:00",
   "kpis": {
-    "active_products": 60, "products_added_this_month": 3,
-    "categories": 8, "suppliers": 10,
-    "stock_value": "4835120.00",
-    "out_of_stock": 2, "low_stock": 7
+    "active_products": 63, "products_added_this_month": 3,
+    "categories": 8, "categories_with_open_alerts": 6,
+    "suppliers": 10, "open_orders": 8, "late_orders": 2,
+    "stock_value": "4835120.00", "stock_value_30_days_ago": "4612400.00",
+    "out_of_stock": 2, "out_of_stock_on_order": 1,
+    "low_stock": 7, "low_stock_on_order": 5
   },
   "to_process": {
-    "recommendations": {"count": 9, "items": ["5 recommandations HIGH, résumées"]},
-    "open_alerts": {"count": 9, "items": ["5 dernières alertes ouvertes"]},
-    "high_risk_anomalies": {"count": 2, "items": ["5 dernières anomalies HIGH au statut NEW"]}
+    "open_alerts": {"count": 9, "items": ["5 Alert ouvertes : ruptures d'abord, puis les plus récentes"]},
+    "due_orders": {"count": 3, "items": ["5 PurchaseOrder en cours attendues aujourd'hui ou en retard, la plus ancienne date prévue d'abord"]}
   },
-  "recent_movements": ["10 derniers Movement"],
-  "forecast_summary": {
-    "horizon_weeks": 4,
-    "expected_demand_qty": 3120, "expected_demand_value": "1290400.00",
-    "last_4_weeks_demand_qty": 2980,
-    "last_run_wape": "0.187",
-    "at_risk_products": [{"product": {"id": 12, "reference": "PRD-00012", "name": "Riz parfumé 5 kg"},
-                          "days_of_cover": "6.2", "lead_time_days": "8.4", "expected_stockout_date": "2026-12-28"}]
-  },
-  "analytics_updated_at": "2026-12-22T02:04:31+00:00"
+  "recent_movements": ["10 derniers Movement"]
 }
 ```
 
-`MovementsChart` : `{"period": "30d", "granularity": "day", "points": [{"date": "2026-11-23", "in_qty": 320, "out_qty": 280, "in_value": "131000.00", "out_value": "118400.00"}]}` (`granularity` : `day` pour 7 j / 30 j, `week` pour 90 j, `month` pour 12 mois).
+- `stock_value_30_days_ago` : valeur du stock des produits actifs il y a 30 jours, aux prix
+  unitaires actuels (valeur actuelle − valeur des mouvements depuis) — pour la variation.
+- `*_on_order` : produits concernés qui ont une ligne de commande en cours non soldée.
+- **Phase 7** : `to_process.recommendations` (recommandations HIGH), `to_process.high_risk_anomalies`
+  (anomalies HIGH au statut NEW), `forecast_summary` (demande prévue sur 4 semaines, WAPE de la
+  dernière exécution, produits à risque de rupture) et `analytics_updated_at` s'ajoutent avec les
+  modules d'analyse — pas de champ vide d'ici là.
 
-`TopProduct` : `{"product": {…}, "demand_qty": 412, "demand_value": "185400.00", "trend": [88, 102, 97, 125]}` (demande hebdomadaire sur la période ; demande = sorties `SALE` + `INTERNAL_USE`).
+`MovementsChart` :
+
+```json
+{
+  "period": "30d", "granularity": "day",
+  "points": [{"date": "2026-11-23", "in_qty": 320, "out_qty": 280, "in_value": "131000.00", "out_value": "118400.00"}],
+  "totals": {"in_qty": 9120, "out_qty": 8840, "in_value": "3920000.00", "out_value": "3802000.00"},
+  "previous_totals": {"in_qty": 8410, "out_qty": 9015, "in_value": "3610000.00", "out_value": "3875000.00"}
+}
+```
+
+`granularity` : `day` pour 7 j / 30 j (7 ou 30 points), `week` pour 90 j (13 semaines, `date` =
+lundi), `month` pour 12 mois (`date` = 1er du mois) ; la période en cours est comprise et les
+périodes sans mouvement valent 0. Entrées = mouvements `IN`, sorties = tous les `OUT` (pertes et
+retours compris) ; les ajustements, qui sont des corrections, n'y figurent pas. Valeurs au prix
+unitaire actuel. `previous_totals` : la période de même durée juste avant, `null` quand
+l'historique ne la couvre pas entièrement (la comparaison serait trompeuse).
+
+`TopProduct` : `{"product": {"id": 12, "reference": "ALI-001", "name": "Sucre en poudre, sac de 50 kg", "quantity": 70, "min_threshold": 78, "stock_status": "low"}, "demand_qty": 412, "demand_value": "185400.00", "trend": [88, 102, 97, 125]}`
+— demande = sorties `SALE` + `INTERNAL_USE` des produits actifs sur les `days` derniers jours
+(aujourd'hui compris) ; `trend` = demande par jour jusqu'à 31 jours, par semaine jusqu'à 120 jours,
+par mois au-delà, la plus ancienne d'abord. `order=most` ne garde que les produits demandés ;
+`order=least` garde ceux sans aucune demande (le stock dormant) ; égalités par nom.
 
 ---
 

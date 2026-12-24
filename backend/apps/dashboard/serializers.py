@@ -1,1 +1,126 @@
-"""API serializers of the dashboard app."""
+"""API serializers of the dashboard app (``endpoints.md`` § 10)."""
+
+from __future__ import annotations
+
+from rest_framework import serializers
+
+from apps.dashboard.selectors import CHART_PERIODS, TO_PROCESS_ITEMS
+from apps.inventory.serializers import (
+    AlertProductSerializer,
+    AlertSerializer,
+    MovementSerializer,
+    PurchaseOrderSerializer,
+)
+
+
+def money(help_text: str | None = None) -> serializers.DecimalField:
+    """An amount in the company currency (up to 99 999 999 999 999,99)."""
+    return serializers.DecimalField(max_digits=16, decimal_places=2, help_text=help_text)
+
+
+class DashboardKpisSerializer(serializers.Serializer):
+    active_products = serializers.IntegerField()
+    products_added_this_month = serializers.IntegerField(
+        help_text="Produits actifs créés depuis le 1er du mois."
+    )
+    categories = serializers.IntegerField()
+    categories_with_open_alerts = serializers.IntegerField(
+        help_text="Catégories actives dont au moins un produit a une alerte ouverte."
+    )
+    suppliers = serializers.IntegerField()
+    open_orders = serializers.IntegerField(
+        help_text="Commandes en attente ou partiellement reçues."
+    )
+    late_orders = serializers.IntegerField(
+        help_text="Commandes en cours dont la livraison prévue est passée."
+    )
+    stock_value = money()
+    stock_value_30_days_ago = money(
+        help_text="Valeur du stock d'il y a 30 jours, aux prix unitaires actuels."
+    )
+    out_of_stock = serializers.IntegerField()
+    out_of_stock_on_order = serializers.IntegerField(
+        help_text="Produits en rupture qui ont une commande en cours."
+    )
+    low_stock = serializers.IntegerField()
+    low_stock_on_order = serializers.IntegerField(
+        help_text="Produits en stock faible qui ont une commande en cours."
+    )
+
+
+class OpenAlertsGroupSerializer(serializers.Serializer):
+    count = serializers.IntegerField()
+    items = AlertSerializer(
+        many=True,
+        help_text=f"Les {TO_PROCESS_ITEMS} plus urgentes : ruptures d'abord, puis les plus "
+        "récentes.",
+    )
+
+
+class DueOrdersGroupSerializer(serializers.Serializer):
+    count = serializers.IntegerField()
+    items = PurchaseOrderSerializer(
+        many=True,
+        help_text=f"Les {TO_PROCESS_ITEMS} commandes en cours attendues aujourd'hui ou en "
+        "retard, la plus ancienne date prévue d'abord.",
+    )
+
+
+class ToProcessSerializer(serializers.Serializer):
+    open_alerts = OpenAlertsGroupSerializer()
+    due_orders = DueOrdersGroupSerializer()
+
+
+class DashboardSummarySerializer(serializers.Serializer):
+    generated_at = serializers.DateTimeField()
+    kpis = DashboardKpisSerializer()
+    to_process = ToProcessSerializer()
+    recent_movements = MovementSerializer(many=True)
+
+
+class MovementsTotalsSerializer(serializers.Serializer):
+    in_qty = serializers.IntegerField()
+    out_qty = serializers.IntegerField()
+    in_value = money()
+    out_value = money()
+
+
+class MovementsPointSerializer(MovementsTotalsSerializer):
+    date = serializers.DateField(help_text="Premier jour du jour, de la semaine ou du mois.")
+
+
+class MovementsChartSerializer(serializers.Serializer):
+    period = serializers.ChoiceField(choices=list(CHART_PERIODS))
+    granularity = serializers.ChoiceField(choices=["day", "week", "month"])
+    points = MovementsPointSerializer(many=True)
+    totals = MovementsTotalsSerializer()
+    previous_totals = MovementsTotalsSerializer(
+        allow_null=True,
+        help_text="Les mêmes totaux sur la période précédente de même durée ; vide quand "
+        "l'historique ne la couvre pas entièrement.",
+    )
+
+
+class MovementsChartQuerySerializer(serializers.Serializer):
+    period = serializers.ChoiceField(
+        choices=list(CHART_PERIODS),
+        default="30d",
+        error_messages={"invalid_choice": "Période inconnue : 7d, 30d, 90d ou 12m."},
+    )
+
+
+class TopProductSerializer(serializers.Serializer):
+    product = AlertProductSerializer()
+    demand_qty = serializers.IntegerField()
+    demand_value = money(help_text="Demande valorisée au prix unitaire actuel.")
+    trend = serializers.ListField(
+        child=serializers.IntegerField(),
+        help_text="Demande par jour (jusqu'à 31 jours), par semaine (jusqu'à 120 jours) ou "
+        "par mois, la plus ancienne d'abord.",
+    )
+
+
+class TopProductsQuerySerializer(serializers.Serializer):
+    order = serializers.ChoiceField(choices=["most", "least"], default="most")
+    days = serializers.IntegerField(default=30, min_value=1, max_value=365)
+    limit = serializers.IntegerField(default=5, min_value=1, max_value=20)

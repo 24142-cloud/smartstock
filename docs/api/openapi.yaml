@@ -706,6 +706,138 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: Introuvable.
+  /api/v1/dashboard/movements-chart/:
+    get:
+      operationId: dashboard_movements_chart_retrieve
+      description: Entrées et sorties (unités et valeur au prix actuel) par jour (7d,
+        30d), par semaine (90d) ou par mois (12m), période en cours comprise, avec
+        les totaux de la période et de la précédente. Les ajustements n'y figurent
+        pas.
+      summary: Graphique des mouvements
+      parameters:
+      - in: query
+        name: period
+        schema:
+          enum:
+          - 7d
+          - 30d
+          - 90d
+          - 12m
+          type: string
+          default: 30d
+          minLength: 1
+        description: |-
+          * `7d` - 7d
+          * `30d` - 30d
+          * `90d` - 90d
+          * `12m` - 12m
+      tags:
+      - Tableau de bord
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MovementsChart'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Période inconnue.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+  /api/v1/dashboard/summary/:
+    get:
+      operationId: dashboard_summary_retrieve
+      description: Indicateurs avec les chiffres de leur ligne secondaire, liste «
+        À traiter » (alertes ouvertes, ruptures d'abord ; commandes attendues aujourd'hui
+        ou en retard) et les 10 dernières opérations. Recommandations, anomalies et
+        prévisions s'y ajoutent avec les analyses (Phase 7).
+      summary: Résumé du tableau de bord
+      tags:
+      - Tableau de bord
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardSummary'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+  /api/v1/dashboard/top-products/:
+    get:
+      operationId: dashboard_top_products_list
+      description: 'Demande (sorties Vente et Usage interne) des produits actifs sur
+        les `days` derniers jours, aujourd''hui compris, avec sa courbe. `order=least`
+        garde les produits sans aucune demande : le stock dormant.'
+      summary: Produits les plus ou les moins demandés
+      parameters:
+      - in: query
+        name: days
+        schema:
+          type: integer
+          maximum: 365
+          minimum: 1
+          default: 30
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 20
+          minimum: 1
+          default: 5
+      - in: query
+        name: order
+        schema:
+          enum:
+          - most
+          - least
+          type: string
+          default: most
+          minLength: 1
+        description: |-
+          * `most` - most
+          * `least` - least
+      tags:
+      - Tableau de bord
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TopProduct'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Paramètre invalide.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
   /api/v1/health/:
     get:
       operationId: health_check
@@ -2802,6 +2934,93 @@ components:
       required:
       - current_password
       - new_password
+    DashboardKpis:
+      type: object
+      properties:
+        active_products:
+          type: integer
+        products_added_this_month:
+          type: integer
+          description: Produits actifs créés depuis le 1er du mois.
+        categories:
+          type: integer
+        categories_with_open_alerts:
+          type: integer
+          description: Catégories actives dont au moins un produit a une alerte ouverte.
+        suppliers:
+          type: integer
+        open_orders:
+          type: integer
+          description: Commandes en attente ou partiellement reçues.
+        late_orders:
+          type: integer
+          description: Commandes en cours dont la livraison prévue est passée.
+        stock_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        stock_value_30_days_ago:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+          description: Valeur du stock d'il y a 30 jours, aux prix unitaires actuels.
+        out_of_stock:
+          type: integer
+        out_of_stock_on_order:
+          type: integer
+          description: Produits en rupture qui ont une commande en cours.
+        low_stock:
+          type: integer
+        low_stock_on_order:
+          type: integer
+          description: Produits en stock faible qui ont une commande en cours.
+      required:
+      - active_products
+      - categories
+      - categories_with_open_alerts
+      - late_orders
+      - low_stock
+      - low_stock_on_order
+      - open_orders
+      - out_of_stock
+      - out_of_stock_on_order
+      - products_added_this_month
+      - stock_value
+      - stock_value_30_days_ago
+      - suppliers
+    DashboardSummary:
+      type: object
+      properties:
+        generated_at:
+          type: string
+          format: date-time
+        kpis:
+          $ref: '#/components/schemas/DashboardKpis'
+        to_process:
+          $ref: '#/components/schemas/ToProcess'
+        recent_movements:
+          type: array
+          items:
+            $ref: '#/components/schemas/Movement'
+      required:
+      - generated_at
+      - kpis
+      - recent_movements
+      - to_process
+    DueOrdersGroup:
+      type: object
+      properties:
+        count:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseOrder'
+          description: Les 5 commandes en cours attendues aujourd'hui ou en retard,
+            la plus ancienne date prévue d'abord.
+      required:
+      - count
+      - items
     Error:
       type: object
       properties:
@@ -2819,6 +3038,16 @@ components:
       - detail
       - errors
       - type
+    GranularityEnum:
+      enum:
+      - day
+      - week
+      - month
+      type: string
+      description: |-
+        * `day` - day
+        * `week` - week
+        * `month` - month
     Health:
       type: object
       properties:
@@ -3119,6 +3348,76 @@ components:
         * `IN` - Entrée
         * `OUT` - Sortie
         * `ADJUSTMENT` - Ajustement
+    MovementsChart:
+      type: object
+      properties:
+        period:
+          $ref: '#/components/schemas/PeriodEnum'
+        granularity:
+          $ref: '#/components/schemas/GranularityEnum'
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/MovementsPoint'
+        totals:
+          $ref: '#/components/schemas/MovementsTotals'
+        previous_totals:
+          allOf:
+          - $ref: '#/components/schemas/MovementsTotals'
+          nullable: true
+          description: Les mêmes totaux sur la période précédente de même durée ;
+            vide quand l'historique ne la couvre pas entièrement.
+      required:
+      - granularity
+      - period
+      - points
+      - previous_totals
+      - totals
+    MovementsPoint:
+      type: object
+      properties:
+        in_qty:
+          type: integer
+        out_qty:
+          type: integer
+        in_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        out_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        date:
+          type: string
+          format: date
+          description: Premier jour du jour, de la semaine ou du mois.
+      required:
+      - date
+      - in_qty
+      - in_value
+      - out_qty
+      - out_value
+    MovementsTotals:
+      type: object
+      properties:
+        in_qty:
+          type: integer
+        out_qty:
+          type: integer
+        in_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        out_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+      required:
+      - in_qty
+      - in_value
+      - out_qty
+      - out_value
     NotificationItem:
       type: object
       properties:
@@ -3205,6 +3504,19 @@ components:
       - message
       - type
       - type_display
+    OpenAlertsGroup:
+      type: object
+      properties:
+        count:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Alert'
+          description: 'Les 5 plus urgentes : ruptures d''abord, puis les plus récentes.'
+      required:
+      - count
+      - items
     OrderStatusEnum:
       enum:
       - PENDING
@@ -3714,6 +4026,18 @@ components:
           $ref: '#/components/schemas/RoleEnum'
         is_active:
           type: boolean
+    PeriodEnum:
+      enum:
+      - 7d
+      - 30d
+      - 90d
+      - 12m
+      type: string
+      description: |-
+        * `7d` - 7d
+        * `30d` - 30d
+        * `90d` - 90d
+        * `12m` - 12m
     ProductArchived:
       type: object
       description: Produit archivé au lieu d'être supprimé.
@@ -4733,6 +5057,16 @@ components:
       required:
       - updated_at
       - updated_by
+    ToProcess:
+      type: object
+      properties:
+        open_alerts:
+          $ref: '#/components/schemas/OpenAlertsGroup'
+        due_orders:
+          $ref: '#/components/schemas/DueOrdersGroup'
+      required:
+      - due_orders
+      - open_alerts
     TokenPair:
       type: object
       properties:
@@ -4743,6 +5077,29 @@ components:
       required:
       - access
       - refresh
+    TopProduct:
+      type: object
+      properties:
+        product:
+          $ref: '#/components/schemas/AlertProduct'
+        demand_qty:
+          type: integer
+        demand_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+          description: Demande valorisée au prix unitaire actuel.
+        trend:
+          type: array
+          items:
+            type: integer
+          description: Demande par jour (jusqu'à 31 jours), par semaine (jusqu'à 120
+            jours) ou par mois, la plus ancienne d'abord.
+      required:
+      - demand_qty
+      - demand_value
+      - product
+      - trend
     User:
       type: object
       description: 'Utilisateur vu par un administrateur : ``UserMe`` + statut et

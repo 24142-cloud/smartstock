@@ -241,6 +241,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dashboard/movements-chart/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Graphique des mouvements
+         * @description Entrées et sorties (unités et valeur au prix actuel) par jour (7d, 30d), par semaine (90d) ou par mois (12m), période en cours comprise, avec les totaux de la période et de la précédente. Les ajustements n'y figurent pas.
+         */
+        get: operations["dashboard_movements_chart_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard/summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Résumé du tableau de bord
+         * @description Indicateurs avec les chiffres de leur ligne secondaire, liste « À traiter » (alertes ouvertes, ruptures d'abord ; commandes attendues aujourd'hui ou en retard) et les 10 dernières opérations. Recommandations, anomalies et prévisions s'y ajoutent avec les analyses (Phase 7).
+         */
+        get: operations["dashboard_summary_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard/top-products/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Produits les plus ou les moins demandés
+         * @description Demande (sorties Vente et Usage interne) des produits actifs sur les `days` derniers jours, aujourd'hui compris, avec sa courbe. `order=least` garde les produits sans aucune demande : le stock dormant.
+         */
+        get: operations["dashboard_top_products_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health/": {
         parameters: {
             query?: never;
@@ -823,6 +883,44 @@ export interface components {
             current_password: string;
             new_password: string;
         };
+        DashboardKpis: {
+            active_products: number;
+            /** @description Produits actifs créés depuis le 1er du mois. */
+            products_added_this_month: number;
+            categories: number;
+            /** @description Catégories actives dont au moins un produit a une alerte ouverte. */
+            categories_with_open_alerts: number;
+            suppliers: number;
+            /** @description Commandes en attente ou partiellement reçues. */
+            open_orders: number;
+            /** @description Commandes en cours dont la livraison prévue est passée. */
+            late_orders: number;
+            /** Format: decimal */
+            stock_value: string;
+            /**
+             * Format: decimal
+             * @description Valeur du stock d'il y a 30 jours, aux prix unitaires actuels.
+             */
+            stock_value_30_days_ago: string;
+            out_of_stock: number;
+            /** @description Produits en rupture qui ont une commande en cours. */
+            out_of_stock_on_order: number;
+            low_stock: number;
+            /** @description Produits en stock faible qui ont une commande en cours. */
+            low_stock_on_order: number;
+        };
+        DashboardSummary: {
+            /** Format: date-time */
+            generated_at: string;
+            kpis: components["schemas"]["DashboardKpis"];
+            to_process: components["schemas"]["ToProcess"];
+            recent_movements: components["schemas"]["Movement"][];
+        };
+        DueOrdersGroup: {
+            count: number;
+            /** @description Les 5 commandes en cours attendues aujourd'hui ou en retard, la plus ancienne date prévue d'abord. */
+            items: components["schemas"]["PurchaseOrder"][];
+        };
         Error: {
             /** @description validation_error, not_found, conflict… */
             type: string;
@@ -833,6 +931,13 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /**
+         * @description * `day` - day
+         *     * `week` - week
+         *     * `month` - month
+         * @enum {string}
+         */
+        GranularityEnum: "day" | "week" | "month";
         Health: {
             /** @description « ok » quand tout répond. */
             status: string;
@@ -970,6 +1075,35 @@ export interface components {
          * @enum {string}
          */
         MovementTypeEnum: "IN" | "OUT" | "ADJUSTMENT";
+        MovementsChart: {
+            period: components["schemas"]["PeriodEnum"];
+            granularity: components["schemas"]["GranularityEnum"];
+            points: components["schemas"]["MovementsPoint"][];
+            totals: components["schemas"]["MovementsTotals"];
+            /** @description Les mêmes totaux sur la période précédente de même durée ; vide quand l'historique ne la couvre pas entièrement. */
+            previous_totals: components["schemas"]["MovementsTotals"] | null;
+        };
+        MovementsPoint: {
+            in_qty: number;
+            out_qty: number;
+            /** Format: decimal */
+            in_value: string;
+            /** Format: decimal */
+            out_value: string;
+            /**
+             * Format: date
+             * @description Premier jour du jour, de la semaine ou du mois.
+             */
+            date: string;
+        };
+        MovementsTotals: {
+            in_qty: number;
+            out_qty: number;
+            /** Format: decimal */
+            in_value: string;
+            /** Format: decimal */
+            out_value: string;
+        };
         NotificationItem: {
             kind: components["schemas"]["NotificationKindEnum"];
             id: number;
@@ -1010,6 +1144,11 @@ export interface components {
             message: string;
             /** Format: date-time */
             created_at: string;
+        };
+        OpenAlertsGroup: {
+            count: number;
+            /** @description Les 5 plus urgentes : ruptures d'abord, puis les plus récentes. */
+            items: components["schemas"]["Alert"][];
         };
         /**
          * @description * `PENDING` - En attente
@@ -1335,6 +1474,14 @@ export interface components {
             role?: components["schemas"]["RoleEnum"];
             is_active?: boolean;
         };
+        /**
+         * @description * `7d` - 7d
+         *     * `30d` - 30d
+         *     * `90d` - 90d
+         *     * `12m` - 12m
+         * @enum {string}
+         */
+        PeriodEnum: "7d" | "30d" | "90d" | "12m";
         /** @description Produit archivé au lieu d'être supprimé. */
         ProductArchived: {
             result: components["schemas"]["ResultEnum"];
@@ -1839,9 +1986,24 @@ export interface components {
              */
             readonly updated_at: string;
         };
+        ToProcess: {
+            open_alerts: components["schemas"]["OpenAlertsGroup"];
+            due_orders: components["schemas"]["DueOrdersGroup"];
+        };
         TokenPair: {
             access: string;
             refresh: string;
+        };
+        TopProduct: {
+            product: components["schemas"]["AlertProduct"];
+            demand_qty: number;
+            /**
+             * Format: decimal
+             * @description Demande valorisée au prix unitaire actuel.
+             */
+            demand_value: string;
+            /** @description Demande par jour (jusqu'à 31 jours), par semaine (jusqu'à 120 jours) ou par mois, la plus ancienne d'abord. */
+            trend: number[];
         };
         /** @description Utilisateur vu par un administrateur : ``UserMe`` + statut et date de création. */
         User: {
@@ -2610,6 +2772,124 @@ export interface operations {
             };
             /** @description Introuvable. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    dashboard_movements_chart_retrieve: {
+        parameters: {
+            query?: {
+                /**
+                 * @description * `7d` - 7d
+                 *     * `30d` - 30d
+                 *     * `90d` - 90d
+                 *     * `12m` - 12m
+                 */
+                period?: "7d" | "30d" | "90d" | "12m";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MovementsChart"];
+                };
+            };
+            /** @description Période inconnue. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    dashboard_summary_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardSummary"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    dashboard_top_products_list: {
+        parameters: {
+            query?: {
+                days?: number;
+                limit?: number;
+                /**
+                 * @description * `most` - most
+                 *     * `least` - least
+                 */
+                order?: "most" | "least";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopProduct"][];
+                };
+            };
+            /** @description Paramètre invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
