@@ -650,6 +650,289 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: Non authentifié.
+  /api/v1/analytics/recommendations/:
+    get:
+      operationId: analytics_recommendations_list
+      description: 'De la dernière exécution réussie (ou de `run`), à traiter (`OPEN`)
+        par défaut ; triées par priorité, puis couverture la plus courte, puis classe
+        ABC. `ordering` : `priority`, `suggested_date`, `estimated_cost`, `days_of_cover`
+        (préfixe `-` : décroissant).'
+      summary: Recommandations de réapprovisionnement
+      parameters:
+      - in: query
+        name: abc_class
+        schema:
+          type: array
+          items:
+            type: string
+        description: 'Classes ABC : A, B, C.'
+        explode: false
+        style: form
+      - in: query
+        name: category
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Catégories.
+        explode: false
+        style: form
+      - in: query
+        name: due_before
+        schema:
+          type: string
+          format: date
+        description: Date de commande suggérée au plus tard ce jour (`AAAA-MM-JJ`).
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - in: query
+        name: priority
+        schema:
+          type: array
+          items:
+            type: string
+        description: 'Priorités : HIGH, MEDIUM, LOW.'
+        explode: false
+        style: form
+      - in: query
+        name: product
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Produits.
+        explode: false
+        style: form
+      - in: query
+        name: run
+        schema:
+          type: integer
+        description: 'Exécution de réapprovisionnement (défaut : la dernière réussie).'
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: array
+          items:
+            type: string
+        description: 'États : OPEN, ORDERED, DISMISSED (défaut : `OPEN`).'
+        explode: false
+        style: form
+      - in: query
+        name: supplier
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Fournisseurs.
+        explode: false
+        style: form
+      - in: query
+        name: within_budget
+        schema:
+          type: boolean
+      tags:
+      - Réapprovisionnement
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRecommendationList'
+          description: ''
+  /api/v1/analytics/recommendations/{id}/:
+    get:
+      operationId: analytics_recommendations_retrieve
+      description: Both roles read the recommendations and act on them (create the
+        orders, dismiss).
+      summary: Détail d'une recommandation
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un(une) valeur entière unique identifiant ce(cette) recommandation.
+        required: true
+      tags:
+      - Réapprovisionnement
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recommendation'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Introuvable.
+  /api/v1/analytics/recommendations/{id}/dismiss/:
+    post:
+      operationId: analytics_recommendations_dismiss_create
+      description: Le motif est obligatoire et reste dans l'historique et le journal.
+      summary: Ignorer une recommandation
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un(une) valeur entière unique identifiant ce(cette) recommandation.
+        required: true
+      tags:
+      - Réapprovisionnement
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DismissRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recommendation'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Données invalides.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Introuvable.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Recommandation déjà traitée.
+  /api/v1/analytics/recommendations/create-orders/:
+    post:
+      operationId: analytics_recommendations_create_orders_create
+      description: Une commande `PENDING` par fournisseur principal, une ligne par
+        recommandation (quantité suggérée et prix du produit par défaut) ; chaque
+        recommandation passe à `ORDERED`. Tout ou rien.
+      summary: Créer les commandes
+      tags:
+      - Réapprovisionnement
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrdersRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedOrders'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Données invalides.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: 'Une recommandation n''est plus à traiter (déjà commandée ou
+            ignorée, ou remplacée par une exécution plus récente), ou un produit /
+            fournisseur est archivé : aucune commande n''est créée.'
+  /api/v1/analytics/recommendations/summary/:
+    get:
+      operationId: analytics_recommendations_summary_retrieve
+      description: Commandes à passer aujourd'hui et leur coût estimé, recommandations
+        à traiter par priorité, budget d'achat (`null` sans budget) et simulation
+        de la politique sur les derniers mois (recommandée contre seuil actuel). `run_id`
+        est `null` avant la première exécution.
+      summary: Résumé du réapprovisionnement
+      parameters:
+      - in: query
+        name: run
+        schema:
+          type: integer
+        description: 'Exécution de réapprovisionnement (défaut : la dernière réussie).'
+      tags:
+      - Réapprovisionnement
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecommendationSummary'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Données invalides.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
   /api/v1/analytics/runs/:
     get:
       operationId: analytics_runs_list
@@ -740,10 +1023,10 @@ paths:
           description: ''
     post:
       operationId: analytics_runs_create
-      description: Un module (`ABC_XYZ`, `FORECAST`) ou toute la chaîne (`ALL`). Réponse
-        immédiate (202) avec l'exécution en attente ; le calcul se fait en arrière-plan.
-        `parameters` peut surcharger `classification_months` (3 à 36) et `horizon_weeks`
-        (1 à 12).
+      description: Un module (`ABC_XYZ`, `FORECAST`, `REPLENISHMENT`) ou toute la
+        chaîne (`ALL`). Réponse immédiate (202) avec l'exécution en attente ; le calcul
+        se fait en arrière-plan. `parameters` peut surcharger `classification_months`
+        (3 à 36), `horizon_weeks` (1 à 12) et `simulation_months` (1 à 18).
       summary: Lancer une analyse
       tags:
       - Analyses
@@ -3897,11 +4180,18 @@ components:
           - $ref: '#/components/schemas/UserRef'
           readOnly: true
           nullable: true
+        open_recommendation_id:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: 'Recommandation à traiter du dernier réapprovisionnement pour
+            ce produit : « Créer la commande » passe par elle.'
       required:
       - context
       - created_at
       - id
       - message
+      - open_recommendation_id
       - product
       - resolved_at
       - resolved_by
@@ -4581,6 +4871,53 @@ components:
       - name
       - reference
       - unit_price
+    CreateOrderItemRequest:
+      type: object
+      properties:
+        recommendation:
+          type: integer
+          minimum: 1
+        quantity:
+          type: integer
+          maximum: 1000000
+          minimum: 1
+          nullable: true
+          description: Par défaut la quantité suggérée.
+        unit_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+          description: Par défaut le prix unitaire du produit.
+      required:
+      - recommendation
+    CreateOrdersRequest:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CreateOrderItemRequest'
+        expected_at:
+          type: string
+          format: date
+          nullable: true
+          description: Par défaut aujourd'hui + délai effectif de chaque fournisseur.
+        notes:
+          type: string
+          default: ''
+          maxLength: 2000
+      required:
+      - items
+    CreatedOrders:
+      type: object
+      properties:
+        orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseOrderDetail'
+      required:
+      - orders
     DashboardForecast:
       type: object
       properties:
@@ -4746,6 +5083,15 @@ components:
         * `INTERMITTENT` - Intermittente
         * `LUMPY` - Sporadique
         * `NO_DEMAND` - Aucune demande
+    DismissRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - reason
     DueOrdersGroup:
       type: object
       properties:
@@ -5713,6 +6059,19 @@ components:
       required:
       - count
       - items
+    OrderLineRef:
+      type: object
+      properties:
+        id:
+          type: integer
+        order_id:
+          type: integer
+        order_number:
+          type: string
+      required:
+      - id
+      - order_id
+      - order_number
     OrderStatusEnum:
       enum:
       - PENDING
@@ -5968,6 +6327,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PurchaseOrder'
+    PaginatedRecommendationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Recommendation'
     PaginatedSupplierList:
       type: object
       required:
@@ -6455,6 +6837,16 @@ components:
         * `30d` - 30d
         * `90d` - 90d
         * `12m` - 12m
+    PriorityEnum:
+      enum:
+      - HIGH
+      - MEDIUM
+      - LOW
+      type: string
+      description: |-
+        * `HIGH` - Haute
+        * `MEDIUM` - Moyenne
+        * `LOW` - Basse
     ProductArchived:
       type: object
       description: Produit archivé au lieu d'être supprimé.
@@ -7072,9 +7464,9 @@ components:
           readOnly: true
         recommendation_id:
           type: integer
-          nullable: true
           readOnly: true
-          description: Recommandation d'origine (Phase 7 ; toujours vide d'ici là).
+          nullable: true
+          description: Recommandation de réapprovisionnement d'origine.
       required:
       - id
       - line_total
@@ -7166,6 +7558,405 @@ components:
       required:
       - line
       - quantity
+    Recommendation:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        run_id:
+          type: integer
+          readOnly: true
+        product:
+          allOf:
+          - $ref: '#/components/schemas/RecommendationProduct'
+          readOnly: true
+        avg_daily_demand:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,4})?$
+          readOnly: true
+          title: Demande moyenne journalière
+        demand_std_daily:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,4})?$
+          readOnly: true
+          title: Écart-type journalier
+        lead_time_mean_days:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Délai moyen (jours)
+        lead_time_std_days:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Écart-type du délai
+        service_level:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,3})?$
+          readOnly: true
+          title: Taux de service cible
+        on_hand:
+          type: integer
+          readOnly: true
+          title: Stock physique
+        pending_qty:
+          type: integer
+          readOnly: true
+          title: À recevoir
+        inventory_position:
+          type: integer
+          readOnly: true
+          title: Position de stock
+        days_of_cover:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,1})?$
+          readOnly: true
+          nullable: true
+          title: Couverture (jours)
+        safety_stock:
+          type: integer
+          readOnly: true
+          title: Stock de sécurité
+        reorder_point:
+          type: integer
+          readOnly: true
+          title: Point de commande
+        eoq:
+          type: integer
+          readOnly: true
+          title: Quantité économique
+        suggested_qty:
+          type: integer
+          readOnly: true
+          title: Quantité suggérée
+        suggested_date:
+          type: string
+          format: date
+          readOnly: true
+          title: Date de commande suggérée
+        priority:
+          allOf:
+          - $ref: '#/components/schemas/PriorityEnum'
+          readOnly: true
+          title: Priorité
+        priority_display:
+          type: string
+          readOnly: true
+        estimated_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Coût estimé
+        within_budget:
+          type: boolean
+          readOnly: true
+          nullable: true
+          title: Dans le budget
+        budget_note:
+          type: string
+          readOnly: true
+          title: Note budgétaire
+        rationale:
+          type: string
+          readOnly: true
+          title: Justification
+        simulation:
+          allOf:
+          - $ref: '#/components/schemas/Simulation'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/RecommendationStatusEnum'
+          readOnly: true
+          title: État
+        status_display:
+          type: string
+          readOnly: true
+        decided_by:
+          allOf:
+          - $ref: '#/components/schemas/UserRef'
+          readOnly: true
+          nullable: true
+        decided_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Décision
+        dismiss_reason:
+          type: string
+          readOnly: true
+          title: Motif
+        purchase_order_line:
+          allOf:
+          - $ref: '#/components/schemas/OrderLineRef'
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - avg_daily_demand
+      - budget_note
+      - created_at
+      - days_of_cover
+      - decided_at
+      - decided_by
+      - demand_std_daily
+      - dismiss_reason
+      - eoq
+      - estimated_cost
+      - id
+      - inventory_position
+      - lead_time_mean_days
+      - lead_time_std_days
+      - on_hand
+      - pending_qty
+      - priority
+      - priority_display
+      - product
+      - purchase_order_line
+      - rationale
+      - reorder_point
+      - run_id
+      - safety_stock
+      - service_level
+      - simulation
+      - status
+      - status_display
+      - suggested_date
+      - suggested_qty
+      - within_budget
+    RecommendationBudget:
+      type: object
+      properties:
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        used:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          description: Coût des commandes retenues dans le budget (ignorées exclues).
+        remaining:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        excluded_count:
+          type: integer
+          description: Commandes à passer restées hors budget (encore à traiter).
+      required:
+      - amount
+      - excluded_count
+      - remaining
+      - used
+    RecommendationItem:
+      type: object
+      description: A recommendation in the dashboard « À traiter » list.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        product:
+          allOf:
+          - $ref: '#/components/schemas/RecommendationProduct'
+          readOnly: true
+        priority:
+          allOf:
+          - $ref: '#/components/schemas/PriorityEnum'
+          readOnly: true
+          title: Priorité
+        priority_display:
+          type: string
+          readOnly: true
+        suggested_qty:
+          type: integer
+          readOnly: true
+          title: Quantité suggérée
+        suggested_date:
+          type: string
+          format: date
+          readOnly: true
+          title: Date de commande suggérée
+        estimated_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Coût estimé
+        days_of_cover:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,1})?$
+          readOnly: true
+          nullable: true
+          title: Couverture (jours)
+        lead_time_mean_days:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Délai moyen (jours)
+        rationale:
+          type: string
+          readOnly: true
+          title: Justification
+      required:
+      - days_of_cover
+      - estimated_cost
+      - id
+      - lead_time_mean_days
+      - priority
+      - priority_display
+      - product
+      - rationale
+      - suggested_date
+      - suggested_qty
+    RecommendationPriorities:
+      type: object
+      properties:
+        HIGH:
+          type: integer
+        MEDIUM:
+          type: integer
+        LOW:
+          type: integer
+      required:
+      - HIGH
+      - LOW
+      - MEDIUM
+    RecommendationProduct:
+      type: object
+      description: |-
+        The product of a recommendation (read from the recommendation: its ABC class is
+        the latest one, annotated by the selector).
+      properties:
+        id:
+          type: integer
+        reference:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+        abc_class:
+          type: string
+          nullable: true
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        quantity:
+          type: integer
+        min_threshold:
+          type: integer
+        is_active:
+          type: boolean
+        supplier:
+          $ref: '#/components/schemas/RecommendationSupplier'
+      required:
+      - abc_class
+      - category
+      - id
+      - is_active
+      - min_threshold
+      - name
+      - quantity
+      - reference
+      - supplier
+      - unit_price
+    RecommendationStatusEnum:
+      enum:
+      - OPEN
+      - ORDERED
+      - DISMISSED
+      type: string
+      description: |-
+        * `OPEN` - À traiter
+        * `ORDERED` - Commandée
+        * `DISMISSED` - Ignorée
+    RecommendationSummary:
+      type: object
+      properties:
+        run_id:
+          type: integer
+          nullable: true
+        generated_at:
+          type: string
+          format: date-time
+          nullable: true
+        to_order_count:
+          type: integer
+          description: Recommandations à traiter dont la date suggérée est aujourd'hui
+            ou passée.
+        open_count:
+          type: integer
+        high_priority_count:
+          type: integer
+        priorities:
+          allOf:
+          - $ref: '#/components/schemas/RecommendationPriorities'
+          description: Recommandations à traiter.
+        total_estimated_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+          description: Coût des commandes à passer aujourd'hui.
+        budget:
+          allOf:
+          - $ref: '#/components/schemas/RecommendationBudget'
+          nullable: true
+        simulation:
+          allOf:
+          - $ref: '#/components/schemas/SimulationSummary'
+          nullable: true
+        explanations:
+          type: array
+          items:
+            type: string
+      required:
+      - budget
+      - explanations
+      - generated_at
+      - high_priority_count
+      - open_count
+      - priorities
+      - run_id
+      - simulation
+      - to_order_count
+      - total_estimated_cost
+    RecommendationSupplier:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+      required:
+      - id
+      - name
+    RecommendationsGroup:
+      type: object
+      properties:
+        count:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecommendationItem'
+      required:
+      - count
+      - items
     RefreshRequest:
       type: object
       properties:
@@ -7359,11 +8150,13 @@ components:
       enum:
       - ABC_XYZ
       - FORECAST
+      - REPLENISHMENT
       - ALL
       type: string
       description: |-
         * `ABC_XYZ` - Classification ABC/XYZ
         * `FORECAST` - Prévisions
+        * `REPLENISHMENT` - Réapprovisionnement
         * `ALL` - Toutes les analyses
     RunCreateRequest:
       type: object
@@ -7403,6 +8196,12 @@ components:
           maximum: 12
           minimum: 1
           description: Horizon des prévisions, en semaines (1 à 12).
+        simulation_months:
+          type: integer
+          maximum: 18
+          minimum: 1
+          description: Période rejouée par la simulation du réapprovisionnement, en
+            mois (1 à 18).
     RunStatusEnum:
       enum:
       - QUEUED
@@ -7529,6 +8328,170 @@ components:
           minLength: 1
       required:
       - new_password
+    Simulation:
+      type: object
+      properties:
+        months:
+          type: integer
+        start:
+          type: string
+          format: date
+          nullable: true
+        end:
+          type: string
+          format: date
+          nullable: true
+        lead_days:
+          type: integer
+        start_stock:
+          type: integer
+        lead_time_source:
+          $ref: '#/components/schemas/LeadTimeSourceEnum'
+        z:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,2})?$
+        sentence:
+          type: string
+        recommended:
+          $ref: '#/components/schemas/SimulationPolicy'
+        current:
+          $ref: '#/components/schemas/SimulationPolicy'
+        daily:
+          type: array
+          items:
+            $ref: '#/components/schemas/SimulationDay'
+      required:
+      - current
+      - daily
+      - end
+      - lead_days
+      - lead_time_source
+      - months
+      - recommended
+      - sentence
+      - start
+      - start_stock
+      - z
+    SimulationDay:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        recommended:
+          type: integer
+        current:
+          type: integer
+      required:
+      - current
+      - date
+      - recommended
+    SimulationPolicy:
+      type: object
+      properties:
+        trigger:
+          type: integer
+          description: Point de commande (recommandée, le dernier calculé) ou seuil
+            minimal.
+        order_qty:
+          type: integer
+          description: Quantité commandée à chaque fois.
+        stockout_days:
+          type: integer
+        fill_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,3})?$
+        demand:
+          type: integer
+        served:
+          type: integer
+        orders:
+          type: integer
+        avg_stock_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        holding_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        ordering_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        total_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      required:
+      - avg_stock_value
+      - demand
+      - fill_rate
+      - holding_cost
+      - order_qty
+      - ordering_cost
+      - orders
+      - served
+      - stockout_days
+      - total_cost
+      - trigger
+    SimulationSummary:
+      type: object
+      properties:
+        products:
+          type: integer
+        months:
+          type: integer
+        fewer_stockouts:
+          type: integer
+          description: Produits avec moins de jours de rupture que le seuil actuel.
+        recommended:
+          $ref: '#/components/schemas/SimulationTotals'
+        current:
+          $ref: '#/components/schemas/SimulationTotals'
+      required:
+      - current
+      - fewer_stockouts
+      - months
+      - products
+      - recommended
+    SimulationTotals:
+      type: object
+      properties:
+        stockout_days:
+          type: integer
+        fill_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,3})?$
+        avg_stock_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        holding_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        ordering_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        total_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        orders:
+          type: integer
+      required:
+      - avg_stock_value
+      - fill_rate
+      - holding_cost
+      - ordering_cost
+      - orders
+      - stockout_days
+      - total_cost
     StockHistory:
       type: object
       description: Stock en fin de journée sur la période, reconstruit depuis les
@@ -8000,9 +8963,15 @@ components:
           - $ref: '#/components/schemas/StockoutRisksGroup'
           description: Produits dont le stock devrait s'épuiser avant la prochaine
             livraison (commande en cours, sinon une commande passée aujourd'hui).
+        recommendations:
+          allOf:
+          - $ref: '#/components/schemas/RecommendationsGroup'
+          description: 'Commandes à passer : recommandations de priorité haute à traiter,
+            de la dernière exécution du réapprovisionnement.'
       required:
       - due_orders
       - open_alerts
+      - recommendations
       - stockout_risks
       - watch_products
     TokenPair:

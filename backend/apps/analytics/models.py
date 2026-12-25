@@ -277,3 +277,103 @@ class Forecast(models.Model):
 
     def __str__(self) -> str:
         return f"{self.product} · semaine du {self.period_start:%d/%m/%Y}"
+
+
+class Priority(models.TextChoices):
+    HIGH = "HIGH", "Haute"
+    MEDIUM = "MEDIUM", "Moyenne"
+    LOW = "LOW", "Basse"
+
+
+class RecommendationStatus(models.TextChoices):
+    OPEN = "OPEN", "À traiter"
+    ORDERED = "ORDERED", "Commandée"
+    DISMISSED = "DISMISSED", "Ignorée"
+
+
+class Recommendation(models.Model):
+    """The replenishment advice for one product, by one run: the inputs used, the
+    computed policy (safety stock, reorder point, EOQ), the suggested order and its
+    simulation against the current threshold, and the user's decision."""
+
+    run = models.ForeignKey(AnalyticsRun, on_delete=models.CASCADE, related_name="recommendations")
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="recommendations")
+    avg_daily_demand = models.DecimalField(
+        "demande moyenne journalière", max_digits=12, decimal_places=4
+    )
+    demand_std_daily = models.DecimalField("écart-type journalier", max_digits=12, decimal_places=4)
+    lead_time_mean_days = models.DecimalField("délai moyen (jours)", max_digits=6, decimal_places=2)
+    lead_time_std_days = models.DecimalField("écart-type du délai", max_digits=6, decimal_places=2)
+    service_level = models.DecimalField("taux de service cible", max_digits=4, decimal_places=3)
+    on_hand = models.PositiveIntegerField("stock physique")
+    pending_qty = models.PositiveIntegerField("à recevoir")
+    inventory_position = models.IntegerField("position de stock")
+    days_of_cover = models.DecimalField(
+        "couverture (jours)", max_digits=8, decimal_places=1, null=True, blank=True
+    )
+    safety_stock = models.PositiveIntegerField("stock de sécurité")
+    reorder_point = models.PositiveIntegerField("point de commande")
+    eoq = models.PositiveIntegerField("quantité économique")
+    suggested_qty = models.PositiveIntegerField("quantité suggérée")
+    suggested_date = models.DateField("date de commande suggérée")
+    priority = models.CharField("priorité", max_length=6, choices=Priority.choices)
+    estimated_cost = models.DecimalField("coût estimé", max_digits=12, decimal_places=2)
+    within_budget = models.BooleanField("dans le budget", null=True, blank=True)
+    budget_note = models.TextField("note budgétaire", blank=True, default="")
+    simulation = models.JSONField("simulation", default=dict, blank=True)
+    rationale = models.TextField("justification")
+    status = models.CharField(
+        "état",
+        max_length=10,
+        choices=RecommendationStatus.choices,
+        default=RecommendationStatus.OPEN,
+    )
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="recommendation_decisions",
+    )
+    decided_at = models.DateTimeField("décision", null=True, blank=True)
+    dismiss_reason = models.TextField("motif", blank=True, default="")
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = "recommandation"
+        verbose_name_plural = "recommandations"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["run", "product"], name="recommendation_run_product_unique"
+            ),
+            models.CheckConstraint(
+                condition=Q(avg_daily_demand__gte=0) & Q(demand_std_daily__gte=0),
+                name="recommendation_demand_gte_0",
+            ),
+            models.CheckConstraint(
+                condition=Q(lead_time_mean_days__gt=0) & Q(lead_time_std_days__gte=0),
+                name="recommendation_lead_time_valid",
+            ),
+            models.CheckConstraint(
+                condition=Q(service_level__gte=0.5) & Q(service_level__lte=0.999),
+                name="recommendation_service_level_range",
+            ),
+            models.CheckConstraint(
+                condition=Q(estimated_cost__gte=0), name="recommendation_cost_gte_0"
+            ),
+            models.CheckConstraint(
+                condition=Q(priority__in=Priority.values), name="recommendation_priority_valid"
+            ),
+            models.CheckConstraint(
+                condition=Q(status__in=RecommendationStatus.values),
+                name="recommendation_status_valid",
+            ),
+            models.CheckConstraint(
+                condition=Q(status=RecommendationStatus.OPEN) | Q(decided_at__isnull=False),
+                name="recommendation_decision_consistent",
+            ),
+        ]
+        indexes = [models.Index(fields=["status", "priority"], name="reco_status_priority_ix")]
+
+    def __str__(self) -> str:
+        return f"Recommandation · {self.product}"

@@ -695,7 +695,7 @@ Une recommandation par produit actif ayant une prévision, par exécution du mod
 
 - UQ `recommendation_run_product_unique (run_id, product_id)`.
 - CK `recommendation_decision_consistent` : `status = 'OPEN' OR (decided_by_id IS NOT NULL AND decided_at IS NOT NULL)` — note : `decided_by_id` peut devenir `NULL` si l'utilisateur est supprimé définitivement (cas exclu : les utilisateurs avec historique sont désactivés).
-- IX `recommendation_status_priority_ix (status, priority)`.
+- IX `reco_status_priority_ix (status, priority)`.
 
 ### 2.11 `Anomaly` — table `analytics_anomaly`
 
@@ -877,7 +877,7 @@ Singleton (une seule ligne, `id = 1`, CK `settings_singleton` : `id = 1`).
 | analytics_analyticsrun | `run_module_status_finished_ix` | `(module, status, finished_at DESC)` | Dernière exécution réussie |
 | analytics_forecast | `forecast_product_period_ix` | `(product_id, period_start)` | Graphique prévision / réel |
 | analytics_forecast | `forecast_pending_actual_ix` | `(period_start) WHERE actual_qty IS NULL` | Remplissage des valeurs réelles |
-| analytics_recommendation | `recommendation_status_priority_ix` | `(status, priority)` | Liste triée par priorité |
+| analytics_recommendation | `reco_status_priority_ix` | `(status, priority)` | Liste triée par priorité |
 | analytics_anomaly | `anomaly_status_risk_occurred_ix` | `(status, risk_level, occurred_at)` | Onglets par statut / risque |
 | analytics_anomaly | `anomaly_product_occurred_ix` | `(product_id, occurred_at)` | Anomalies d'un produit |
 | analytics_productclassification | `classification_cell_ix` | `(abc_class, xyz_class)` | Matrice ABC/XYZ |

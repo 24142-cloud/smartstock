@@ -13,7 +13,10 @@ from apps.analytics.models import (
     AnalyticsRun,
     DemandProfile,
     Forecast,
+    Priority,
     ProductClassification,
+    Recommendation,
+    RecommendationStatus,
     RunModule,
     RunStatus,
     TrendDirection,
@@ -113,3 +116,27 @@ class ForecastOverviewFilter(filters.FilterSet):
     class Meta:
         model = Forecast
         fields = ["model_name", "is_low_confidence"]
+
+
+class RecommendationFilter(filters.FilterSet):
+    """``analytics/recommendations/``: ``run`` and the default status (``OPEN``) are
+    handled by the view."""
+
+    status = CharInFilter(
+        help_text=f"États : {', '.join(RecommendationStatus.values)} (défaut : `OPEN`)."
+    )
+    priority = CharInFilter(help_text=f"Priorités : {', '.join(Priority.values)}.")
+    product = NumberInFilter(help_text="Produits.")
+    supplier = NumberInFilter(field_name="product__supplier", help_text="Fournisseurs.")
+    category = NumberInFilter(field_name="product__category", help_text="Catégories.")
+    abc_class = CharInFilter(help_text="Classes ABC : A, B, C.")
+    due_before = filters.DateFilter(
+        field_name="suggested_date",
+        lookup_expr="lte",
+        help_text="Date de commande suggérée au plus tard ce jour (`AAAA-MM-JJ`).",
+    )
+    within_budget = filters.BooleanFilter()
+
+    class Meta:
+        model = Recommendation
+        fields = ["status", "priority", "product", "within_budget"]

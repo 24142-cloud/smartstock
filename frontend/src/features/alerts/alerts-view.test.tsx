@@ -30,6 +30,7 @@ const LOW: Alert = {
   created_at: "2026-12-21T16:30:00Z",
   resolved_at: null,
   resolved_by: null,
+  open_recommendation_id: null,
 };
 
 let requests: URL[] = [];

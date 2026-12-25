@@ -232,6 +232,8 @@ class LineInput:
     product: Product
     quantity: int
     unit_cost: Decimal | None = None
+    #: The replenishment recommendation the line comes from (``create-orders``).
+    recommendation_id: int | None = None
 
 
 def _next_order_number(year: int) -> str:
@@ -303,6 +305,7 @@ def _create_lines(order: PurchaseOrder, lines: list[LineInput]) -> list[Purchase
             product=line.product,
             quantity=line.quantity,
             unit_cost=line.product.unit_price if line.unit_cost is None else line.unit_cost,
+            recommendation_id=line.recommendation_id,
         )
         for line in lines
     )

@@ -9,7 +9,10 @@ demand), in the business time zone.
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+import math
+import statistics
+from datetime import date, datetime, time, timedelta
+from typing import Any
 
 import pandas as pd
 from django.db.models import F, Sum
@@ -55,18 +58,22 @@ def active_products() -> pd.DataFrame:
     return pd.DataFrame(rows, columns=PRODUCT_COLUMNS)
 
 
-def daily_demand(start: date, end: date) -> pd.DataFrame:
+def daily_demand(start: date, end: date, product_ids: list[int] | None = None) -> pd.DataFrame:
     """Demand per product and local day between ``start`` and ``end`` (both included):
-    columns ``product_id``, ``day``, ``qty``; only days with demand appear."""
+    columns ``product_id``, ``day``, ``qty``; only days with demand appear (active
+    products, or the ``product_ids`` given)."""
+    queryset = StockMovement.objects.filter(
+        movement_type=MovementType.OUT,
+        reason__in=DEMAND_REASONS,
+        occurred_at__date__gte=start,
+        occurred_at__date__lte=end,
+    )
+    if product_ids is None:
+        queryset = queryset.filter(product__is_active=True)
+    else:
+        queryset = queryset.filter(product_id__in=product_ids)
     rows = (
-        StockMovement.objects.filter(
-            movement_type=MovementType.OUT,
-            reason__in=DEMAND_REASONS,
-            occurred_at__date__gte=start,
-            occurred_at__date__lte=end,
-            product__is_active=True,
-        )
-        .annotate(day=TruncDate("occurred_at", tzinfo=timezone.get_current_timezone()))
+        queryset.annotate(day=TruncDate("occurred_at", tzinfo=timezone.get_current_timezone()))
         .values("product_id", "day")
         .annotate(qty=Sum(F("quantity")))
         .order_by("product_id", "day")
@@ -153,3 +160,98 @@ def latest_classes() -> dict[int, tuple[str, str, str]]:
         "product_id", "abc_class", "xyz_class", "demand_profile"
     )
     return {product_id: (abc, xyz, profile) for product_id, abc, xyz, profile in rows}
+
+
+# ─── Replenishment ────────────────────────────────────────────────────
+
+
+def replenishment_products(product_ids: list[int]) -> list[dict[str, Any]]:
+    """The products of a replenishment batch with what the policy needs."""
+    queryset = (
+        Product.objects.filter(pk__in=product_ids, is_active=True)
+        .select_related("supplier")
+        .order_by("pk")
+    )
+    return [
+        {
+            "product_id": product.pk,
+            "reference": product.reference,
+            "unit_price": float(product.unit_price),
+            "quantity": product.quantity,
+            "min_threshold": product.min_threshold,
+            "supplier_id": product.supplier_id,  # pyright: ignore[reportAttributeAccessIssue]
+            "declared_lead_time_days": product.effective_lead_time_days,
+            "created_on": timezone.localtime(product.created_at).date(),
+        }
+        for product in queryset
+    ]
+
+
+def lead_times(today: date, months: int = 12) -> dict[int, tuple[float, float, int]]:
+    """{supplier id: (mean, standard deviation, number of orders)} of the delays
+    ``ordered_at → received_at`` (days) of the orders received in full in the last
+    ``months`` months."""
+    from apps.inventory.models import OrderStatus, PurchaseOrder
+
+    since = timezone.make_aware(datetime.combine(today - timedelta(days=months * 30), time.min))
+    delays: dict[int, list[float]] = {}
+    rows = PurchaseOrder.objects.filter(
+        status=OrderStatus.RECEIVED, received_at__gte=since, received_at__isnull=False
+    ).values_list("supplier_id", "ordered_at", "received_at")
+    for supplier_id, ordered_at, received_at in rows:
+        delays.setdefault(supplier_id, []).append(
+            (received_at - ordered_at).total_seconds() / 86_400
+        )
+    return {
+        supplier_id: (
+            statistics.fmean(values),
+            statistics.stdev(values) if len(values) >= 2 else 0.0,
+            len(values),
+        )
+        for supplier_id, values in delays.items()
+    }
+
+
+def pending_quantities(product_ids: list[int]) -> dict[int, int]:
+    """{product id: units still to receive on ``PENDING`` / ``PARTIALLY_RECEIVED`` orders}."""
+    from apps.inventory.models import OPEN_ORDER_STATUSES, PurchaseOrderLine
+
+    rows = (
+        PurchaseOrderLine.objects.filter(
+            product_id__in=product_ids, order__status__in=OPEN_ORDER_STATUSES
+        )
+        .values("product_id")
+        .annotate(remaining=Sum(F("quantity") - F("quantity_received")))
+    )
+    return {row["product_id"]: int(row["remaining"] or 0) for row in rows}
+
+
+def stock_before(day: date, product_ids: list[int]) -> dict[int, int]:
+    """{product id: stock at the start of ``day``}, from the last movement before it
+    (0 when the product had none)."""
+    start = timezone.make_aware(datetime.combine(day, time.min))
+    rows = (
+        StockMovement.objects.filter(product_id__in=product_ids, occurred_at__lt=start)
+        .order_by("product_id", "-occurred_at", "-id")
+        .distinct("product_id")
+        .values_list("product_id", "quantity_after")
+    )
+    return {product_id: int(quantity) for product_id, quantity in rows}
+
+
+def usual_order_quantities(product_ids: list[int]) -> dict[int, int]:
+    """{product id: median quantity of its order lines} (orders not cancelled)."""
+    from apps.inventory.models import OrderStatus, PurchaseOrderLine
+
+    quantities: dict[int, list[int]] = {}
+    rows = (
+        PurchaseOrderLine.objects.filter(product_id__in=product_ids)
+        .exclude(order__status=OrderStatus.CANCELLED)
+        .values_list("product_id", "quantity")
+    )
+    for product_id, quantity in rows:
+        quantities.setdefault(product_id, []).append(int(quantity))
+    return {
+        product_id: math.ceil(statistics.median(values))
+        for product_id, values in quantities.items()
+    }

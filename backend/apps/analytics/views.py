@@ -1,5 +1,6 @@
-"""Analytics endpoints: ``analytics/runs/``, ``analytics/forecasts/`` and
-``analytics/classifications/`` (``endpoints.md`` § 11.1, 11.2 and 11.5).
+"""Analytics endpoints: ``analytics/runs/``, ``analytics/forecasts/``,
+``analytics/recommendations/`` and ``analytics/classifications/`` (``endpoints.md``
+§ 11.1, 11.2, 11.3 and 11.5).
 
 Both roles read every result; only an administrateur triggers a run (``IsAdminOrReadOnly``).
 A trigger answers **202** at once with the queued run; the client polls
@@ -29,23 +30,36 @@ from apps.analytics.filters import (
     ClassificationFilter,
     ForecastFilter,
     ForecastOverviewFilter,
+    RecommendationFilter,
     RunFilter,
 )
-from apps.analytics.models import AnalyticsRun, Forecast, ProductClassification
+from apps.analytics.models import (
+    AnalyticsRun,
+    Forecast,
+    ProductClassification,
+    Recommendation,
+    RecommendationStatus,
+)
 from apps.analytics.serializers import (
     AnalyticsRunSerializer,
     ClassificationMatrixSerializer,
     ClassificationSerializer,
+    CreatedOrdersSerializer,
+    CreateOrdersSerializer,
+    DismissSerializer,
     ForecastOverviewItemSerializer,
     ForecastSerializer,
     ForecastSummarySerializer,
     ParetoSerializer,
     ProductForecastSerializer,
+    RecommendationSerializer,
+    RecommendationSummarySerializer,
     RunCreateSerializer,
 )
-from apps.analytics.services import runs
+from apps.analytics.services import recommendations, runs
 from apps.core.permissions import IsAdminOrReadOnly, IsAuthenticatedStaff
 from apps.core.serializers import ErrorSerializer
+from apps.inventory.selectors import purchase_order_list
 
 E400 = OpenApiResponse(ErrorSerializer, description="Données invalides.")
 E401 = OpenApiResponse(ErrorSerializer, description="Non authentifié.")
@@ -75,10 +89,11 @@ RUN_PARAMETER = OpenApiParameter(
     ),
     create=extend_schema(
         summary="Lancer une analyse",
-        description="Un module (`ABC_XYZ`, `FORECAST`) ou toute la chaîne (`ALL`). Réponse "
-        "immédiate (202) avec l'exécution en attente ; le calcul se fait en arrière-plan. "
-        "`parameters` peut surcharger `classification_months` (3 à 36) et `horizon_weeks` "
-        "(1 à 12).",
+        description="Un module (`ABC_XYZ`, `FORECAST`, `REPLENISHMENT`) ou toute la chaîne "
+        "(`ALL`). Réponse immédiate (202) avec l'exécution en attente ; le calcul se fait en "
+        "arrière-plan. "
+        "`parameters` peut surcharger `classification_months` (3 à 36), `horizon_weeks` "
+        "(1 à 12) et `simulation_months` (1 à 18).",
         tags=["Analyses"],
         request=RunCreateSerializer,
         responses={
@@ -345,3 +360,170 @@ class ForecastViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         if result is None:
             raise NotFound("Aucune prévision pour ce produit.")
         return Response(ProductForecastSerializer(result).data)
+
+
+# ─── Recommendations ──────────────────────────────────────────────────
+
+RECOMMENDATION_ORDERING = {
+    "priority": ("priority_rank", "abc_rank"),
+    "suggested_date": ("suggested_date",),
+    "estimated_cost": ("estimated_cost",),
+    "days_of_cover": ("days_of_cover",),
+}
+RECOMMENDATION_RUN_PARAMETER = OpenApiParameter(
+    "run",
+    OpenApiTypes.INT,
+    description="Exécution de réapprovisionnement (défaut : la dernière réussie).",
+)
+E409_STALE = OpenApiResponse(
+    ErrorSerializer,
+    description="Une recommandation n'est plus à traiter (déjà commandée ou ignorée, ou "
+    "remplacée par une exécution plus récente), ou un produit / fournisseur est archivé : "
+    "aucune commande n'est créée.",
+)
+
+
+@extend_schema_view(
+    list=extend_schema(
+        summary="Recommandations de réapprovisionnement",
+        description="De la dernière exécution réussie (ou de `run`), à traiter (`OPEN`) par "
+        "défaut ; triées par priorité, puis couverture la plus courte, puis classe ABC. "
+        "`ordering` : `priority`, `suggested_date`, `estimated_cost`, `days_of_cover` "
+        "(préfixe `-` : décroissant).",
+        tags=["Réapprovisionnement"],
+        parameters=[RECOMMENDATION_RUN_PARAMETER],
+    ),
+    retrieve=extend_schema(
+        summary="Détail d'une recommandation",
+        tags=["Réapprovisionnement"],
+        responses={200: RecommendationSerializer, 401: E401, 404: E404},
+    ),
+)
+class RecommendationViewSet(
+    mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet
+):
+    """Both roles read the recommendations and act on them (create the orders, dismiss)."""
+
+    permission_classes = [IsAuthenticatedStaff]
+    serializer_class = RecommendationSerializer
+    filterset_class = RecommendationFilter
+    search_fields = ["product__name", "product__reference"]
+    ordering_fields: list[str] = []
+
+    def _run(self) -> AnalyticsRun | None:
+        serializer = ForecastQuerySerializer(data=self.request.query_params)
+        serializer.is_valid(raise_exception=True)
+        run_id = serializer.validated_data.get("run")  # pyright: ignore[reportOptionalMemberAccess]
+        run = selectors.recommendation_run(run_id)
+        if run_id is not None and run is None:
+            raise ValidationError(
+                {"run": ["Aucun réapprovisionnement réussi pour cette exécution."]}
+            )
+        return run
+
+    def get_queryset(self) -> QuerySet[Recommendation]:  # pyright: ignore[reportIncompatibleMethodOverride]
+        queryset = selectors.recommendation_list()
+        if getattr(self, "swagger_fake_view", False) or self.action != "list":
+            return queryset
+        run = self._run()
+        if run is None:
+            return queryset.none()
+        queryset = queryset.filter(run=run)
+        if "status" not in self.request.query_params:
+            queryset = queryset.filter(status=RecommendationStatus.OPEN)
+        ordering = self.request.query_params.get("ordering", "")
+        fields = RECOMMENDATION_ORDERING.get(ordering.lstrip("-"))
+        if fields:
+            descending = ordering.startswith("-")
+            queryset = queryset.order_by(
+                *(
+                    F(name).desc(nulls_last=True) if descending else F(name).asc(nulls_last=True)
+                    for name in fields
+                ),
+                "pk",
+            )
+        return queryset
+
+    @extend_schema(
+        summary="Résumé du réapprovisionnement",
+        description="Commandes à passer aujourd'hui et leur coût estimé, recommandations à "
+        "traiter par priorité, budget d'achat (`null` sans budget) et simulation de la "
+        "politique sur les derniers mois (recommandée contre seuil actuel). `run_id` est "
+        "`null` avant la première exécution.",
+        tags=["Réapprovisionnement"],
+        parameters=[RECOMMENDATION_RUN_PARAMETER],
+        responses={200: RecommendationSummarySerializer, 400: E400, 401: E401},
+    )
+    @action(detail=False, methods=["get"], pagination_class=None, filterset_class=None)
+    def summary(self, request: Request) -> Response:
+        data = selectors.recommendation_summary(self._run())
+        return Response(RecommendationSummarySerializer(data).data)
+
+    @extend_schema(
+        summary="Créer les commandes",
+        description="Une commande `PENDING` par fournisseur principal, une ligne par "
+        "recommandation (quantité suggérée et prix du produit par défaut) ; chaque "
+        "recommandation passe à `ORDERED`. Tout ou rien.",
+        tags=["Réapprovisionnement"],
+        request=CreateOrdersSerializer,
+        responses={201: CreatedOrdersSerializer, 400: E400, 401: E401, 409: E409_STALE},
+    )
+    @action(
+        detail=False,
+        methods=["post"],
+        url_path="create-orders",
+        pagination_class=None,
+        filterset_class=None,
+    )
+    def create_orders(self, request: Request) -> Response:
+        serializer = CreateOrdersSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data: dict[str, Any] = serializer.validated_data  # pyright: ignore[reportAssignmentType]
+        orders = recommendations.create_orders(
+            items=[
+                recommendations.OrderItem(
+                    recommendation_id=item["recommendation"],
+                    quantity=item.get("quantity"),
+                    unit_cost=item.get("unit_cost"),
+                )
+                for item in data["items"]
+            ],
+            user=request.user,
+            expected_at=data.get("expected_at"),
+            notes=data.get("notes", ""),
+            request=request,
+        )
+        detailed = list(
+            purchase_order_list().filter(pk__in=[order.pk for order in orders]).order_by("pk")
+        )
+        return Response(
+            CreatedOrdersSerializer({"orders": detailed}).data, status=status.HTTP_201_CREATED
+        )
+
+    @extend_schema(
+        summary="Ignorer une recommandation",
+        description="Le motif est obligatoire et reste dans l'historique et le journal.",
+        tags=["Réapprovisionnement"],
+        request=DismissSerializer,
+        responses={
+            200: RecommendationSerializer,
+            400: E400,
+            401: E401,
+            404: E404,
+            409: OpenApiResponse(ErrorSerializer, description="Recommandation déjà traitée."),
+        },
+    )
+    @action(detail=True, methods=["post"], pagination_class=None, filterset_class=None)
+    def dismiss(self, request: Request, pk: str | None = None) -> Response:
+        recommendation = self.get_object()
+        serializer = DismissSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        recommendations.dismiss(
+            recommendation_id=recommendation.pk,
+            reason=serializer.validated_data["reason"].strip(),  # pyright: ignore[reportOptionalSubscript]
+            user=request.user,
+            request=request,
+        )
+        return Response(
+            RecommendationSerializer(selectors.recommendation_list().get(pk=recommendation.pk)).data
+        )

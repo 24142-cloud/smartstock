@@ -29,8 +29,8 @@ from apps.core.services import record_audit
 logger = logging.getLogger(__name__)
 
 #: Modules of an ``ALL`` chain, in order (each uses the results of the previous ones).
-#: Replenishment and anomalies join it with their own phase.
-CHAIN: tuple[str, ...] = (RunModule.ABC_XYZ, RunModule.FORECAST)
+#: Anomaly detection joins it with its own phase.
+CHAIN: tuple[str, ...] = (RunModule.ABC_XYZ, RunModule.FORECAST, RunModule.REPLENISHMENT)
 #: Modules an admin can launch.
 AVAILABLE_MODULES: tuple[str, ...] = (*CHAIN, RunModule.ALL)
 #: A run still queued or running after this long is considered lost (dead worker, broker
@@ -63,6 +63,15 @@ def default_parameters(overrides: dict[str, Any] | None = None) -> dict[str, Any
         "xyz_threshold_x": float(settings.xyz_threshold_x),
         "xyz_threshold_y": float(settings.xyz_threshold_y),
         "horizon_weeks": settings.forecast_horizon_weeks,
+        "service_level_a": float(settings.service_level_a),
+        "service_level_b": float(settings.service_level_b),
+        "service_level_c": float(settings.service_level_c),
+        "ordering_cost": float(settings.ordering_cost),
+        "holding_cost_rate": float(settings.holding_cost_rate),
+        "purchase_budget": None
+        if settings.purchase_budget is None
+        else float(settings.purchase_budget),
+        "simulation_months": settings.simulation_months,
     }
     parameters.update(overrides or {})
     return parameters
@@ -156,11 +165,12 @@ ModuleFunction = Callable[[AnalyticsRun], dict[str, Any] | None]
 
 
 def _module_function(module: str) -> ModuleFunction:
-    from apps.analytics.services import classification, forecasts
+    from apps.analytics.services import classification, forecasts, recommendations
 
     functions: dict[str, ModuleFunction] = {
         RunModule.ABC_XYZ: classification.run_abc_xyz,
         RunModule.FORECAST: forecasts.run_forecasts,
+        RunModule.REPLENISHMENT: recommendations.run_replenishment,
     }
     return functions[module]
 
@@ -284,6 +294,13 @@ def step_summary_text(module: str, summary: dict[str, Any]) -> str:
                 f"{fr.percent(summary['beats_naive_share'], 0)} d'entre eux"
             )
         return f"{text}."
+    if module == RunModule.REPLENISHMENT and "priorities" in summary:
+        priorities = summary["priorities"]
+        count = summary["products"]
+        return (
+            f"{_plural(count, 'recommandation')} ({fr.number(priorities['HIGH'])} en priorité "
+            f"haute) ; {_plural(summary['to_order'], 'commande')} à passer."
+        )
     return ""
 
 

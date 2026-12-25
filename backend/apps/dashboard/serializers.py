@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from rest_framework import serializers
 
-from apps.analytics.serializers import ClassificationSerializer
+from apps.analytics.serializers import ClassificationSerializer, RecommendationItemSerializer
 from apps.dashboard.selectors import CHART_PERIODS, TO_PROCESS_ITEMS
 from apps.inventory.serializers import (
     AlertProductSerializer,
@@ -109,6 +109,11 @@ class StockoutRisksGroupSerializer(serializers.Serializer):
     )
 
 
+class RecommendationsGroupSerializer(serializers.Serializer):
+    count = serializers.IntegerField()
+    items = RecommendationItemSerializer(many=True)
+
+
 class ToProcessSerializer(serializers.Serializer):
     open_alerts = OpenAlertsGroupSerializer()
     due_orders = DueOrdersGroupSerializer()
@@ -119,6 +124,10 @@ class ToProcessSerializer(serializers.Serializer):
     stockout_risks = StockoutRisksGroupSerializer(
         help_text="Produits dont le stock devrait s'épuiser avant la prochaine livraison "
         "(commande en cours, sinon une commande passée aujourd'hui)."
+    )
+    recommendations = RecommendationsGroupSerializer(
+        help_text="Commandes à passer : recommandations de priorité haute à traiter, de la "
+        "dernière exécution du réapprovisionnement."
     )
 
 

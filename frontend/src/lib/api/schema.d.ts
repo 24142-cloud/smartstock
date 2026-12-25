@@ -201,6 +201,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics/recommendations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recommandations de réapprovisionnement
+         * @description De la dernière exécution réussie (ou de `run`), à traiter (`OPEN`) par défaut ; triées par priorité, puis couverture la plus courte, puis classe ABC. `ordering` : `priority`, `suggested_date`, `estimated_cost`, `days_of_cover` (préfixe `-` : décroissant).
+         */
+        get: operations["analytics_recommendations_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/recommendations/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Détail d'une recommandation
+         * @description Both roles read the recommendations and act on them (create the orders, dismiss).
+         */
+        get: operations["analytics_recommendations_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/recommendations/{id}/dismiss/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ignorer une recommandation
+         * @description Le motif est obligatoire et reste dans l'historique et le journal.
+         */
+        post: operations["analytics_recommendations_dismiss_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/recommendations/create-orders/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Créer les commandes
+         * @description Une commande `PENDING` par fournisseur principal, une ligne par recommandation (quantité suggérée et prix du produit par défaut) ; chaque recommandation passe à `ORDERED`. Tout ou rien.
+         */
+        post: operations["analytics_recommendations_create_orders_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/recommendations/summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Résumé du réapprovisionnement
+         * @description Commandes à passer aujourd'hui et leur coût estimé, recommandations à traiter par priorité, budget d'achat (`null` sans budget) et simulation de la politique sur les derniers mois (recommandée contre seuil actuel). `run_id` est `null` avant la première exécution.
+         */
+        get: operations["analytics_recommendations_summary_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/analytics/runs/": {
         parameters: {
             query?: never;
@@ -216,7 +316,7 @@ export interface paths {
         put?: never;
         /**
          * Lancer une analyse
-         * @description Un module (`ABC_XYZ`, `FORECAST`) ou toute la chaîne (`ALL`). Réponse immédiate (202) avec l'exécution en attente ; le calcul se fait en arrière-plan. `parameters` peut surcharger `classification_months` (3 à 36) et `horizon_weeks` (1 à 12).
+         * @description Un module (`ABC_XYZ`, `FORECAST`, `REPLENISHMENT`) ou toute la chaîne (`ALL`). Réponse immédiate (202) avec l'exécution en attente ; le calcul se fait en arrière-plan. `parameters` peut surcharger `classification_months` (3 à 36), `horizon_weeks` (1 à 12) et `simulation_months` (1 à 18).
          */
         post: operations["analytics_runs_create"];
         delete?: never;
@@ -1130,6 +1230,8 @@ export interface components {
             /** Format: date-time */
             readonly resolved_at: string | null;
             readonly resolved_by: components["schemas"]["UserRef"] | null;
+            /** @description Recommandation à traiter du dernier réapprovisionnement pour ce produit : « Créer la commande » passe par elle. */
+            readonly open_recommendation_id: number | null;
         };
         AlertProduct: {
             readonly id: number;
@@ -1411,6 +1513,29 @@ export interface components {
              */
             readonly unit_price: string;
         };
+        CreateOrderItemRequest: {
+            recommendation: number;
+            /** @description Par défaut la quantité suggérée. */
+            quantity?: number | null;
+            /**
+             * Format: decimal
+             * @description Par défaut le prix unitaire du produit.
+             */
+            unit_cost?: string | null;
+        };
+        CreateOrdersRequest: {
+            items: components["schemas"]["CreateOrderItemRequest"][];
+            /**
+             * Format: date
+             * @description Par défaut aujourd'hui + délai effectif de chaque fournisseur.
+             */
+            expected_at?: string | null;
+            /** @default  */
+            notes: string;
+        };
+        CreatedOrders: {
+            orders: components["schemas"]["PurchaseOrderDetail"][];
+        };
         DashboardForecast: {
             run_id: number;
             /** Format: date-time */
@@ -1486,6 +1611,9 @@ export interface components {
          * @enum {string}
          */
         DemandProfileEnum: "SMOOTH" | "ERRATIC" | "INTERMITTENT" | "LUMPY" | "NO_DEMAND";
+        DismissRequest: {
+            reason: string;
+        };
         DueOrdersGroup: {
             count: number;
             /** @description Les 5 commandes en cours attendues aujourd'hui ou en retard, la plus ancienne date prévue d'abord. */
@@ -1896,6 +2024,11 @@ export interface components {
             /** @description Les 5 plus urgentes : ruptures d'abord, puis les plus récentes. */
             items: components["schemas"]["Alert"][];
         };
+        OrderLineRef: {
+            id: number;
+            order_id: number;
+            order_number: string;
+        };
         /**
          * @description * `PENDING` - En attente
          *     * `PARTIALLY_RECEIVED` - Partiellement reçue
@@ -2058,6 +2191,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["PurchaseOrder"][];
+        };
+        PaginatedRecommendationList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Recommendation"][];
         };
         PaginatedSupplierList: {
             /** @example 123 */
@@ -2352,6 +2500,13 @@ export interface components {
          * @enum {string}
          */
         PeriodEnum: "7d" | "30d" | "90d" | "12m";
+        /**
+         * @description * `HIGH` - Haute
+         *     * `MEDIUM` - Moyenne
+         *     * `LOW` - Basse
+         * @enum {string}
+         */
+        PriorityEnum: "HIGH" | "MEDIUM" | "LOW";
         /** @description Produit archivé au lieu d'être supprimé. */
         ProductArchived: {
             result: components["schemas"]["ResultEnum"];
@@ -2599,7 +2754,7 @@ export interface components {
             readonly unit_cost: string;
             /** Format: decimal */
             readonly line_total: string;
-            /** @description Recommandation d'origine (Phase 7 ; toujours vide d'ici là). */
+            /** @description Recommandation de réapprovisionnement d'origine. */
             readonly recommendation_id: number | null;
         };
         PurchaseOrderLineInputRequest: {
@@ -2642,6 +2797,190 @@ export interface components {
             line: number;
             /** @description Quantité reçue maintenant (0 = rien). */
             quantity: number;
+        };
+        Recommendation: {
+            readonly id: number;
+            readonly run_id: number;
+            readonly product: components["schemas"]["RecommendationProduct"];
+            /**
+             * Demande moyenne journalière
+             * Format: decimal
+             */
+            readonly avg_daily_demand: string;
+            /**
+             * Écart-type journalier
+             * Format: decimal
+             */
+            readonly demand_std_daily: string;
+            /**
+             * Délai moyen (jours)
+             * Format: decimal
+             */
+            readonly lead_time_mean_days: string;
+            /**
+             * Écart-type du délai
+             * Format: decimal
+             */
+            readonly lead_time_std_days: string;
+            /**
+             * Taux de service cible
+             * Format: decimal
+             */
+            readonly service_level: string;
+            /** Stock physique */
+            readonly on_hand: number;
+            /** À recevoir */
+            readonly pending_qty: number;
+            /** Position de stock */
+            readonly inventory_position: number;
+            /**
+             * Couverture (jours)
+             * Format: decimal
+             */
+            readonly days_of_cover: string | null;
+            /** Stock de sécurité */
+            readonly safety_stock: number;
+            /** Point de commande */
+            readonly reorder_point: number;
+            /** Quantité économique */
+            readonly eoq: number;
+            /** Quantité suggérée */
+            readonly suggested_qty: number;
+            /**
+             * Date de commande suggérée
+             * Format: date
+             */
+            readonly suggested_date: string;
+            /** Priorité */
+            readonly priority: components["schemas"]["PriorityEnum"];
+            readonly priority_display: string;
+            /**
+             * Coût estimé
+             * Format: decimal
+             */
+            readonly estimated_cost: string;
+            /** Dans le budget */
+            readonly within_budget: boolean | null;
+            /** Note budgétaire */
+            readonly budget_note: string;
+            /** Justification */
+            readonly rationale: string;
+            readonly simulation: components["schemas"]["Simulation"];
+            /** État */
+            readonly status: components["schemas"]["RecommendationStatusEnum"];
+            readonly status_display: string;
+            readonly decided_by: components["schemas"]["UserRef"] | null;
+            /**
+             * Décision
+             * Format: date-time
+             */
+            readonly decided_at: string | null;
+            /** Motif */
+            readonly dismiss_reason: string;
+            readonly purchase_order_line: components["schemas"]["OrderLineRef"] | null;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        RecommendationBudget: {
+            /** Format: decimal */
+            amount: string;
+            /**
+             * Format: decimal
+             * @description Coût des commandes retenues dans le budget (ignorées exclues).
+             */
+            used: string;
+            /** Format: decimal */
+            remaining: string;
+            /** @description Commandes à passer restées hors budget (encore à traiter). */
+            excluded_count: number;
+        };
+        /** @description A recommendation in the dashboard « À traiter » list. */
+        RecommendationItem: {
+            readonly id: number;
+            readonly product: components["schemas"]["RecommendationProduct"];
+            /** Priorité */
+            readonly priority: components["schemas"]["PriorityEnum"];
+            readonly priority_display: string;
+            /** Quantité suggérée */
+            readonly suggested_qty: number;
+            /**
+             * Date de commande suggérée
+             * Format: date
+             */
+            readonly suggested_date: string;
+            /**
+             * Coût estimé
+             * Format: decimal
+             */
+            readonly estimated_cost: string;
+            /**
+             * Couverture (jours)
+             * Format: decimal
+             */
+            readonly days_of_cover: string | null;
+            /**
+             * Délai moyen (jours)
+             * Format: decimal
+             */
+            readonly lead_time_mean_days: string;
+            /** Justification */
+            readonly rationale: string;
+        };
+        RecommendationPriorities: {
+            HIGH: number;
+            MEDIUM: number;
+            LOW: number;
+        };
+        /**
+         * @description The product of a recommendation (read from the recommendation: its ABC class is
+         *     the latest one, annotated by the selector).
+         */
+        RecommendationProduct: {
+            id: number;
+            reference: string;
+            name: string;
+            category: string;
+            abc_class: string | null;
+            /** Format: decimal */
+            unit_price: string;
+            quantity: number;
+            min_threshold: number;
+            is_active: boolean;
+            supplier: components["schemas"]["RecommendationSupplier"];
+        };
+        /**
+         * @description * `OPEN` - À traiter
+         *     * `ORDERED` - Commandée
+         *     * `DISMISSED` - Ignorée
+         * @enum {string}
+         */
+        RecommendationStatusEnum: "OPEN" | "ORDERED" | "DISMISSED";
+        RecommendationSummary: {
+            run_id: number | null;
+            /** Format: date-time */
+            generated_at: string | null;
+            /** @description Recommandations à traiter dont la date suggérée est aujourd'hui ou passée. */
+            to_order_count: number;
+            open_count: number;
+            high_priority_count: number;
+            /** @description Recommandations à traiter. */
+            priorities: components["schemas"]["RecommendationPriorities"];
+            /**
+             * Format: decimal
+             * @description Coût des commandes à passer aujourd'hui.
+             */
+            total_estimated_cost: string;
+            budget: components["schemas"]["RecommendationBudget"] | null;
+            simulation: components["schemas"]["SimulationSummary"] | null;
+            explanations: string[];
+        };
+        RecommendationSupplier: {
+            id: number;
+            name: string;
+        };
+        RecommendationsGroup: {
+            count: number;
+            items: components["schemas"]["RecommendationItem"][];
         };
         RefreshRequest: {
             refresh: string;
@@ -2730,10 +3069,11 @@ export interface components {
         /**
          * @description * `ABC_XYZ` - Classification ABC/XYZ
          *     * `FORECAST` - Prévisions
+         *     * `REPLENISHMENT` - Réapprovisionnement
          *     * `ALL` - Toutes les analyses
          * @enum {string}
          */
-        RunCreateModuleEnum: "ABC_XYZ" | "FORECAST" | "ALL";
+        RunCreateModuleEnum: "ABC_XYZ" | "FORECAST" | "REPLENISHMENT" | "ALL";
         RunCreateRequest: {
             module: components["schemas"]["RunCreateModuleEnum"];
             parameters?: components["schemas"]["RunParametersRequest"];
@@ -2753,6 +3093,8 @@ export interface components {
             classification_months?: number;
             /** @description Horizon des prévisions, en semaines (1 à 12). */
             horizon_weeks?: number;
+            /** @description Période rejouée par la simulation du réapprovisionnement, en mois (1 à 18). */
+            simulation_months?: number;
         };
         /**
          * @description * `QUEUED` - En attente
@@ -2807,6 +3149,70 @@ export interface components {
         };
         SetPasswordRequest: {
             new_password: string;
+        };
+        Simulation: {
+            months: number;
+            /** Format: date */
+            start: string | null;
+            /** Format: date */
+            end: string | null;
+            lead_days: number;
+            start_stock: number;
+            lead_time_source: components["schemas"]["LeadTimeSourceEnum"];
+            /** Format: decimal */
+            z: string;
+            sentence: string;
+            recommended: components["schemas"]["SimulationPolicy"];
+            current: components["schemas"]["SimulationPolicy"];
+            daily: components["schemas"]["SimulationDay"][];
+        };
+        SimulationDay: {
+            /** Format: date */
+            date: string;
+            recommended: number;
+            current: number;
+        };
+        SimulationPolicy: {
+            /** @description Point de commande (recommandée, le dernier calculé) ou seuil minimal. */
+            trigger: number;
+            /** @description Quantité commandée à chaque fois. */
+            order_qty: number;
+            stockout_days: number;
+            /** Format: decimal */
+            fill_rate: string;
+            demand: number;
+            served: number;
+            orders: number;
+            /** Format: decimal */
+            avg_stock_value: string;
+            /** Format: decimal */
+            holding_cost: string;
+            /** Format: decimal */
+            ordering_cost: string;
+            /** Format: decimal */
+            total_cost: string;
+        };
+        SimulationSummary: {
+            products: number;
+            months: number;
+            /** @description Produits avec moins de jours de rupture que le seuil actuel. */
+            fewer_stockouts: number;
+            recommended: components["schemas"]["SimulationTotals"];
+            current: components["schemas"]["SimulationTotals"];
+        };
+        SimulationTotals: {
+            stockout_days: number;
+            /** Format: decimal */
+            fill_rate: string;
+            /** Format: decimal */
+            avg_stock_value: string;
+            /** Format: decimal */
+            holding_cost: string;
+            /** Format: decimal */
+            ordering_cost: string;
+            /** Format: decimal */
+            total_cost: string;
+            orders: number;
         };
         /** @description Stock en fin de journée sur la période, reconstruit depuis les mouvements. */
         StockHistory: {
@@ -3076,6 +3482,8 @@ export interface components {
             watch_products: components["schemas"]["WatchProductsGroup"];
             /** @description Produits dont le stock devrait s'épuiser avant la prochaine livraison (commande en cours, sinon une commande passée aujourd'hui). */
             stockout_risks: components["schemas"]["StockoutRisksGroup"];
+            /** @description Commandes à passer : recommandations de priorité haute à traiter, de la dernière exécution du réapprovisionnement. */
+            recommendations: components["schemas"]["RecommendationsGroup"];
         };
         TokenPair: {
             access: string;
@@ -3638,6 +4046,243 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ForecastSummary"];
+                };
+            };
+            /** @description Données invalides. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    analytics_recommendations_list: {
+        parameters: {
+            query?: {
+                /** @description Classes ABC : A, B, C. */
+                abc_class?: string[];
+                /** @description Catégories. */
+                category?: number[];
+                /** @description Date de commande suggérée au plus tard ce jour (`AAAA-MM-JJ`). */
+                due_before?: string;
+                /** @description Quel champ utiliser pour classer les résultats. */
+                ordering?: string;
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+                /** @description Nombre de résultats à retourner par page. */
+                page_size?: number;
+                /** @description Priorités : HIGH, MEDIUM, LOW. */
+                priority?: string[];
+                /** @description Produits. */
+                product?: number[];
+                /** @description Exécution de réapprovisionnement (défaut : la dernière réussie). */
+                run?: number;
+                /** @description Un terme de recherche. */
+                search?: string;
+                /** @description États : OPEN, ORDERED, DISMISSED (défaut : `OPEN`). */
+                status?: string[];
+                /** @description Fournisseurs. */
+                supplier?: number[];
+                within_budget?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedRecommendationList"];
+                };
+            };
+        };
+    };
+    analytics_recommendations_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) valeur entière unique identifiant ce(cette) recommandation. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recommendation"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    analytics_recommendations_dismiss_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) valeur entière unique identifiant ce(cette) recommandation. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DismissRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recommendation"];
+                };
+            };
+            /** @description Données invalides. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Recommandation déjà traitée. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    analytics_recommendations_create_orders_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateOrdersRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedOrders"];
+                };
+            };
+            /** @description Données invalides. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Une recommandation n'est plus à traiter (déjà commandée ou ignorée, ou remplacée par une exécution plus récente), ou un produit / fournisseur est archivé : aucune commande n'est créée. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    analytics_recommendations_summary_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Exécution de réapprovisionnement (défaut : la dernière réussie). */
+                run?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecommendationSummary"];
                 };
             };
             /** @description Données invalides. */

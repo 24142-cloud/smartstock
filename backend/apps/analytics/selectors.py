@@ -7,9 +7,24 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
-from django.db.models import Count, DecimalField, F, FloatField, Prefetch, Q, QuerySet, Sum
+from django.db.models import (
+    Case,
+    Count,
+    DecimalField,
+    F,
+    FloatField,
+    IntegerField,
+    OuterRef,
+    Prefetch,
+    Q,
+    QuerySet,
+    Subquery,
+    Sum,
+    Value,
+    When,
+)
 from django.db.models.fields.json import KT
-from django.db.models.functions import Cast
+from django.db.models.functions import Cast, Coalesce
 from django.utils import timezone
 
 from apps.analytics.models import (
@@ -17,6 +32,8 @@ from apps.analytics.models import (
     AnalyticsRun,
     Forecast,
     ProductClassification,
+    Recommendation,
+    RecommendationStatus,
     RunModule,
     RunStatus,
 )
@@ -530,3 +547,128 @@ def dashboard_forecast(
         "stockout_risk_count": risk_count,
         "explanation": sentence,
     }
+
+
+# ─── Recommendations ──────────────────────────────────────────────────
+
+#: Default order of the recommendations: priority, then the shortest cover, then value.
+PRIORITY_RANK = Case(
+    When(priority="HIGH", then=Value(0)),
+    When(priority="MEDIUM", then=Value(1)),
+    default=Value(2),
+    output_field=IntegerField(),
+)
+ABC_RANK = Case(
+    When(abc_class="A", then=Value(0)),
+    When(abc_class="B", then=Value(1)),
+    default=Value(2),
+    output_field=IntegerField(),
+)
+
+
+def recommendation_run(run_id: int | None) -> AnalyticsRun | None:
+    """The replenishment run asked for (``?run=``), or the latest successful one."""
+    if run_id is None:
+        return latest_run(RunModule.REPLENISHMENT)
+    return AnalyticsRun.objects.filter(
+        pk=run_id, module=RunModule.REPLENISHMENT, status=RunStatus.SUCCESS
+    ).first()
+
+
+def recommendation_list() -> QuerySet[Recommendation]:
+    """Recommendations with their product, supplier, order line and decision maker, the
+    product's latest ABC class and the ranks of the default order, in one query."""
+    from apps.catalog.selectors import latest_class
+
+    return (
+        Recommendation.objects.select_related(
+            "product",
+            "product__supplier",
+            "product__category",
+            "decided_by",
+            "purchase_order_line__order",
+        )
+        .annotate(abc_class=latest_class("abc_class"))
+        .annotate(priority_rank=PRIORITY_RANK, abc_rank=ABC_RANK)
+        .order_by("priority_rank", F("days_of_cover").asc(nulls_last=True), "abc_rank", "pk")
+    )
+
+
+def recommendation_summary(run: AnalyticsRun | None, today: date | None = None) -> dict[str, Any]:
+    """The summary bar of /reapprovisionnement: what to order today and what it costs,
+    the open recommendations by priority, the budget and the simulation of the run."""
+    today = today or timezone.localdate()
+    empty = {"HIGH": 0, "MEDIUM": 0, "LOW": 0}
+    if run is None:
+        return {
+            "run_id": None, "generated_at": None, "to_order_count": 0, "open_count": 0,
+            "high_priority_count": 0, "priorities": empty,
+            "total_estimated_cost": Decimal(0), "budget": None, "simulation": None,
+            "explanations": [],
+        }  # fmt: skip
+    rows = Recommendation.objects.filter(run=run, status=RecommendationStatus.OPEN)
+    due = rows.filter(suggested_date__lte=today)
+    counts = dict(rows.values_list("priority").annotate(count=Count("id")))
+    budget = run.summary.get("budget")
+    if budget is not None:
+        within = Recommendation.objects.filter(run=run, within_budget=True).exclude(
+            status=RecommendationStatus.DISMISSED
+        )
+        used = within.aggregate(
+            total=Coalesce(
+                Sum("estimated_cost"),
+                Value(Decimal(0)),
+                output_field=DecimalField(max_digits=16, decimal_places=2),
+            )
+        )["total"]
+        amount = Decimal(budget["amount"])
+        budget = {
+            "amount": amount,
+            "used": used,
+            "remaining": amount - used,
+            "excluded_count": rows.filter(within_budget=False).count(),
+        }
+    return {
+        "run_id": run.pk,
+        "generated_at": run.finished_at,
+        "to_order_count": due.count(),
+        "open_count": rows.count(),
+        "high_priority_count": counts.get("HIGH", 0),
+        "priorities": {key: counts.get(key, 0) for key in empty},
+        "total_estimated_cost": due.aggregate(
+            total=Coalesce(
+                Sum("estimated_cost"),
+                Value(Decimal(0)),
+                output_field=DecimalField(max_digits=16, decimal_places=2),
+            )
+        )["total"],
+        "budget": budget,
+        "simulation": run.summary.get("simulation"),
+        "explanations": run.summary.get("explanations", []),
+    }
+
+
+def urgent_recommendations(limit: int) -> dict[str, Any]:
+    """The open HIGH-priority recommendations of the latest run (dashboard « À traiter »)."""
+    run = latest_run(RunModule.REPLENISHMENT)
+    if run is None:
+        return {"count": 0, "items": []}
+    rows = recommendation_list().filter(run=run, status=RecommendationStatus.OPEN, priority="HIGH")
+    return {"count": rows.count(), "items": list(rows[:limit])}
+
+
+def open_recommendation_id() -> Subquery:
+    """The open recommendation of the latest replenishment run for ``OuterRef("product")``
+    (alerts: « Créer la commande » goes through it)."""
+    latest = (
+        AnalyticsRun.objects.filter(module=RunModule.REPLENISHMENT, status=RunStatus.SUCCESS)
+        .order_by("-finished_at", "-pk")
+        .values("pk")[:1]
+    )
+    return Subquery(
+        Recommendation.objects.filter(
+            product=OuterRef("product"),
+            run=Subquery(latest),
+            status=RecommendationStatus.OPEN,
+        ).values("pk")[:1]
+    )

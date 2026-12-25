@@ -82,8 +82,9 @@ def summary(now: datetime | None = None) -> dict[str, Any]:
     « Produits à surveiller » = cells AY, AZ, BZ and the class changes of the latest
     ABC/XYZ classification; « Risque de rupture » = products whose stock should run out
     before their next delivery, by the latest forecast; ``forecast_summary`` = the next
-    4 weeks against the last 4. Recommendations and high-risk anomalies join it with
-    their analytics modules.
+    4 weeks against the last 4; « Commandes à passer » = the open high-priority
+    recommendations of the latest replenishment run. High-risk anomalies join it with
+    their analytics module.
     """
     from apps.analytics import selectors as analytics
 
@@ -162,6 +163,7 @@ def summary(now: datetime | None = None) -> dict[str, Any]:
             },
             "watch_products": watch_products(),
             "stockout_risks": {**risks, "items": risks["items"][:TO_PROCESS_ITEMS]},
+            "recommendations": analytics.urgent_recommendations(TO_PROCESS_ITEMS),
         },
         "forecast_summary": analytics.dashboard_forecast(today, risk_count=risks["count"]),
         "recent_movements": list(

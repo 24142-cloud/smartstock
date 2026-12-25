@@ -1,9 +1,13 @@
-"""Serializers of analytics runs and ABC/XYZ classifications (``endpoints.md`` § 11)."""
+"""Serializers of analytics runs, classifications, forecasts and recommendations
+(``endpoints.md`` § 11)."""
 
 from __future__ import annotations
 
+from datetime import timedelta
+from decimal import Decimal
 from typing import Any
 
+from django.utils import timezone
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
@@ -12,6 +16,7 @@ from apps.analytics.models import (
     DemandProfile,
     Forecast,
     ProductClassification,
+    Recommendation,
     RunModule,
     TrendDirection,
 )
@@ -19,7 +24,11 @@ from apps.analytics.selectors import accuracy
 from apps.analytics.services.abc_xyz import ADVICE
 from apps.analytics.services.runs import AVAILABLE_MODULES, explanations, summary_text
 from apps.catalog.models import Product
-from apps.inventory.serializers import UserRefSerializer
+from apps.inventory.serializers import (
+    MAX_DELIVERY_DAYS,
+    PurchaseOrderDetailSerializer,
+    UserRefSerializer,
+)
 
 
 class RunTextMixin(serializers.Serializer):
@@ -106,6 +115,12 @@ class RunParametersSerializer(serializers.Serializer):
         max_value=12,
         required=False,
         help_text="Horizon des prévisions, en semaines (1 à 12).",
+    )
+    simulation_months = serializers.IntegerField(
+        min_value=1,
+        max_value=18,
+        required=False,
+        help_text="Période rejouée par la simulation du réapprovisionnement, en mois (1 à 18).",
     )
 
 
@@ -556,3 +571,289 @@ def feature_label(name: str) -> str:
         "rolling_max": f"Maximum des {weeks} précédentes",
     }
     return labels.get(kind, name)
+
+
+# ─── Recommendations ──────────────────────────────────────────────────
+
+
+class RecommendationSupplierSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+
+
+class RecommendationProductSerializer(serializers.Serializer):
+    """The product of a recommendation (read from the recommendation: its ABC class is
+    the latest one, annotated by the selector)."""
+
+    id = serializers.IntegerField(source="product.id")
+    reference = serializers.CharField(source="product.reference")
+    name = serializers.CharField(source="product.name")
+    category = serializers.CharField(source="product.category.name")
+    abc_class = serializers.CharField(allow_null=True)
+    unit_price = serializers.DecimalField(
+        source="product.unit_price", max_digits=12, decimal_places=2
+    )
+    quantity = serializers.IntegerField(source="product.quantity")
+    min_threshold = serializers.IntegerField(source="product.min_threshold")
+    is_active = serializers.BooleanField(source="product.is_active")
+    supplier = RecommendationSupplierSerializer(source="product.supplier")
+
+
+class SimulationPolicySerializer(serializers.Serializer):
+    trigger = serializers.IntegerField(
+        help_text="Point de commande (recommandée, le dernier calculé) ou seuil minimal."
+    )
+    order_qty = serializers.IntegerField(help_text="Quantité commandée à chaque fois.")
+    stockout_days = serializers.IntegerField()
+    fill_rate = serializers.DecimalField(max_digits=4, decimal_places=3)
+    demand = serializers.IntegerField()
+    served = serializers.IntegerField()
+    orders = serializers.IntegerField()
+    avg_stock_value = serializers.DecimalField(max_digits=14, decimal_places=2)
+    holding_cost = serializers.DecimalField(max_digits=14, decimal_places=2)
+    ordering_cost = serializers.DecimalField(max_digits=14, decimal_places=2)
+    total_cost = serializers.DecimalField(max_digits=14, decimal_places=2)
+
+
+class SimulationDaySerializer(serializers.Serializer):
+    date = serializers.DateField()
+    recommended = serializers.IntegerField()
+    current = serializers.IntegerField()
+
+
+class SimulationSerializer(serializers.Serializer):
+    months = serializers.IntegerField()
+    start = serializers.DateField(allow_null=True)
+    end = serializers.DateField(allow_null=True)
+    lead_days = serializers.IntegerField()
+    start_stock = serializers.IntegerField()
+    lead_time_source = serializers.ChoiceField(
+        choices=[("HISTORY", "Mesuré"), ("DECLARED", "Déclaré")]
+    )
+    z = serializers.DecimalField(max_digits=4, decimal_places=2)
+    sentence = serializers.CharField()
+    recommended = SimulationPolicySerializer()
+    current = SimulationPolicySerializer()
+    daily = SimulationDaySerializer(many=True)
+
+
+class OrderLineRefSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    order_id = serializers.IntegerField()
+    order_number = serializers.CharField()
+
+
+class RecommendationSerializer(serializers.ModelSerializer):
+    run_id = serializers.IntegerField(read_only=True)
+    product = RecommendationProductSerializer(source="*", read_only=True)
+    priority_display = serializers.CharField(source="get_priority_display", read_only=True)
+    status_display = serializers.CharField(source="get_status_display", read_only=True)
+    decided_by = UserRefSerializer(read_only=True, allow_null=True)
+    simulation = SimulationSerializer(read_only=True)
+    purchase_order_line = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Recommendation
+        fields = [
+            "id",
+            "run_id",
+            "product",
+            "avg_daily_demand",
+            "demand_std_daily",
+            "lead_time_mean_days",
+            "lead_time_std_days",
+            "service_level",
+            "on_hand",
+            "pending_qty",
+            "inventory_position",
+            "days_of_cover",
+            "safety_stock",
+            "reorder_point",
+            "eoq",
+            "suggested_qty",
+            "suggested_date",
+            "priority",
+            "priority_display",
+            "estimated_cost",
+            "within_budget",
+            "budget_note",
+            "rationale",
+            "simulation",
+            "status",
+            "status_display",
+            "decided_by",
+            "decided_at",
+            "dismiss_reason",
+            "purchase_order_line",
+            "created_at",
+        ]
+        read_only_fields = fields
+
+    @extend_schema_field(OrderLineRefSerializer(allow_null=True))
+    def get_purchase_order_line(self, recommendation: Recommendation) -> dict[str, Any] | None:
+        line = getattr(recommendation, "purchase_order_line", None)
+        if line is None:
+            return None
+        return {"id": line.pk, "order_id": line.order_id, "order_number": line.order.number}
+
+
+class RecommendationItemSerializer(serializers.ModelSerializer):
+    """A recommendation in the dashboard « À traiter » list."""
+
+    product = RecommendationProductSerializer(source="*", read_only=True)
+    priority_display = serializers.CharField(source="get_priority_display", read_only=True)
+
+    class Meta:
+        model = Recommendation
+        fields = [
+            "id",
+            "product",
+            "priority",
+            "priority_display",
+            "suggested_qty",
+            "suggested_date",
+            "estimated_cost",
+            "days_of_cover",
+            "lead_time_mean_days",
+            "rationale",
+        ]
+        read_only_fields = fields
+
+
+class RecommendationPrioritiesSerializer(serializers.Serializer):
+    HIGH = serializers.IntegerField()
+    MEDIUM = serializers.IntegerField()
+    LOW = serializers.IntegerField()
+
+
+class RecommendationBudgetSerializer(serializers.Serializer):
+    amount = serializers.DecimalField(max_digits=14, decimal_places=2)
+    used = serializers.DecimalField(
+        max_digits=14,
+        decimal_places=2,
+        help_text="Coût des commandes retenues dans le budget (ignorées exclues).",
+    )
+    remaining = serializers.DecimalField(max_digits=14, decimal_places=2)
+    excluded_count = serializers.IntegerField(
+        help_text="Commandes à passer restées hors budget (encore à traiter)."
+    )
+
+
+class SimulationTotalsSerializer(serializers.Serializer):
+    stockout_days = serializers.IntegerField()
+    fill_rate = serializers.DecimalField(max_digits=4, decimal_places=3)
+    avg_stock_value = serializers.DecimalField(max_digits=16, decimal_places=2)
+    holding_cost = serializers.DecimalField(max_digits=16, decimal_places=2)
+    ordering_cost = serializers.DecimalField(max_digits=16, decimal_places=2)
+    total_cost = serializers.DecimalField(max_digits=16, decimal_places=2)
+    orders = serializers.IntegerField()
+
+
+class SimulationSummarySerializer(serializers.Serializer):
+    products = serializers.IntegerField()
+    months = serializers.IntegerField()
+    fewer_stockouts = serializers.IntegerField(
+        help_text="Produits avec moins de jours de rupture que le seuil actuel."
+    )
+    recommended = SimulationTotalsSerializer()
+    current = SimulationTotalsSerializer()
+
+
+class RecommendationSummarySerializer(serializers.Serializer):
+    run_id = serializers.IntegerField(allow_null=True)
+    generated_at = serializers.DateTimeField(allow_null=True)
+    to_order_count = serializers.IntegerField(
+        help_text="Recommandations à traiter dont la date suggérée est aujourd'hui ou passée."
+    )
+    open_count = serializers.IntegerField()
+    high_priority_count = serializers.IntegerField()
+    priorities = RecommendationPrioritiesSerializer(help_text="Recommandations à traiter.")
+    total_estimated_cost = serializers.DecimalField(
+        max_digits=16, decimal_places=2, help_text="Coût des commandes à passer aujourd'hui."
+    )
+    budget = RecommendationBudgetSerializer(allow_null=True)
+    simulation = SimulationSummarySerializer(allow_null=True)
+    explanations = serializers.ListField(child=serializers.CharField())
+
+
+class CreateOrderItemSerializer(serializers.Serializer):
+    recommendation = serializers.IntegerField(
+        min_value=1, error_messages={"required": "Choisissez une recommandation."}
+    )
+    quantity = serializers.IntegerField(
+        min_value=1,
+        max_value=1_000_000,
+        required=False,
+        allow_null=True,
+        help_text="Par défaut la quantité suggérée.",
+        error_messages={
+            "min_value": "La quantité doit être au moins 1.",
+            "max_value": "La quantité ne peut pas dépasser 1 000 000.",
+            "invalid": "Saisissez un nombre entier.",
+        },
+    )
+    unit_cost = serializers.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        min_value=Decimal("0"),
+        required=False,
+        allow_null=True,
+        help_text="Par défaut le prix unitaire du produit.",
+        error_messages={
+            "min_value": "Le coût ne peut pas être négatif.",
+            "invalid": "Saisissez un montant, par exemple 410 ou 410.50.",
+            "max_decimal_places": "Deux décimales au plus.",
+            "max_digits": "Montant trop grand.",
+        },
+    )
+
+
+class CreateOrdersSerializer(serializers.Serializer):
+    items = CreateOrderItemSerializer(
+        many=True,
+        max_length=100,  # pyright: ignore[reportCallIssue]
+        error_messages={
+            "required": "Sélectionnez au moins une recommandation.",
+            "max_length": "100 recommandations au plus à la fois.",
+        },
+    )
+    expected_at = serializers.DateField(
+        required=False,
+        allow_null=True,
+        help_text="Par défaut aujourd'hui + délai effectif de chaque fournisseur.",
+    )
+    notes = serializers.CharField(required=False, allow_blank=True, max_length=2000, default="")
+
+    def validate_items(self, value: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        if not value:
+            raise serializers.ValidationError("Sélectionnez au moins une recommandation.")
+        ids = [item["recommendation"] for item in value]
+        if len(set(ids)) != len(ids):
+            raise serializers.ValidationError("Une recommandation figure deux fois.")
+        return value
+
+    def validate_expected_at(self, value: Any) -> Any:
+        if value is None:
+            return value
+        if value < timezone.localdate():
+            raise serializers.ValidationError("La livraison prévue ne peut pas être passée.")
+        if value > timezone.localdate() + timedelta(days=MAX_DELIVERY_DAYS):
+            raise serializers.ValidationError(
+                "La livraison prévue ne peut pas être à plus d'un an."
+            )
+        return value
+
+
+class CreatedOrdersSerializer(serializers.Serializer):
+    orders = PurchaseOrderDetailSerializer(many=True)
+
+
+class DismissSerializer(serializers.Serializer):
+    reason = serializers.CharField(
+        max_length=500,
+        error_messages={
+            "required": "Indiquez pourquoi cette recommandation est ignorée.",
+            "blank": "Indiquez pourquoi cette recommandation est ignorée.",
+            "max_length": "500 caractères au plus.",
+        },
+    )

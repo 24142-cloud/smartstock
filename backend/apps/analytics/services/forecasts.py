@@ -42,7 +42,7 @@ def as_of(run: AnalyticsRun) -> date:
     return date.fromisoformat(value) if value else timezone.localdate()
 
 
-def _peak_memory_mb() -> float:
+def peak_memory_mb() -> float:
     """Peak resident memory of this process (Linux: ``ru_maxrss`` in KiB)."""
     return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1)
 
@@ -251,7 +251,7 @@ def run_forecasts(run: AnalyticsRun) -> dict[str, Any] | None:
         done=len(done) + len(batch),
         total=len(panel),
         batches=int(progress.get("batches", 0)) + (1 if batch else 0),
-        peak_memory_mb=max(float(progress.get("peak_memory_mb", 0.0)), _peak_memory_mb()),
+        peak_memory_mb=max(float(progress.get("peak_memory_mb", 0.0)), peak_memory_mb()),
     )
     if len(remaining) > len(batch):
         run.summary = {"progress": progress}

@@ -260,8 +260,10 @@ class PurchaseOrderLineSerializer(serializers.ModelSerializer):
     product = ProductRefSerializer(read_only=True)
     remaining_qty = serializers.IntegerField(read_only=True)
     line_total = serializers.SerializerMethodField()
-    recommendation_id = serializers.SerializerMethodField(
-        help_text="Recommandation d'origine (Phase 7 ; toujours vide d'ici là)."
+    recommendation_id = serializers.IntegerField(
+        read_only=True,
+        allow_null=True,
+        help_text="Recommandation de réapprovisionnement d'origine.",
     )
 
     class Meta:
@@ -281,9 +283,6 @@ class PurchaseOrderLineSerializer(serializers.ModelSerializer):
     @extend_schema_field(serializers.DecimalField(max_digits=14, decimal_places=2))
     def get_line_total(self, line: PurchaseOrderLine) -> str:
         return f"{line.quantity * line.unit_cost:.2f}"
-
-    def get_recommendation_id(self, line: PurchaseOrderLine) -> int | None:
-        return None
 
 
 class PurchaseOrderDetailSerializer(PurchaseOrderSerializer):
@@ -617,6 +616,12 @@ class AlertSerializer(serializers.ModelSerializer):
     product = AlertProductSerializer(read_only=True)
     type_display = serializers.CharField(source="get_type_display", read_only=True)
     resolved_by = UserRefSerializer(read_only=True, allow_null=True)
+    open_recommendation_id = serializers.IntegerField(
+        read_only=True,
+        allow_null=True,
+        help_text="Recommandation à traiter du dernier réapprovisionnement pour ce produit : "
+        "« Créer la commande » passe par elle.",
+    )
 
     class Meta:
         model = Alert
@@ -630,6 +635,7 @@ class AlertSerializer(serializers.ModelSerializer):
             "created_at",
             "resolved_at",
             "resolved_by",
+            "open_recommendation_id",
         ]
         read_only_fields = fields
 

@@ -175,11 +175,9 @@ class PurchaseOrder(models.Model):
 
 
 class PurchaseOrderLine(models.Model):
-    """One product of an order. ``quantity_received`` is the sum of its linked entries.
-
-    ``recommendation`` (the replenishment recommendation it comes from) arrives with the
-    analytics models (Phase 7).
-    """
+    """One product of an order. ``quantity_received`` is the sum of its linked entries;
+    ``recommendation`` is the replenishment recommendation it comes from (one line at most
+    per recommendation)."""
 
     order = models.ForeignKey(PurchaseOrder, on_delete=models.CASCADE, related_name="lines")
     product = models.ForeignKey(
@@ -188,6 +186,13 @@ class PurchaseOrderLine(models.Model):
     quantity = models.PositiveIntegerField()
     quantity_received = models.PositiveIntegerField(default=0)
     unit_cost = models.DecimalField(max_digits=12, decimal_places=2)
+    recommendation = models.OneToOneField(
+        "analytics.Recommendation",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="purchase_order_line",
+    )
 
     class Meta:
         verbose_name = "ligne de commande"

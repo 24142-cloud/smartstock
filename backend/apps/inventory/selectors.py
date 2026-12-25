@@ -51,8 +51,13 @@ def movement_list() -> QuerySet[StockMovement]:
 
 
 def alert_list() -> QuerySet[Alert]:
-    """Alerts with their product and the user who closed them."""
-    return Alert.objects.select_related("product", "resolved_by")
+    """Alerts with their product, the user who closed them and the product's open
+    replenishment recommendation (``open_recommendation_id``)."""
+    from apps.analytics.selectors import open_recommendation_id
+
+    return Alert.objects.select_related("product", "resolved_by").annotate(
+        open_recommendation_id=open_recommendation_id()
+    )
 
 
 def stock_inconsistencies() -> list[dict[str, Any]]:

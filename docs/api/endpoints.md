@@ -370,7 +370,7 @@ Une commande concerne **un fournisseur** et porte **une ou plusieurs lignes** (u
 
 Valeurs par défaut : `unit_cost` = `unit_price` du produit ; `expected_at` = aujourd'hui + délai effectif du fournisseur. Le numéro `CMD-AAAA-NNNN` est attribué par le service. Erreur de ligne : `errors` indexé par position, ex. `{"lines": {"1": {"product": ["Ce produit n'est pas fourni par Société Mauritanienne de Distribution."]}}}`.
 
-Le numéro suit une séquence annuelle (`CMD-2026-0001`, puis `CMD-2027-0001` au 1er janvier). `expected_at` ne peut pas être passée à la création, ni antérieure à la date de commande en modification, ni à plus d'un an (comme le plus long délai fournisseur) ; `notes` et `expected_at` se modifient tant que la commande est en cours, `lines` tant qu'elle est `PENDING`. `recommendation_id` arrive avec les recommandations (Phase 7) ; d'ici là il vaut toujours `null`.
+Le numéro suit une séquence annuelle (`CMD-2026-0001`, puis `CMD-2027-0001` au 1er janvier). `expected_at` ne peut pas être passée à la création, ni antérieure à la date de commande en modification, ni à plus d'un an (comme le plus long délai fournisseur) ; `notes` et `expected_at` se modifient tant que la commande est en cours, `lines` tant qu'elle est `PENDING`. `recommendation_id` est la recommandation de réapprovisionnement d'origine (`create-orders`), `null` pour une commande saisie à la main.
 
 Réception (`receive`) : une quantité par ligne, partielle autorisée ; `received_at` (par défaut maintenant) suit la règle des mouvements (au plus 7 jours dans le passé, jamais dans le futur) et ne peut pas précéder `ordered_at` (à la minute près : le formulaire n'a pas de secondes) ; l'interface ne l'envoie pas quand la date et l'heure proposées sont gardées ; `comment` (par défaut « Réception de la commande CMD-… ») est repris sur chaque entrée ; les lignes absentes ou à 0 ne sont pas reçues. Chaque ligne reçue crée un mouvement `IN` lié (`purchase_order_line`) par `record_movement` et incrémente `quantity_received` ; le statut est recalculé ; `received_at` est fixé quand la dernière ligne est complète. Tout se fait dans une transaction. L'annulation d'une commande `PARTIALLY_RECEIVED` annule les restes ; les quantités reçues restent en stock. Le motif est ajouté aux remarques (« Annulation : … »).
 
@@ -413,7 +413,7 @@ Cahier §5.6, §4 (« Recevoir les alertes de stock faible »).
 | GET | `alerts/{id}/` | Tous | — | `Alert` | 200 ; 404 |
 | POST | `alerts/{id}/resolve/` | Tous | — | `Alert` | 200 ; 404 ; 409 alerte de stock (résolue automatiquement par une entrée) ou déjà résolue |
 
-Les alertes `LOW_STOCK` et `OUT_OF_STOCK` sont ouvertes et résolues automatiquement par `record_movement` ; seules les alertes `CLASS_CHANGE` (produit de classe A qui change de classe) se clôturent à la main. Une résolution automatique laisse `resolved_by` à `null`. `open_recommendation_id` arrive avec les recommandations (Phase 7) ; d'ici là il est absent.
+Les alertes `LOW_STOCK` et `OUT_OF_STOCK` sont ouvertes et résolues automatiquement par `record_movement` ; seules les alertes `CLASS_CHANGE` (produit de classe A qui change de classe) se clôturent à la main. Une résolution automatique laisse `resolved_by` à `null`. `open_recommendation_id` est la recommandation à traiter du dernier réapprovisionnement pour le produit (`null` sinon) : « Créer la commande » sur une alerte passe par `create-orders` avec elle.
 
 `Alert` :
 
@@ -481,9 +481,12 @@ Cahier §5.7, §6.2 (« Afficher des recommandations dans le tableau de bord »)
   `{run_id, finished_at, weeks, period_start, period_end, expected_qty, expected_value (aux prix
   actuels), last_weeks_qty, last_weeks_value (les 4 dernières semaines complètes), change_pct,
   accuracy, naive_accuracy, stockout_risk_count, explanation}`.
-- **Phase 7, suite** : `to_process.recommendations` (recommandations HIGH),
-  `to_process.high_risk_anomalies` (anomalies HIGH au statut NEW) et `analytics_updated_at`
-  s'ajoutent avec leurs modules — pas de champ vide d'ici là.
+- `to_process.recommendations` (« Commandes à passer ») : `{count, items}`, les recommandations
+  HIGH à traiter du dernier réapprovisionnement (5 au plus : `id`, `product`, `priority`,
+  `suggested_qty`, `suggested_date`, `estimated_cost`, `days_of_cover`, `lead_time_mean_days`,
+  `rationale`).
+- **Phase 7, suite** : `to_process.high_risk_anomalies` (anomalies HIGH au statut NEW) et
+  `analytics_updated_at` s'ajoutent avec leur module — pas de champ vide d'ici là.
 
 `MovementsChart` :
 
@@ -522,7 +525,7 @@ Par défaut, les listes de résultats renvoient ceux de la **dernière exécutio
 | Méthode | Chemin | Rôles | Paramètres / corps | Réponse | Codes |
 |---|---|---|---|---|---|
 | GET | `analytics/runs/` | Tous | `module`, `status` (plusieurs séparés par des virgules), `triggered_by`, `scheduled` (`true` = sans auteur : planification ou ligne de commande), `date_from`, `date_to` ; `ordering` (`created_at`, défaut `-created_at`) — seules les exécutions sans parent sont listées | paginée `AnalyticsRun` | 200 |
-| POST | `analytics/runs/` | Admin | `{module, parameters?}` — `module` parmi les modules disponibles (`ABC_XYZ`, `FORECAST`, `ALL` ; les autres s'ajoutent avec leur module) ; `parameters` peut surcharger `classification_months` (3–36) et `horizon_weeks` (1–12), puis `simulation_months` avec le réapprovisionnement | `AnalyticsRun` (statut `QUEUED`) | **202** ; 400 module ou paramètre invalide ; 403 ; **409** une exécution du même module (ou une chaîne `ALL`) est déjà `QUEUED` / `RUNNING` |
+| POST | `analytics/runs/` | Admin | `{module, parameters?}` — `module` parmi les modules disponibles (`ABC_XYZ`, `FORECAST`, `REPLENISHMENT`, `ALL` ; `ANOMALIES` s'ajoute avec son module) ; `parameters` peut surcharger `classification_months` (3–36), `horizon_weeks` (1–12) et `simulation_months` (1–18) | `AnalyticsRun` (statut `QUEUED`) | **202** ; 400 module ou paramètre invalide ; 403 ; **409** une exécution du même module (ou une chaîne `ALL`) est déjà `QUEUED` / `RUNNING` |
 | GET | `analytics/runs/{id}/` | Tous | — | `AnalyticsRun` | 200 ; 404 |
 
 `AnalyticsRun` :
@@ -611,7 +614,8 @@ Cahier §6.2.
 ```json
 {
   "id": 1204, "run_id": 91,
-  "product": {"id": 12, "reference": "PRD-00012", "name": "Riz parfumé 5 kg", "abc_class": "A",
+  "product": {"id": 12, "reference": "PRD-00012", "name": "Riz parfumé 5 kg", "category": "Alimentation",
+              "abc_class": "A", "unit_price": "450.00", "quantity": 28, "min_threshold": 40, "is_active": true,
               "supplier": {"id": 3, "name": "Société Mauritanienne de Distribution"}},
   "avg_daily_demand": "8.7500", "demand_std_daily": "2.1000",
   "lead_time_mean_days": "8.40", "lead_time_std_days": "1.90", "service_level": "0.980",
@@ -622,20 +626,28 @@ Cahier §6.2.
   "estimated_cost": "81000.00", "within_budget": true, "budget_note": "",
   "rationale": "Commander 180 unités dès aujourd'hui : la position de stock (108 unités, commandes en cours comprises) est passée sous le point de commande (111) et ne couvre que 12,3 jours pour un délai de livraison moyen de 8,4 jours.",
   "simulation": {
-    "months": 6,
-    "recommended": {"stockout_days": 0, "fill_rate": "0.996", "avg_stock_value": "41200.00", "holding_cost": "4120.00", "ordering_cost": "6000.00"},
-    "current": {"stockout_days": 11, "fill_rate": "0.931", "avg_stock_value": "29800.00", "holding_cost": "2980.00", "ordering_cost": "9500.00"},
+    "months": 6, "start": "2026-06-22", "end": "2026-12-21", "lead_days": 8, "start_stock": 95,
+    "lead_time_source": "HISTORY", "z": "2.05",
+    "sentence": "Sur 6 mois, la politique recommandée aurait eu 0 jour de rupture contre 11 avec le seuil actuel (…).",
+    "recommended": {"trigger": 111, "order_qty": 180, "stockout_days": 0, "fill_rate": "0.996", "demand": 1590, "served": 1584,
+                    "orders": 9, "avg_stock_value": "41200.00", "holding_cost": "4120.00", "ordering_cost": "4500.00", "total_cost": "8620.00"},
+    "current": {"trigger": 40, "order_qty": 150, "stockout_days": 11, "fill_rate": "0.931", "demand": 1590, "served": 1480,
+                "orders": 10, "avg_stock_value": "29800.00", "holding_cost": "2980.00", "ordering_cost": "5000.00", "total_cost": "7980.00"},
     "daily": [{"date": "2026-06-22", "recommended": 130, "current": 75}]
   },
   "status": "OPEN", "status_display": "À traiter",
   "decided_by": null, "decided_at": null, "dismiss_reason": "",
-  "purchase_order_line": null
+  "purchase_order_line": null, "created_at": "2026-12-22T02:03:00+00:00"
 }
 ```
 
+Simulation : la demande réelle des `simulation_months` derniers mois rejouée jour par jour, avec deux politiques qui partent du stock réel du premier jour, reçoivent leurs commandes après le délai moyen et perdent la demande non servie. **Recommandée** : point de commande et quantité économique recalculés chaque lundi à partir de la demande connue ce jour-là (moyenne des 28 derniers jours, écart-type des 84), comme l'analyse nocturne ; `trigger` / `order_qty` sont ceux du dernier jour. **Actuelle** : seuil minimal fixe du produit, quantité habituellement commandée (médiane de ses lignes de commande, sinon la quantité économique). Jour de rupture = stock nul en fin de journée ou demande non servie.
+
 `create-orders` regroupe les recommandations sélectionnées par fournisseur principal du produit : **une commande `PENDING` par fournisseur, une ligne par recommandation** ; chaque recommandation passe à `ORDERED` (`decided_by`, `decided_at`) ; tout ou rien dans une transaction. Le bouton « Créer la commande » d'une seule recommandation (fiche produit, alertes) appelle le même endpoint avec un seul élément. `purchase_order_line` vaut ensuite `{"id": 902, "order_id": 311, "order_number": "CMD-2026-0311"}`.
 
-`RecommendationSummary` : `{run_id, generated_at, to_order_count (OPEN avec suggested_date ≤ aujourd'hui), high_priority_count, total_estimated_cost, budget: {amount, used, remaining, excluded_count} | null}`.
+`RecommendationSummary` : `{run_id, generated_at, to_order_count (OPEN avec suggested_date ≤ aujourd'hui), open_count, high_priority_count, priorities: {HIGH, MEDIUM, LOW} (OPEN), total_estimated_cost (des commandes à passer aujourd'hui), budget: {amount, used, remaining, excluded_count} | null, simulation: {products, months, fewer_stockouts, recommended, current} | null (totaux : jours de rupture, taux de service global, valeur moyenne du stock, coûts, commandes), explanations}`.
+
+Une recommandation par produit actif de la dernière prévision dont la demande attendue n'est pas nulle (rien à commander sinon). Budget : les commandes à passer aujourd'hui sont retenues par priorité, puis risque de rupture (couverture ÷ délai), puis classe ABC, tant que leur coût tient dans ce qui reste ; les autres ont `within_budget: false` et la raison dans `budget_note` ; les commandes à passer plus tard ont `within_budget: null`.
 
 ### 11.4 Anomalies — `analytics/anomalies/`
 
