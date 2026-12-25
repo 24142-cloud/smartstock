@@ -470,10 +470,19 @@ Cahier §5.7, §6.2 (« Afficher des recommandations dans le tableau de bord »)
 - `watch_products` (« Produits à surveiller ») : produits actifs de la dernière classification
   réussie dans les cellules `AY`, `AZ`, `BZ`, ou dont la classe a changé depuis l'exécution
   précédente ; `run_id` vaut `null` avant la première classification.
-- **Phase 7, suite** : `to_process.recommendations` (recommandations HIGH), `to_process.high_risk_anomalies`
-  (anomalies HIGH au statut NEW), `forecast_summary` (demande prévue sur 4 semaines, WAPE de la
-  dernière exécution, produits à risque de rupture) et `analytics_updated_at` s'ajoutent avec les
-  modules d'analyse — pas de champ vide d'ici là.
+- `to_process.stockout_risks` (« Risque de rupture ») : produits actifs en stock dont la demande
+  prévue épuise le stock avant la prochaine livraison — la première ligne de commande en cours non
+  soldée (aujourd'hui au plus tôt si elle est en retard), sinon aujourd'hui + le délai du produit.
+  `{count, run_id, items: [{product, quantity, stockout_date, days_left, next_delivery_date,
+  delivery_source (ORDER | LEAD_TIME), order_id, order_number, expected_demand, explanation}]}`,
+  la rupture la plus proche d'abord.
+- `forecast_summary` (« Prévisions — 4 prochaines semaines », `null` avant la première prévision) :
+  `{run_id, finished_at, weeks, period_start, period_end, expected_qty, expected_value (aux prix
+  actuels), last_weeks_qty, last_weeks_value (les 4 dernières semaines complètes), change_pct,
+  accuracy, naive_accuracy, stockout_risk_count, explanation}`.
+- **Phase 7, suite** : `to_process.recommendations` (recommandations HIGH),
+  `to_process.high_risk_anomalies` (anomalies HIGH au statut NEW) et `analytics_updated_at`
+  s'ajoutent avec leurs modules — pas de champ vide d'ici là.
 
 `MovementsChart` :
 
@@ -512,7 +521,7 @@ Par défaut, les listes de résultats renvoient ceux de la **dernière exécutio
 | Méthode | Chemin | Rôles | Paramètres / corps | Réponse | Codes |
 |---|---|---|---|---|---|
 | GET | `analytics/runs/` | Tous | `module`, `status` (plusieurs séparés par des virgules), `triggered_by`, `scheduled` (`true` = sans auteur : planification ou ligne de commande), `date_from`, `date_to` ; `ordering` (`created_at`, défaut `-created_at`) — seules les exécutions sans parent sont listées | paginée `AnalyticsRun` | 200 |
-| POST | `analytics/runs/` | Admin | `{module, parameters?}` — `module` parmi les modules disponibles (`ABC_XYZ`, `ALL` en partie A ; les autres s'ajoutent avec leur module) ; `parameters` peut surcharger `classification_months` (3–36), puis `horizon_weeks` (1–12) et `simulation_months` avec leurs modules | `AnalyticsRun` (statut `QUEUED`) | **202** ; 400 module ou paramètre invalide ; 403 ; **409** une exécution du même module (ou une chaîne `ALL`) est déjà `QUEUED` / `RUNNING` |
+| POST | `analytics/runs/` | Admin | `{module, parameters?}` — `module` parmi les modules disponibles (`ABC_XYZ`, `FORECAST`, `ALL` ; les autres s'ajoutent avec leur module) ; `parameters` peut surcharger `classification_months` (3–36) et `horizon_weeks` (1–12), puis `simulation_months` avec le réapprovisionnement | `AnalyticsRun` (statut `QUEUED`) | **202** ; 400 module ou paramètre invalide ; 403 ; **409** une exécution du même module (ou une chaîne `ALL`) est déjà `QUEUED` / `RUNNING` |
 | GET | `analytics/runs/{id}/` | Tous | — | `AnalyticsRun` | 200 ; 404 |
 
 `AnalyticsRun` :
@@ -547,12 +556,15 @@ Cahier §6.1.
 | Méthode | Chemin | Rôles | Paramètres | Réponse | Codes |
 |---|---|---|---|---|---|
 | GET | `analytics/forecasts/` | Tous | `run`, `product`, `model_name`, `is_low_confidence`, `date_from`, `date_to` (sur `period_start`) ; `ordering` (`period_start`, `product`) | paginée `Forecast` | 200 |
-| GET | `analytics/forecasts/overview/` | Tous | `run`, `category`, `abc_class`, `model_name`, `is_low_confidence` ; `search` ; `ordering` (`wape`, `expected_qty`, `name`) | paginée `ForecastOverviewItem` | 200 |
+| GET | `analytics/forecasts/overview/` | Tous | `run`, `category`, `abc_class`, `xyz_class`, `demand_profile`, `model_name`, `is_low_confidence`, `trend` (`UP`, `DOWN`, `STABLE`) ; `search` ; `ordering` (`wape`, `expected_qty`, `name`) | paginée `ForecastOverviewItem` | 200 |
+| GET | `analytics/forecasts/summary/` | Tous | `run` | `ForecastSummary` | 200 ; 400 exécution inconnue |
 | GET | `analytics/forecasts/by-product/{product_id}/` | Tous | `history_weeks` (défaut 52, max 104) | `ProductForecast` | 200 ; 404 produit inconnu ou sans prévision |
 
 `Forecast` : `{id, run_id, product: {…}, model_name, model_params, period_start, horizon, predicted_qty, lower, upper, actual_qty, metrics, is_low_confidence, explanation}`.
 
-`ForecastOverviewItem` : `{product, model_name, model_label, wape, mae, bias, is_low_confidence, expected_qty (somme sur l'horizon), last_period_actual_qty, realized_wape (prévisions passées / réel)}`.
+`ForecastOverviewItem` : `{product, model_name, model_label, wape, accuracy (1 − WAPE), mae, bias, beats_naive, is_low_confidence, expected_qty (somme sur l'horizon), expected_lower, expected_upper (intervalle de la somme : écarts hebdomadaires additionnés en quadrature), last_period_actual_qty, realized_wape, realized_accuracy, realized_weeks (prévisions passées / réel sur les 12 dernières semaines), trend_direction, trend_label, abc_class, xyz_class, demand_profile, demand_profile_display, history_weeks, explanation}` — une ligne par produit (sa semaine `horizon = 1`).
+
+`ForecastSummary` (cartes de /previsions) : `{run_id, finished_at, duration_seconds, products, horizon_weeks, period_start, period_end, evaluated (produits testés sur l'historique), beats_naive, beats_naive_share, wape, naive_wape (WAPE groupés : Σ|erreur| ÷ Σ réel sur tous les produits testés), accuracy, naive_accuracy, low_confidence, wins: [{model_name, label, count}], realized: {wape, accuracy, weeks}, peak_memory_mb, explanations}` — `realized` est recalculé à chaque appel ; `run_id` vaut `null` avant la première prévision.
 
 `ProductForecast` (données du graphique de la fiche prévision) :
 
@@ -574,6 +586,10 @@ Cahier §6.1.
   "disclaimer": "Estimation statistique : la demande réelle peut se situer en dehors de l'intervalle affiché."
 }
 ```
+
+`ProductForecast` porte aussi `run_finished_at`, `naive_metrics`, `total` (demande et intervalle sur l'horizon), `demand_profile`, `demand_profile_display` et `history_weeks` ; `model.feature_importances` est une liste `[{feature, label, share}]` (vide hors modèles ML) ; `metrics` et `realized_accuracy` portent aussi `accuracy`. La semaine en cours n'est jamais prévue : `horizon = 1` est la semaine suivante.
+
+Quand une semaine prévue est écoulée, `actual_qty` est rempli automatiquement (début de chaque exécution de prévision et tâche quotidienne de 01:30) ; `past_forecasts` garde, pour chaque semaine, la prévision de l'exécution la plus récente.
 
 `trend` (`UP`, `DOWN`, `STABLE` ; ±5 % de seuil) et `seasonality` (indice mensuel = moyenne hebdomadaire du mois / moyenne globale, calculé sur tout l'historique) répondent au cahier §6.1 « Identifier les tendances de consommation » et « Étudier l'évolution de la demande selon les périodes ».
 
@@ -877,6 +893,7 @@ Liste exhaustive (77 opérations, hors routes BFF). Rôles : `P` public, `T` tou
 | 53 | GET | `analytics/runs/{id}/` | T | 200 | §6, §7 |
 | 54 | GET | `analytics/forecasts/` | T | 200 | §6.1 |
 | 55 | GET | `analytics/forecasts/overview/` | T | 200 | §6.1 ; §7 Précision |
+| 55a | GET | `analytics/forecasts/summary/` | T | 200 | §6.1 ; §7 Précision (comparaison avec la référence naïve) |
 | 56 | GET | `analytics/forecasts/by-product/{product_id}/` | T | 200 | §6.1 Graphiques, comparaison prévision / réel, tendances |
 | 57 | GET | `analytics/recommendations/` | T | 200 | §6.2 |
 | 58 | GET | `analytics/recommendations/summary/` | T | 200 | §6.2 Budget, priorités |

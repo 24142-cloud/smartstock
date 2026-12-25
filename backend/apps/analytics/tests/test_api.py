@@ -50,7 +50,7 @@ def test_trigger_all_lists_its_steps(
 
     detail = admin_client.get(f"{RUNS}{response.json()['id']}/").json()
     assert detail["status"] == "SUCCESS"
-    assert [step["module"] for step in detail["steps"]] == ["ABC_XYZ"]
+    assert [step["module"] for step in detail["steps"]] == ["ABC_XYZ", "FORECAST"]
     assert detail["steps"][0]["status"] == "SUCCESS"
     # Steps are not listed on their own.
     listed = admin_client.get(RUNS).json()
@@ -76,7 +76,7 @@ def test_trigger_while_one_is_active_is_409(admin_client: APIClient) -> None:
 @pytest.mark.parametrize(
     ("body", "field"),
     [
-        ({"module": "FORECAST"}, "module"),
+        ({"module": "REPLENISHMENT"}, "module"),
         ({"module": "NOPE"}, "module"),
         ({}, "module"),
         ({"module": "ABC_XYZ", "parameters": {"classification_months": 2}}, "parameters"),

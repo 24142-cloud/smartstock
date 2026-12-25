@@ -195,6 +195,8 @@ SPECTACULAR_SETTINGS = {
         "RunStatusEnum": "apps.analytics.models.RunStatus",
         "AbcClassEnum": "apps.analytics.models.AbcClass",
         "XyzClassEnum": "apps.analytics.models.XyzClass",
+        "DemandProfileEnum": "apps.analytics.models.DemandProfile",
+        "TrendDirectionEnum": "apps.analytics.models.TrendDirection",
     },
 }
 
@@ -227,7 +229,12 @@ CELERY_BEAT_SCHEDULE: dict[str, dict[str, object]] = {
             month_of_year=_cron[3],
             day_of_week=_cron[4],
         ),
-    }
+    },
+    # The real demand of the forecast weeks that are over (prévu / réel, realized accuracy).
+    "fill-forecast-actuals": {
+        "task": "analytics.fill_forecast_actuals",
+        "schedule": crontab(minute="30", hour="1"),
+    },
 }
 
 # ─── Logging ──────────────────────────────────────────────────────────

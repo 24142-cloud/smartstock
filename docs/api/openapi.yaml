@@ -365,6 +365,291 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: Non authentifié.
+  /api/v1/analytics/forecasts/:
+    get:
+      operationId: analytics_forecasts_list
+      description: Une ligne par produit et par semaine prévue, de la dernière exécution
+        réussie (ou de `run`). `date_from` / `date_to` portent sur `period_start`.
+      summary: Prévisions par semaine
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+        description: Depuis ce jour (inclus).
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+        description: Jusqu'à ce jour (inclus).
+      - in: query
+        name: is_low_confidence
+        schema:
+          type: boolean
+      - in: query
+        name: model_name
+        schema:
+          type: array
+          items:
+            type: string
+        description: Modèles retenus, ex. `holt,croston_sba`.
+        explode: false
+        style: form
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - in: query
+        name: product
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Produits.
+        explode: false
+        style: form
+      - in: query
+        name: run
+        schema:
+          type: integer
+        description: 'Exécution de prévision (défaut : la dernière réussie).'
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      tags:
+      - Prévisions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedForecastList'
+          description: ''
+  /api/v1/analytics/forecasts/by-product/{product_id}/:
+    get:
+      operationId: analytics_forecasts_by_product_retrieve
+      description: Historique hebdomadaire (`history_weeks`, 52 par défaut, 104 au
+        plus), prévision avec intervalle à 80 %, prévisions passées avec la demande
+        réelle, modèle retenu et sa raison, métriques, comparaison des candidats,
+        tendance et saisonnalité.
+      summary: Prévision d'un produit
+      parameters:
+      - in: query
+        name: history_weeks
+        schema:
+          type: integer
+        description: Semaines d'historique (4 à 104).
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          pattern: ^\d+$
+        required: true
+      tags:
+      - Prévisions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductForecast'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Données invalides.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Introuvable.
+  /api/v1/analytics/forecasts/overview/:
+    get:
+      operationId: analytics_forecasts_overview_list
+      description: 'Une ligne par produit : modèle retenu, précision en test (WAPE),
+        demande attendue sur l''horizon avec son intervalle, précision réalisée des
+        prévisions passées (12 dernières semaines), tendance, classe et profil. Recherche
+        : nom ou référence ; `ordering` : `wape`, `expected_qty`, `name`.'
+      summary: Vue d'ensemble des prévisions
+      parameters:
+      - in: query
+        name: abc_class
+        schema:
+          type: array
+          items:
+            type: string
+        description: 'Classes ABC : A, B, C.'
+        explode: false
+        style: form
+      - in: query
+        name: category
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Catégories.
+        explode: false
+        style: form
+      - in: query
+        name: demand_profile
+        schema:
+          type: array
+          items:
+            type: string
+        description: 'Profils de demande : SMOOTH, ERRATIC, INTERMITTENT, LUMPY, NO_DEMAND.'
+        explode: false
+        style: form
+      - in: query
+        name: is_low_confidence
+        schema:
+          type: boolean
+      - in: query
+        name: model_name
+        schema:
+          type: array
+          items:
+            type: string
+        description: Modèles retenus.
+        explode: false
+        style: form
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - in: query
+        name: run
+        schema:
+          type: integer
+        description: 'Exécution de prévision (défaut : la dernière réussie).'
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      - in: query
+        name: trend
+        schema:
+          type: array
+          items:
+            type: string
+        description: 'Tendances : UP, DOWN, STABLE.'
+        explode: false
+        style: form
+      - in: query
+        name: xyz_class
+        schema:
+          type: array
+          items:
+            type: string
+        description: 'Classes XYZ : X, Y, Z.'
+        explode: false
+        style: form
+      tags:
+      - Prévisions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedForecastOverviewItemList'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Données invalides.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+  /api/v1/analytics/forecasts/summary/:
+    get:
+      operationId: analytics_forecasts_summary_retrieve
+      description: Précision du modèle retenu contre la référence naïve, produits
+        en confiance faible, modèles retenus le plus souvent, précision réalisée (toujours
+        à jour) et phrases d'explication. `run_id` est `null` avant la première prévision.
+      summary: Résumé des prévisions
+      parameters:
+      - in: query
+        name: run
+        schema:
+          type: integer
+        description: 'Exécution de prévision (défaut : la dernière réussie).'
+      tags:
+      - Prévisions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForecastSummary'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Données invalides.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
   /api/v1/analytics/runs/:
     get:
       operationId: analytics_runs_list
@@ -455,9 +740,10 @@ paths:
           description: ''
     post:
       operationId: analytics_runs_create
-      description: Un module (`ABC_XYZ`) ou toute la chaîne (`ALL`). Réponse immédiate
-        (202) avec l'exécution en attente ; le calcul se fait en arrière-plan. `parameters`
-        peut surcharger `classification_months` (3 à 36).
+      description: Un module (`ABC_XYZ`, `FORECAST`) ou toute la chaîne (`ALL`). Réponse
+        immédiate (202) avec l'exécution en attente ; le calcul se fait en arrière-plan.
+        `parameters` peut surcharger `classification_months` (3 à 36) et `horizon_weeks`
+        (1 à 12).
       summary: Lancer une analyse
       tags:
       - Analyses
@@ -3921,6 +4207,44 @@ components:
           maxLength: 500
       required:
       - reason
+    Candidate:
+      type: object
+      properties:
+        model_name:
+          type: string
+        label:
+          type: string
+        mae:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        rmse:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        wape:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,4})?$
+          nullable: true
+        bias:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        params:
+          type: object
+          additionalProperties: {}
+        selected:
+          type: boolean
+      required:
+      - bias
+      - label
+      - mae
+      - model_name
+      - params
+      - rmse
+      - selected
+      - wape
     Category:
       type: object
       description: Catégorie (``Category``) ; ``product_count`` = produits actifs.
@@ -4014,6 +4338,31 @@ components:
       required:
       - current_password
       - new_password
+    ChosenModel:
+      type: object
+      properties:
+        name:
+          type: string
+        label:
+          type: string
+        params:
+          type: object
+          additionalProperties: {}
+        reason:
+          type: string
+        is_low_confidence:
+          type: boolean
+        feature_importances:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeatureImportance'
+      required:
+      - feature_importances
+      - is_low_confidence
+      - label
+      - name
+      - params
+      - reason
     Classification:
       type: object
       properties:
@@ -4347,6 +4696,414 @@ components:
       - detail
       - errors
       - type
+    FeatureImportance:
+      type: object
+      properties:
+        feature:
+          type: string
+        label:
+          type: string
+          readOnly: true
+        share:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,4})?$
+      required:
+      - feature
+      - label
+      - share
+    Forecast:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        run_id:
+          type: integer
+          readOnly: true
+        product:
+          allOf:
+          - $ref: '#/components/schemas/ForecastProduct'
+          readOnly: true
+        model_name:
+          type: string
+          readOnly: true
+          title: Modèle retenu
+        model_params:
+          readOnly: true
+          title: Hyperparamètres
+        period_start:
+          type: string
+          format: date
+          readOnly: true
+          title: Semaine prévue (lundi)
+        horizon:
+          type: integer
+          readOnly: true
+          title: Rang de la semaine
+        predicted_qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Demande estimée
+        lower:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Borne basse (80 %)
+        upper:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Borne haute (80 %)
+        actual_qty:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Demande réelle
+        metrics:
+          readOnly: true
+          title: Métriques
+        is_low_confidence:
+          type: boolean
+          readOnly: true
+          title: Confiance faible
+        explanation:
+          type: string
+          readOnly: true
+          title: Explication
+      required:
+      - actual_qty
+      - explanation
+      - horizon
+      - id
+      - is_low_confidence
+      - lower
+      - metrics
+      - model_name
+      - model_params
+      - period_start
+      - predicted_qty
+      - product
+      - run_id
+      - upper
+    ForecastMetrics:
+      type: object
+      properties:
+        mae:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        rmse:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        wape:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,4})?$
+          nullable: true
+        bias:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        accuracy:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,4})?$
+          nullable: true
+        weeks:
+          type: integer
+      required:
+      - accuracy
+      - bias
+      - mae
+      - rmse
+      - wape
+      - weeks
+    ForecastOverviewItem:
+      type: object
+      description: One product of /previsions (``ForecastOverviewItem``).
+      properties:
+        product:
+          allOf:
+          - $ref: '#/components/schemas/ForecastProduct'
+          readOnly: true
+        model_name:
+          type: string
+        model_label:
+          type: string
+          readOnly: true
+        wape:
+          type: string
+          nullable: true
+          readOnly: true
+        accuracy:
+          type: string
+          nullable: true
+          readOnly: true
+        mae:
+          type: string
+          nullable: true
+          readOnly: true
+        bias:
+          type: string
+          nullable: true
+          readOnly: true
+        beats_naive:
+          type: boolean
+          readOnly: true
+        is_low_confidence:
+          type: boolean
+        expected_qty:
+          type: string
+          nullable: true
+          readOnly: true
+        expected_lower:
+          type: string
+          nullable: true
+          readOnly: true
+        expected_upper:
+          type: string
+          nullable: true
+          readOnly: true
+        last_period_actual_qty:
+          type: integer
+          nullable: true
+          readOnly: true
+        realized_wape:
+          type: string
+          nullable: true
+          readOnly: true
+        realized_accuracy:
+          type: string
+          nullable: true
+          readOnly: true
+        realized_weeks:
+          type: integer
+          readOnly: true
+        trend_direction:
+          nullable: true
+          readOnly: true
+          oneOf:
+          - $ref: '#/components/schemas/TrendDirectionEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        trend_label:
+          type: string
+          readOnly: true
+        abc_class:
+          type: string
+          nullable: true
+          readOnly: true
+        xyz_class:
+          type: string
+          nullable: true
+          readOnly: true
+        demand_profile:
+          allOf:
+          - $ref: '#/components/schemas/DemandProfileEnum'
+          readOnly: true
+        demand_profile_display:
+          type: string
+          readOnly: true
+        history_weeks:
+          type: integer
+          readOnly: true
+        explanation:
+          type: string
+      required:
+      - abc_class
+      - accuracy
+      - beats_naive
+      - bias
+      - demand_profile
+      - demand_profile_display
+      - expected_lower
+      - expected_qty
+      - expected_upper
+      - explanation
+      - history_weeks
+      - is_low_confidence
+      - last_period_actual_qty
+      - mae
+      - model_label
+      - model_name
+      - product
+      - realized_accuracy
+      - realized_wape
+      - realized_weeks
+      - trend_direction
+      - trend_label
+      - wape
+      - xyz_class
+    ForecastProduct:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+          title: Référence
+        name:
+          type: string
+          readOnly: true
+          title: Nom
+        category:
+          type: string
+          readOnly: true
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Prix unitaire
+        quantity:
+          type: integer
+          readOnly: true
+          title: Quantité disponible
+      required:
+      - category
+      - id
+      - name
+      - quantity
+      - reference
+      - unit_price
+    ForecastSummary:
+      type: object
+      properties:
+        run_id:
+          type: integer
+          nullable: true
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        duration_seconds:
+          type: number
+          format: double
+          nullable: true
+        products:
+          type: integer
+        horizon_weeks:
+          type: integer
+          nullable: true
+        period_start:
+          type: string
+          format: date
+          nullable: true
+        period_end:
+          type: string
+          format: date
+          nullable: true
+        evaluated:
+          type: integer
+        beats_naive:
+          type: integer
+        beats_naive_share:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,4})?$
+          nullable: true
+        wape:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,4})?$
+          nullable: true
+        naive_wape:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,4})?$
+          nullable: true
+        accuracy:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,4})?$
+          nullable: true
+        naive_accuracy:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,4})?$
+          nullable: true
+        low_confidence:
+          type: integer
+        wins:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelWin'
+        realized:
+          $ref: '#/components/schemas/RealizedAccuracy'
+        peak_memory_mb:
+          type: number
+          format: double
+          nullable: true
+        explanations:
+          type: array
+          items:
+            type: string
+      required:
+      - accuracy
+      - beats_naive
+      - beats_naive_share
+      - duration_seconds
+      - evaluated
+      - explanations
+      - finished_at
+      - horizon_weeks
+      - low_confidence
+      - naive_accuracy
+      - naive_wape
+      - peak_memory_mb
+      - period_end
+      - period_start
+      - products
+      - realized
+      - run_id
+      - wape
+      - wins
+    ForecastWeek:
+      type: object
+      properties:
+        period_start:
+          type: string
+          format: date
+          readOnly: true
+          title: Semaine prévue (lundi)
+        horizon:
+          type: integer
+          readOnly: true
+          title: Rang de la semaine
+        predicted_qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Demande estimée
+        lower:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Borne basse (80 %)
+        upper:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Borne haute (80 %)
+      required:
+      - horizon
+      - lower
+      - period_start
+      - predicted_qty
+      - upper
     GranularityEnum:
       enum:
       - day
@@ -4373,6 +5130,17 @@ components:
       - database
       - redis
       - status
+    HistoryWeek:
+      type: object
+      properties:
+        period_start:
+          type: string
+          format: date
+        actual_qty:
+          type: integer
+      required:
+      - actual_qty
+      - period_start
     LeadTimeSourceEnum:
       enum:
       - HISTORY
@@ -4512,6 +5280,19 @@ components:
       - min_days
       - sample_size
       - std_days
+    ModelWin:
+      type: object
+      properties:
+        model_name:
+          type: string
+        label:
+          type: string
+        count:
+          type: integer
+      required:
+      - count
+      - label
+      - model_name
     MonthlyLeadTime:
       type: object
       properties:
@@ -4991,6 +5772,52 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Classification'
+    PaginatedForecastList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Forecast'
+    PaginatedForecastOverviewItemList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ForecastOverviewItem'
     PaginatedMovementList:
       type: object
       required:
@@ -5194,6 +6021,47 @@ components:
       - cumulative_share
       - product
       - value_share
+    PastForecast:
+      type: object
+      properties:
+        period_start:
+          type: string
+          format: date
+          readOnly: true
+          title: Semaine prévue (lundi)
+        run_id:
+          type: integer
+          readOnly: true
+        predicted_qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Demande estimée
+        lower:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Borne basse (80 %)
+        upper:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Borne haute (80 %)
+        actual_qty:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Demande réelle
+      required:
+      - actual_qty
+      - lower
+      - period_start
+      - predicted_qty
+      - run_id
+      - upper
     PatchedCategoryUpdateRequest:
       type: object
       description: 'Modification, archivage (``is_active: false``) ou restauration
@@ -5689,6 +6557,77 @@ components:
       - unit_price
       - updated_at
       - xyz_class
+    ProductForecast:
+      type: object
+      properties:
+        product:
+          $ref: '#/components/schemas/ForecastProduct'
+        run_id:
+          type: integer
+        run_finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/HistoryWeek'
+        forecast:
+          type: array
+          items:
+            $ref: '#/components/schemas/ForecastWeek'
+        past_forecasts:
+          type: array
+          items:
+            $ref: '#/components/schemas/PastForecast'
+        model:
+          $ref: '#/components/schemas/ChosenModel'
+        metrics:
+          $ref: '#/components/schemas/ForecastMetrics'
+        naive_metrics:
+          allOf:
+          - $ref: '#/components/schemas/ForecastMetrics'
+          nullable: true
+        candidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/Candidate'
+        total:
+          $ref: '#/components/schemas/Total'
+        demand_profile:
+          $ref: '#/components/schemas/DemandProfileEnum'
+        demand_profile_display:
+          type: string
+          readOnly: true
+        history_weeks:
+          type: integer
+        realized_accuracy:
+          $ref: '#/components/schemas/RealizedAccuracy'
+        trend:
+          $ref: '#/components/schemas/Trend'
+        seasonality:
+          $ref: '#/components/schemas/Seasonality'
+        disclaimer:
+          type: string
+      required:
+      - candidates
+      - demand_profile
+      - demand_profile_display
+      - disclaimer
+      - forecast
+      - history
+      - history_weeks
+      - metrics
+      - model
+      - naive_metrics
+      - past_forecasts
+      - product
+      - realized_accuracy
+      - run_finished_at
+      - run_id
+      - seasonality
+      - total
+      - trend
     ProductList:
       type: object
       description: Produit dans une liste (``ProductListItem``).
@@ -6082,6 +7021,25 @@ components:
       required:
       - product
       - quantity
+    RealizedAccuracy:
+      type: object
+      properties:
+        wape:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,4})?$
+          nullable: true
+        accuracy:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,4})?$
+          nullable: true
+        weeks:
+          type: integer
+      required:
+      - accuracy
+      - wape
+      - weeks
     ReasonEnum:
       enum:
       - SALE
@@ -6319,10 +7277,12 @@ components:
     RunCreateModuleEnum:
       enum:
       - ABC_XYZ
+      - FORECAST
       - ALL
       type: string
       description: |-
         * `ABC_XYZ` - Classification ABC/XYZ
+        * `FORECAST` - Prévisions
         * `ALL` - Toutes les analyses
     RunCreateRequest:
       type: object
@@ -6357,6 +7317,11 @@ components:
           minimum: 3
           description: Période de la classification ABC/XYZ, en mois complets (3 à
             36).
+        horizon_weeks:
+          type: integer
+          maximum: 12
+          minimum: 1
+          description: Horizon des prévisions, en semaines (1 à 12).
     RunStatusEnum:
       enum:
       - QUEUED
@@ -6440,6 +7405,41 @@ components:
       - status_display
       - summary
       - summary_text
+    SeasonMonth:
+      type: object
+      properties:
+        month:
+          type: integer
+        avg_weekly_qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        index:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,3})?$
+          nullable: true
+      required:
+      - avg_weekly_qty
+      - index
+      - month
+    Seasonality:
+      type: object
+      properties:
+        by_month:
+          type: array
+          items:
+            $ref: '#/components/schemas/SeasonMonth'
+        peak_months:
+          type: array
+          items:
+            type: integer
+        label:
+          type: string
+      required:
+      - by_month
+      - label
+      - peak_months
     SetPasswordRequest:
       type: object
       properties:
@@ -6889,6 +7889,54 @@ components:
       - demand_value
       - product
       - trend
+    Total:
+      type: object
+      properties:
+        predicted_qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        lower:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        upper:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      required:
+      - lower
+      - predicted_qty
+      - upper
+    Trend:
+      type: object
+      properties:
+        direction:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/TrendDirectionEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        change_pct:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,4})?$
+          nullable: true
+        label:
+          type: string
+      required:
+      - change_pct
+      - direction
+      - label
+    TrendDirectionEnum:
+      enum:
+      - UP
+      - DOWN
+      - STABLE
+      type: string
+      description: |-
+        * `UP` - En hausse
+        * `DOWN` - En baisse
+        * `STABLE` - Stable
     User:
       type: object
       description: 'Utilisateur vu par un administrateur : ``UserMe`` + statut et

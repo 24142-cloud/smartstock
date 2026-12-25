@@ -29,8 +29,8 @@ from apps.core.services import record_audit
 logger = logging.getLogger(__name__)
 
 #: Modules of an ``ALL`` chain, in order (each uses the results of the previous ones).
-#: Forecasting, replenishment and anomalies join it with their own phase.
-CHAIN: tuple[str, ...] = (RunModule.ABC_XYZ,)
+#: Replenishment and anomalies join it with their own phase.
+CHAIN: tuple[str, ...] = (RunModule.ABC_XYZ, RunModule.FORECAST)
 #: Modules an admin can launch.
 AVAILABLE_MODULES: tuple[str, ...] = (*CHAIN, RunModule.ALL)
 #: A run still queued or running after this long is considered lost (dead worker, broker
@@ -62,6 +62,7 @@ def default_parameters(overrides: dict[str, Any] | None = None) -> dict[str, Any
         "abc_threshold_b": float(settings.abc_threshold_b),
         "xyz_threshold_x": float(settings.xyz_threshold_x),
         "xyz_threshold_y": float(settings.xyz_threshold_y),
+        "horizon_weeks": settings.forecast_horizon_weeks,
     }
     parameters.update(overrides or {})
     return parameters
@@ -149,19 +150,27 @@ def send(step: AnalyticsRun) -> None:
     AnalyticsRun.objects.filter(pk=step.pk).update(celery_task_id=result.id or "")
 
 
-def _module_function(module: str) -> Callable[[AnalyticsRun], dict[str, Any]]:
-    from apps.analytics.services import classification
+#: A module function returns the step summary, or ``None`` when the step is done in
+#: batches and products remain: the same step is sent again (one batch per task).
+ModuleFunction = Callable[[AnalyticsRun], dict[str, Any] | None]
 
-    functions: dict[str, Callable[[AnalyticsRun], dict[str, Any]]] = {
+
+def _module_function(module: str) -> ModuleFunction:
+    from apps.analytics.services import classification, forecasts
+
+    functions: dict[str, ModuleFunction] = {
         RunModule.ABC_XYZ: classification.run_abc_xyz,
+        RunModule.FORECAST: forecasts.run_forecasts,
     }
     return functions[module]
 
 
 def _start(run: AnalyticsRun) -> None:
+    """Mark the step running; a later batch of the same step keeps its start time."""
     now = timezone.now()
-    AnalyticsRun.objects.filter(pk=run.pk).update(status=RunStatus.RUNNING, started_at=now)
-    run.status, run.started_at = RunStatus.RUNNING, now
+    if run.status == RunStatus.QUEUED:
+        AnalyticsRun.objects.filter(pk=run.pk).update(status=RunStatus.RUNNING, started_at=now)
+        run.status, run.started_at = RunStatus.RUNNING, now
     if run.parent_id is not None:  # pyright: ignore[reportAttributeAccessIssue]
         AnalyticsRun.objects.filter(
             pk=run.parent_id,  # pyright: ignore[reportAttributeAccessIssue]
@@ -197,8 +206,9 @@ def _finish_parent(parent_id: int) -> None:
 
 
 def execute(run_id: int) -> AnalyticsRun | None:
-    """Execute one step and return the next one to send (``None`` when the chain ends,
-    failed, or the step was already finished — a message delivered twice)."""
+    """Execute one step (or one batch of it) and return the next one to send: the same
+    step while batches remain, the next step of the chain, or ``None`` when the chain
+    ends, failed, or the step was already finished (a message delivered twice)."""
     run = AnalyticsRun.objects.get(pk=run_id)
     if run.status in (RunStatus.SUCCESS, RunStatus.FAILED):
         return None
@@ -214,6 +224,8 @@ def execute(run_id: int) -> AnalyticsRun | None:
         logger.exception("Analytics run %s failed", run.pk)
         _fail(run, UNEXPECTED_ERROR)
         return None
+    if summary is None:
+        return run
 
     AnalyticsRun.objects.filter(pk=run.pk).update(
         status=RunStatus.SUCCESS, summary=summary, finished_at=timezone.now()
@@ -262,6 +274,15 @@ def step_summary_text(module: str, summary: dict[str, Any]) -> str:
         )
         if changed:
             text += f" ; {_plural(changed, 'changement')} de classe"
+        return f"{text}."
+    if module == RunModule.FORECAST and "products" in summary:
+        count = summary["products"]
+        text = f"{_plural(count, 'produit')} prévu{'' if count == 1 else 's'}"
+        if summary.get("beats_naive_share") is not None:
+            text += (
+                f" : un modèle fait mieux que la référence naïve pour "
+                f"{fr.percent(summary['beats_naive_share'], 0)} d'entre eux"
+            )
         return f"{text}."
     return ""
 

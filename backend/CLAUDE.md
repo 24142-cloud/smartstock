@@ -312,6 +312,11 @@ Task design rule (applies to every analytics module):
 - Interval: empirical 10th–90th percentiles of backtest residuals (80 %).
 - When the real week is over, `actual_qty` is filled automatically so the UI can show
   forecast vs actual.
+- Implementation (`services/forecasting/`, `services/forecasts.py`): horizon 1 is next week —
+  the week in progress is skipped, also in backtests (`TimeSeriesSplit(gap=1)`, 3 origins);
+  one task forecasts 10 products (`BATCH_SIZE`), the global model is refitted per batch;
+  every model uses `n_jobs=1`. `actual_qty` is filled at the start of each run and by the
+  `analytics.fill_forecast_actuals` beat task (01:30).
 
 ### 3. Replenishment — `replenishment.py`, `simulation.py`
 With d = forecast average daily demand, σ = std of daily demand, L = mean lead time,

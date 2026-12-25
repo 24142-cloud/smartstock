@@ -37,3 +37,12 @@ def nightly_analytics() -> str:
     """Every night (Celery beat, ``ANALYTICS_NIGHTLY_CRON``): the whole chain, when the
     switch of ``SystemSettings`` is on."""
     return runs.nightly()
+
+
+@shared_task(name="analytics.fill_forecast_actuals")
+def fill_forecast_actuals() -> int:
+    """Every morning (Celery beat): the real demand of the forecast weeks that are over,
+    even when the nightly analytics are switched off."""
+    from apps.analytics.services.forecasts import fill_actuals
+
+    return fill_actuals()

@@ -12,7 +12,7 @@ from apps.accounts.models import Role
 from apps.accounts.tests.factories import UserFactory
 from apps.analytics.models import AnalyticsRun, RunModule
 from apps.analytics.services import runs
-from apps.analytics.tests.helpers import TODAY, at, demand_product
+from apps.analytics.tests.helpers import TODAY, at, demand_product, weekly_product
 
 
 @pytest.fixture(autouse=True)
@@ -37,3 +37,19 @@ def catalog() -> list[Any]:
 @pytest.fixture
 def classified(catalog: list[Any]) -> AnalyticsRun:
     return runs.run_now(RunModule.ABC_XYZ)
+
+
+@pytest.fixture
+def weekly_catalog() -> list[Any]:
+    """Five products with 30 weeks of weekly demand (constant, trend, intermittent, none)
+    and one created three weeks ago."""
+    user = UserFactory(role=Role.MANAGER)
+    return [
+        weekly_product([20] * 30, user=user, name="Riz parfumé 5 kg"),
+        weekly_product([5 + 2 * week for week in range(30)], user=user, name="Huile 1 L"),
+        weekly_product(
+            [12 if week % 4 == 3 else 0 for week in range(30)], user=user, name="Thé vert"
+        ),
+        weekly_product([0] * 30, user=user, name="Lait en poudre 400 g"),
+        weekly_product([4, 6, 5], user=user, name="Dattes Deglet Nour 5 kg"),
+    ]

@@ -106,8 +106,13 @@ def test_all_chain_runs_its_steps_and_aggregates(catalog: list[Any]) -> None:
     assert [step.module for step in steps] == list(runs.CHAIN)
     assert all(step.status == RunStatus.SUCCESS for step in steps)
     assert run.summary[RunModule.ABC_XYZ]["products"] == 5
-    assert runs.summary_text(run) == "5\u00a0produits classés : 2 A, 1 B, 2 C."
-    assert len(runs.explanations(run)) == 6
+    assert runs.summary_text(run).startswith(
+        "5\u00a0produits classés : 2 A, 1 B, 2 C. 5\u00a0produits prévus"
+    )
+    # The classification's sentences, then the forecasts'.
+    explanations = runs.explanations(run)
+    assert len(explanations) > 6
+    assert explanations[6].startswith("Demande prévue")
     # Results belong to the step, which is what « the latest ABC/XYZ run » finds.
     assert ProductClassification.objects.filter(run=steps[0]).count() == 5
 

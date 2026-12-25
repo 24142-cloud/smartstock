@@ -12,9 +12,11 @@ from apps.analytics.models import (
     AbcClass,
     AnalyticsRun,
     DemandProfile,
+    Forecast,
     ProductClassification,
     RunModule,
     RunStatus,
+    TrendDirection,
     XyzClass,
 )
 from apps.analytics.selectors import changed_q
@@ -76,3 +78,38 @@ class ClassificationFilter(filters.FilterSet):
 
     def filter_changed(self, queryset: QuerySet[Any], name: str, value: bool) -> QuerySet[Any]:
         return queryset.filter(changed_q()) if value else queryset.exclude(changed_q())
+
+
+class ForecastFilter(DateRangeFilterSet):
+    """``analytics/forecasts/``: ``run`` is handled by the view (default: latest run)."""
+
+    date_field = "period_start"
+    product = NumberInFilter(help_text="Produits.")
+    model_name = CharInFilter(help_text="Modèles retenus, ex. `holt,croston_sba`.")
+    is_low_confidence = filters.BooleanFilter()
+
+    class Meta(DateRangeFilterSet.Meta):
+        model = Forecast
+        fields = ["product", "model_name", "is_low_confidence"]
+
+
+class ForecastOverviewFilter(filters.FilterSet):
+    """``analytics/forecasts/overview/``: one row per product of the run."""
+
+    category = NumberInFilter(field_name="product__category", help_text="Catégories.")
+    abc_class = CharInFilter(field_name="metrics__abc_class", help_text="Classes ABC : A, B, C.")
+    xyz_class = CharInFilter(field_name="metrics__xyz_class", help_text="Classes XYZ : X, Y, Z.")
+    demand_profile = CharInFilter(
+        field_name="metrics__demand_profile",
+        help_text=f"Profils de demande : {', '.join(DemandProfile.values)}.",
+    )
+    model_name = CharInFilter(help_text="Modèles retenus.")
+    is_low_confidence = filters.BooleanFilter()
+    trend = CharInFilter(
+        field_name="trend__direction",
+        help_text=f"Tendances : {', '.join(TrendDirection.values)}.",
+    )
+
+    class Meta:
+        model = Forecast
+        fields = ["model_name", "is_low_confidence"]

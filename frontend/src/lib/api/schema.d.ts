@@ -121,6 +121,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics/forecasts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Prévisions par semaine
+         * @description Une ligne par produit et par semaine prévue, de la dernière exécution réussie (ou de `run`). `date_from` / `date_to` portent sur `period_start`.
+         */
+        get: operations["analytics_forecasts_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/forecasts/by-product/{product_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Prévision d'un produit
+         * @description Historique hebdomadaire (`history_weeks`, 52 par défaut, 104 au plus), prévision avec intervalle à 80 %, prévisions passées avec la demande réelle, modèle retenu et sa raison, métriques, comparaison des candidats, tendance et saisonnalité.
+         */
+        get: operations["analytics_forecasts_by_product_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/forecasts/overview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vue d'ensemble des prévisions
+         * @description Une ligne par produit : modèle retenu, précision en test (WAPE), demande attendue sur l'horizon avec son intervalle, précision réalisée des prévisions passées (12 dernières semaines), tendance, classe et profil. Recherche : nom ou référence ; `ordering` : `wape`, `expected_qty`, `name`.
+         */
+        get: operations["analytics_forecasts_overview_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/forecasts/summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Résumé des prévisions
+         * @description Précision du modèle retenu contre la référence naïve, produits en confiance faible, modèles retenus le plus souvent, précision réalisée (toujours à jour) et phrases d'explication. `run_id` est `null` avant la première prévision.
+         */
+        get: operations["analytics_forecasts_summary_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/analytics/runs/": {
         parameters: {
             query?: never;
@@ -136,7 +216,7 @@ export interface paths {
         put?: never;
         /**
          * Lancer une analyse
-         * @description Un module (`ABC_XYZ`) ou toute la chaîne (`ALL`). Réponse immédiate (202) avec l'exécution en attente ; le calcul se fait en arrière-plan. `parameters` peut surcharger `classification_months` (3 à 36).
+         * @description Un module (`ABC_XYZ`, `FORECAST`) ou toute la chaîne (`ALL`). Réponse immédiate (202) avec l'exécution en attente ; le calcul se fait en arrière-plan. `parameters` peut surcharger `classification_months` (3 à 36) et `horizon_weeks` (1 à 12).
          */
         post: operations["analytics_runs_create"];
         delete?: never;
@@ -1172,6 +1252,22 @@ export interface components {
         CancelRequest: {
             reason: string;
         };
+        Candidate: {
+            model_name: string;
+            label: string;
+            /** Format: decimal */
+            mae: string;
+            /** Format: decimal */
+            rmse: string;
+            /** Format: decimal */
+            wape: string | null;
+            /** Format: decimal */
+            bias: string;
+            params: {
+                [key: string]: unknown;
+            };
+            selected: boolean;
+        };
         /** @description Catégorie (``Category``) ; ``product_count`` = produits actifs. */
         Category: {
             readonly id: number;
@@ -1213,6 +1309,16 @@ export interface components {
         ChangePasswordRequest: {
             current_password: string;
             new_password: string;
+        };
+        ChosenModel: {
+            name: string;
+            label: string;
+            params: {
+                [key: string]: unknown;
+            };
+            reason: string;
+            is_low_confidence: boolean;
+            feature_importances: components["schemas"]["FeatureImportance"][];
         };
         Classification: {
             readonly id: number;
@@ -1362,6 +1468,161 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        FeatureImportance: {
+            feature: string;
+            readonly label: string;
+            /** Format: decimal */
+            share: string;
+        };
+        Forecast: {
+            readonly id: number;
+            readonly run_id: number;
+            readonly product: components["schemas"]["ForecastProduct"];
+            /** Modèle retenu */
+            readonly model_name: string;
+            /** Hyperparamètres */
+            readonly model_params: unknown;
+            /**
+             * Semaine prévue (lundi)
+             * Format: date
+             */
+            readonly period_start: string;
+            /** Rang de la semaine */
+            readonly horizon: number;
+            /**
+             * Demande estimée
+             * Format: decimal
+             */
+            readonly predicted_qty: string;
+            /**
+             * Borne basse (80 %)
+             * Format: decimal
+             */
+            readonly lower: string;
+            /**
+             * Borne haute (80 %)
+             * Format: decimal
+             */
+            readonly upper: string;
+            /** Demande réelle */
+            readonly actual_qty: number | null;
+            /** Métriques */
+            readonly metrics: unknown;
+            /** Confiance faible */
+            readonly is_low_confidence: boolean;
+            /** Explication */
+            readonly explanation: string;
+        };
+        ForecastMetrics: {
+            /** Format: decimal */
+            mae: string | null;
+            /** Format: decimal */
+            rmse: string | null;
+            /** Format: decimal */
+            wape: string | null;
+            /** Format: decimal */
+            bias: string | null;
+            /** Format: decimal */
+            accuracy: string | null;
+            weeks: number;
+        };
+        /** @description One product of /previsions (``ForecastOverviewItem``). */
+        ForecastOverviewItem: {
+            readonly product: components["schemas"]["ForecastProduct"];
+            model_name: string;
+            readonly model_label: string;
+            readonly wape: string | null;
+            readonly accuracy: string | null;
+            readonly mae: string | null;
+            readonly bias: string | null;
+            readonly beats_naive: boolean;
+            is_low_confidence: boolean;
+            readonly expected_qty: string | null;
+            readonly expected_lower: string | null;
+            readonly expected_upper: string | null;
+            readonly last_period_actual_qty: number | null;
+            readonly realized_wape: string | null;
+            readonly realized_accuracy: string | null;
+            readonly realized_weeks: number;
+            readonly trend_direction: (components["schemas"]["TrendDirectionEnum"] | components["schemas"]["NullEnum"]) | null;
+            readonly trend_label: string;
+            readonly abc_class: string | null;
+            readonly xyz_class: string | null;
+            readonly demand_profile: components["schemas"]["DemandProfileEnum"];
+            readonly demand_profile_display: string;
+            readonly history_weeks: number;
+            explanation: string;
+        };
+        ForecastProduct: {
+            readonly id: number;
+            /** Référence */
+            readonly reference: string;
+            /** Nom */
+            readonly name: string;
+            readonly category: string;
+            /**
+             * Prix unitaire
+             * Format: decimal
+             */
+            readonly unit_price: string;
+            /** Quantité disponible */
+            readonly quantity: number;
+        };
+        ForecastSummary: {
+            run_id: number | null;
+            /** Format: date-time */
+            finished_at: string | null;
+            /** Format: double */
+            duration_seconds: number | null;
+            products: number;
+            horizon_weeks: number | null;
+            /** Format: date */
+            period_start: string | null;
+            /** Format: date */
+            period_end: string | null;
+            evaluated: number;
+            beats_naive: number;
+            /** Format: decimal */
+            beats_naive_share: string | null;
+            /** Format: decimal */
+            wape: string | null;
+            /** Format: decimal */
+            naive_wape: string | null;
+            /** Format: decimal */
+            accuracy: string | null;
+            /** Format: decimal */
+            naive_accuracy: string | null;
+            low_confidence: number;
+            wins: components["schemas"]["ModelWin"][];
+            realized: components["schemas"]["RealizedAccuracy"];
+            /** Format: double */
+            peak_memory_mb: number | null;
+            explanations: string[];
+        };
+        ForecastWeek: {
+            /**
+             * Semaine prévue (lundi)
+             * Format: date
+             */
+            readonly period_start: string;
+            /** Rang de la semaine */
+            readonly horizon: number;
+            /**
+             * Demande estimée
+             * Format: decimal
+             */
+            readonly predicted_qty: string;
+            /**
+             * Borne basse (80 %)
+             * Format: decimal
+             */
+            readonly lower: string;
+            /**
+             * Borne haute (80 %)
+             * Format: decimal
+             */
+            readonly upper: string;
+        };
         /**
          * @description * `day` - day
          *     * `week` - week
@@ -1376,6 +1637,11 @@ export interface components {
             database: string;
             /** @description « ok » quand Redis répond. */
             redis: string;
+        };
+        HistoryWeek: {
+            /** Format: date */
+            period_start: string;
+            actual_qty: number;
         };
         /**
          * @description * `HISTORY` - Historique
@@ -1442,6 +1708,11 @@ export interface components {
             max_days: number | null;
             /** @description Commandes reçues en totalité. */
             sample_size: number;
+        };
+        ModelWin: {
+            model_name: string;
+            label: string;
+            count: number;
         };
         MonthlyLeadTime: {
             /** @description AAAA-MM. */
@@ -1680,6 +1951,36 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["Classification"][];
         };
+        PaginatedForecastList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Forecast"][];
+        };
+        PaginatedForecastOverviewItemList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["ForecastOverviewItem"][];
+        };
         PaginatedMovementList: {
             /** @example 123 */
             count: number;
@@ -1793,6 +2094,31 @@ export interface components {
             /** Format: decimal */
             cumulative_share: string;
             abc_class: string;
+        };
+        PastForecast: {
+            /**
+             * Semaine prévue (lundi)
+             * Format: date
+             */
+            readonly period_start: string;
+            readonly run_id: number;
+            /**
+             * Demande estimée
+             * Format: decimal
+             */
+            readonly predicted_qty: string;
+            /**
+             * Borne basse (80 %)
+             * Format: decimal
+             */
+            readonly lower: string;
+            /**
+             * Borne haute (80 %)
+             * Format: decimal
+             */
+            readonly upper: string;
+            /** Demande réelle */
+            readonly actual_qty: number | null;
         };
         /** @description Modification, archivage (``is_active: false``) ou restauration d'une catégorie. */
         PatchedCategoryUpdateRequest: {
@@ -2074,6 +2400,27 @@ export interface components {
              */
             readonly updated_at: string;
         };
+        ProductForecast: {
+            product: components["schemas"]["ForecastProduct"];
+            run_id: number;
+            /** Format: date-time */
+            run_finished_at: string | null;
+            history: components["schemas"]["HistoryWeek"][];
+            forecast: components["schemas"]["ForecastWeek"][];
+            past_forecasts: components["schemas"]["PastForecast"][];
+            model: components["schemas"]["ChosenModel"];
+            metrics: components["schemas"]["ForecastMetrics"];
+            naive_metrics: components["schemas"]["ForecastMetrics"] | null;
+            candidates: components["schemas"]["Candidate"][];
+            total: components["schemas"]["Total"];
+            demand_profile: components["schemas"]["DemandProfileEnum"];
+            readonly demand_profile_display: string;
+            history_weeks: number;
+            realized_accuracy: components["schemas"]["RealizedAccuracy"];
+            trend: components["schemas"]["Trend"];
+            seasonality: components["schemas"]["Seasonality"];
+            disclaimer: string;
+        };
         /** @description Produit dans une liste (``ProductListItem``). */
         ProductList: {
             readonly id: number;
@@ -2231,6 +2578,13 @@ export interface components {
              */
             unit_cost?: string | null;
         };
+        RealizedAccuracy: {
+            /** Format: decimal */
+            wape: string | null;
+            /** Format: decimal */
+            accuracy: string | null;
+            weeks: number;
+        };
         /**
          * @description * `SALE` - Vente
          *     * `INTERNAL_USE` - Usage interne
@@ -2342,10 +2696,11 @@ export interface components {
         RoleEnum: "ADMIN" | "MANAGER";
         /**
          * @description * `ABC_XYZ` - Classification ABC/XYZ
+         *     * `FORECAST` - Prévisions
          *     * `ALL` - Toutes les analyses
          * @enum {string}
          */
-        RunCreateModuleEnum: "ABC_XYZ" | "ALL";
+        RunCreateModuleEnum: "ABC_XYZ" | "FORECAST" | "ALL";
         RunCreateRequest: {
             module: components["schemas"]["RunCreateModuleEnum"];
             parameters?: components["schemas"]["RunParametersRequest"];
@@ -2363,6 +2718,8 @@ export interface components {
         RunParametersRequest: {
             /** @description Période de la classification ABC/XYZ, en mois complets (3 à 36). */
             classification_months?: number;
+            /** @description Horizon des prévisions, en semaines (1 à 12). */
+            horizon_weeks?: number;
         };
         /**
          * @description * `QUEUED` - En attente
@@ -2402,6 +2759,18 @@ export interface components {
             readonly explanations: string[];
             /** Erreur */
             readonly error: string;
+        };
+        SeasonMonth: {
+            month: number;
+            /** Format: decimal */
+            avg_weekly_qty: string;
+            /** Format: decimal */
+            index: string | null;
+        };
+        Seasonality: {
+            by_month: components["schemas"]["SeasonMonth"][];
+            peak_months: number[];
+            label: string;
         };
         SetPasswordRequest: {
             new_password: string;
@@ -2659,6 +3028,27 @@ export interface components {
             /** @description Demande par jour (jusqu'à 31 jours), par semaine (jusqu'à 120 jours) ou par mois, la plus ancienne d'abord. */
             trend: number[];
         };
+        Total: {
+            /** Format: decimal */
+            predicted_qty: string;
+            /** Format: decimal */
+            lower: string;
+            /** Format: decimal */
+            upper: string;
+        };
+        Trend: {
+            direction: (components["schemas"]["TrendDirectionEnum"] | components["schemas"]["NullEnum"]) | null;
+            /** Format: decimal */
+            change_pct: string | null;
+            label: string;
+        };
+        /**
+         * @description * `UP` - En hausse
+         *     * `DOWN` - En baisse
+         *     * `STABLE` - Stable
+         * @enum {string}
+         */
+        TrendDirectionEnum: "UP" | "DOWN" | "STABLE";
         /** @description Utilisateur vu par un administrateur : ``UserMe`` + statut et date de création. */
         User: {
             readonly id: number;
@@ -2993,6 +3383,197 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Pareto"];
+                };
+            };
+            /** @description Données invalides. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    analytics_forecasts_list: {
+        parameters: {
+            query?: {
+                /** @description Depuis ce jour (inclus). */
+                date_from?: string;
+                /** @description Jusqu'à ce jour (inclus). */
+                date_to?: string;
+                is_low_confidence?: boolean;
+                /** @description Modèles retenus, ex. `holt,croston_sba`. */
+                model_name?: string[];
+                /** @description Quel champ utiliser pour classer les résultats. */
+                ordering?: string;
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+                /** @description Nombre de résultats à retourner par page. */
+                page_size?: number;
+                /** @description Produits. */
+                product?: number[];
+                /** @description Exécution de prévision (défaut : la dernière réussie). */
+                run?: number;
+                /** @description Un terme de recherche. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedForecastList"];
+                };
+            };
+        };
+    };
+    analytics_forecasts_by_product_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Semaines d'historique (4 à 104). */
+                history_weeks?: number;
+            };
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductForecast"];
+                };
+            };
+            /** @description Données invalides. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    analytics_forecasts_overview_list: {
+        parameters: {
+            query?: {
+                /** @description Classes ABC : A, B, C. */
+                abc_class?: string[];
+                /** @description Catégories. */
+                category?: number[];
+                /** @description Profils de demande : SMOOTH, ERRATIC, INTERMITTENT, LUMPY, NO_DEMAND. */
+                demand_profile?: string[];
+                is_low_confidence?: boolean;
+                /** @description Modèles retenus. */
+                model_name?: string[];
+                /** @description Quel champ utiliser pour classer les résultats. */
+                ordering?: string;
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+                /** @description Nombre de résultats à retourner par page. */
+                page_size?: number;
+                /** @description Exécution de prévision (défaut : la dernière réussie). */
+                run?: number;
+                /** @description Un terme de recherche. */
+                search?: string;
+                /** @description Tendances : UP, DOWN, STABLE. */
+                trend?: string[];
+                /** @description Classes XYZ : X, Y, Z. */
+                xyz_class?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedForecastOverviewItemList"];
+                };
+            };
+            /** @description Données invalides. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    analytics_forecasts_summary_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Exécution de prévision (défaut : la dernière réussie). */
+                run?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastSummary"];
                 };
             };
             /** @description Données invalides. */

@@ -1,5 +1,5 @@
-"""Analytics endpoints: ``analytics/runs/`` and ``analytics/classifications/``
-(``endpoints.md`` § 11.1 and 11.5).
+"""Analytics endpoints: ``analytics/runs/``, ``analytics/forecasts/`` and
+``analytics/classifications/`` (``endpoints.md`` § 11.1, 11.2 and 11.5).
 
 Both roles read every result; only an administrateur triggers a run (``IsAdminOrReadOnly``).
 A trigger answers **202** at once with the queued run; the client polls
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from django.db.models import QuerySet
+from django.db.models import F, QuerySet
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import (
     OpenApiParameter,
@@ -20,18 +20,27 @@ from drf_spectacular.utils import (
 )
 from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
 
 from apps.analytics import selectors
-from apps.analytics.filters import ClassificationFilter, RunFilter
-from apps.analytics.models import AnalyticsRun, ProductClassification
+from apps.analytics.filters import (
+    ClassificationFilter,
+    ForecastFilter,
+    ForecastOverviewFilter,
+    RunFilter,
+)
+from apps.analytics.models import AnalyticsRun, Forecast, ProductClassification
 from apps.analytics.serializers import (
     AnalyticsRunSerializer,
     ClassificationMatrixSerializer,
     ClassificationSerializer,
+    ForecastOverviewItemSerializer,
+    ForecastSerializer,
+    ForecastSummarySerializer,
     ParetoSerializer,
+    ProductForecastSerializer,
     RunCreateSerializer,
 )
 from apps.analytics.services import runs
@@ -66,9 +75,10 @@ RUN_PARAMETER = OpenApiParameter(
     ),
     create=extend_schema(
         summary="Lancer une analyse",
-        description="Un module (`ABC_XYZ`) ou toute la chaîne (`ALL`). Réponse immédiate "
-        "(202) avec l'exécution en attente ; le calcul se fait en arrière-plan. "
-        "`parameters` peut surcharger `classification_months` (3 à 36).",
+        description="Un module (`ABC_XYZ`, `FORECAST`) ou toute la chaîne (`ALL`). Réponse "
+        "immédiate (202) avec l'exécution en attente ; le calcul se fait en arrière-plan. "
+        "`parameters` peut surcharger `classification_months` (3 à 36) et `horizon_weeks` "
+        "(1 à 12).",
         tags=["Analyses"],
         request=RunCreateSerializer,
         responses={
@@ -202,3 +212,136 @@ class ClassificationViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     @action(detail=False, methods=["get"], pagination_class=None, filterset_class=None)
     def pareto(self, request: Request) -> Response:
         return Response(ParetoSerializer(selectors.pareto(self._run())).data)
+
+
+FORECAST_RUN_PARAMETER = OpenApiParameter(
+    "run",
+    OpenApiTypes.INT,
+    description="Exécution de prévision (défaut : la dernière réussie).",
+)
+OVERVIEW_ORDERING = {"wape": "wape", "expected_qty": "expected_qty", "name": "product__name"}
+
+
+class ForecastQuerySerializer(serializers.Serializer):
+    run = serializers.IntegerField(min_value=1, required=False)
+
+
+class ProductForecastQuerySerializer(serializers.Serializer):
+    history_weeks = serializers.IntegerField(
+        min_value=4,
+        max_value=selectors.HISTORY_WEEKS_MAX,
+        default=selectors.HISTORY_WEEKS_DEFAULT,
+    )
+
+
+@extend_schema_view(
+    list=extend_schema(
+        summary="Prévisions par semaine",
+        description="Une ligne par produit et par semaine prévue, de la dernière exécution "
+        "réussie (ou de `run`). `date_from` / `date_to` portent sur `period_start`.",
+        tags=["Prévisions"],
+        parameters=[FORECAST_RUN_PARAMETER],
+    ),
+)
+class ForecastViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
+    permission_classes = [IsAuthenticatedStaff]
+    serializer_class = ForecastSerializer
+    filterset_class = ForecastFilter
+    search_fields = ["product__name", "product__reference"]
+    ordering_fields = ["period_start", "product"]
+
+    def _run(self) -> AnalyticsRun | None:
+        serializer = ForecastQuerySerializer(data=self.request.query_params)
+        serializer.is_valid(raise_exception=True)
+        run_id = serializer.validated_data.get("run")  # pyright: ignore[reportOptionalMemberAccess]
+        run = selectors.forecast_run(run_id)
+        if run_id is not None and run is None:
+            raise ValidationError({"run": ["Aucune prévision réussie pour cette exécution."]})
+        return run
+
+    def get_queryset(self) -> QuerySet[Forecast]:  # pyright: ignore[reportIncompatibleMethodOverride]
+        queryset = selectors.forecast_list()
+        if getattr(self, "swagger_fake_view", False):
+            return queryset
+        run = self._run()
+        return queryset.filter(run=run) if run else queryset.none()
+
+    @extend_schema(
+        summary="Vue d'ensemble des prévisions",
+        description="Une ligne par produit : modèle retenu, précision en test (WAPE), "
+        "demande attendue sur l'horizon avec son intervalle, précision réalisée des "
+        "prévisions passées (12 dernières semaines), tendance, classe et profil. "
+        "Recherche : nom ou référence ; `ordering` : `wape`, `expected_qty`, `name`.",
+        tags=["Prévisions"],
+        parameters=[FORECAST_RUN_PARAMETER],
+        responses={200: ForecastOverviewItemSerializer(many=True), 400: E400, 401: E401},
+    )
+    @action(
+        detail=False,
+        methods=["get"],
+        filterset_class=ForecastOverviewFilter,
+        ordering_fields=[],
+    )
+    def overview(self, request: Request) -> Response:
+        queryset = self.filter_queryset(selectors.forecast_overview(self._run()))
+        ordering = request.query_params.get("ordering", "")
+        field = OVERVIEW_ORDERING.get(ordering.lstrip("-"))
+        if field:
+            column = F(field)
+            expression = (
+                column.desc(nulls_last=True)
+                if ordering.startswith("-")
+                else column.asc(nulls_last=True)
+            )
+            queryset = queryset.order_by(expression, "product__name")
+        page = self.paginate_queryset(queryset)
+        items = list(page if page is not None else queryset)
+        context = {"realized": selectors.realized_by_product([item.product_id for item in items])}  # pyright: ignore[reportAttributeAccessIssue]
+        data = ForecastOverviewItemSerializer(items, many=True, context=context).data
+        if page is not None:
+            return self.get_paginated_response(data)
+        return Response(data)
+
+    @extend_schema(
+        summary="Résumé des prévisions",
+        description="Précision du modèle retenu contre la référence naïve, produits en "
+        "confiance faible, modèles retenus le plus souvent, précision réalisée (toujours à "
+        "jour) et phrases d'explication. `run_id` est `null` avant la première prévision.",
+        tags=["Prévisions"],
+        parameters=[FORECAST_RUN_PARAMETER],
+        responses={200: ForecastSummarySerializer, 400: E400, 401: E401},
+    )
+    @action(detail=False, methods=["get"], pagination_class=None, filterset_class=None)
+    def summary(self, request: Request) -> Response:
+        return Response(ForecastSummarySerializer(selectors.forecast_summary(self._run())).data)
+
+    @extend_schema(
+        summary="Prévision d'un produit",
+        description="Historique hebdomadaire (`history_weeks`, 52 par défaut, 104 au plus), "
+        "prévision avec intervalle à 80 %, prévisions passées avec la demande réelle, modèle "
+        "retenu et sa raison, métriques, comparaison des candidats, tendance et saisonnalité.",
+        tags=["Prévisions"],
+        parameters=[
+            OpenApiParameter(
+                "history_weeks", OpenApiTypes.INT, description="Semaines d'historique (4 à 104)."
+            )
+        ],
+        responses={200: ProductForecastSerializer, 400: E400, 401: E401, 404: E404},
+    )
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path=r"by-product/(?P<product_id>\d+)",
+        pagination_class=None,
+        filterset_class=None,
+    )
+    def by_product(self, request: Request, product_id: str) -> Response:
+        query = ProductForecastQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        result = selectors.product_forecast(
+            int(product_id),
+            query.validated_data["history_weeks"],  # pyright: ignore[reportOptionalSubscript]
+        )
+        if result is None:
+            raise NotFound("Aucune prévision pour ce produit.")
+        return Response(ProductForecastSerializer(result).data)

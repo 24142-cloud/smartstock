@@ -214,3 +214,66 @@ class ProductClassification(models.Model):
     @property
     def needs_attention(self) -> bool:
         return self.cell in ATTENTION_CELLS
+
+
+class TrendDirection(models.TextChoices):
+    UP = "UP", "En hausse"
+    DOWN = "DOWN", "En baisse"
+    STABLE = "STABLE", "Stable"
+
+
+class Forecast(models.Model):
+    """The demand forecast of one product for one week, by one run.
+
+    Product-level results (chosen model, backtest metrics and the comparison of every
+    candidate, trend, seasonality) are repeated on each week of the horizon, so one row
+    is enough to describe the forecast.
+    """
+
+    run = models.ForeignKey(AnalyticsRun, on_delete=models.CASCADE, related_name="forecasts")
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="forecasts")
+    model_name = models.CharField("modèle retenu", max_length=50)
+    model_params = models.JSONField("hyperparamètres", default=dict, blank=True)
+    period_start = models.DateField("semaine prévue (lundi)")
+    horizon = models.PositiveSmallIntegerField("rang de la semaine")
+    predicted_qty = models.DecimalField("demande estimée", max_digits=12, decimal_places=2)
+    lower = models.DecimalField("borne basse (80 %)", max_digits=12, decimal_places=2)
+    upper = models.DecimalField("borne haute (80 %)", max_digits=12, decimal_places=2)
+    actual_qty = models.IntegerField("demande réelle", null=True, blank=True)
+    metrics = models.JSONField("métriques", default=dict, blank=True)
+    feature_importances = models.JSONField("importance des variables", null=True, blank=True)
+    trend = models.JSONField("tendance", default=dict, blank=True)
+    seasonality = models.JSONField("saisonnalité", default=dict, blank=True)
+    is_low_confidence = models.BooleanField("confiance faible", default=False)
+    explanation = models.TextField("explication", blank=True, default="")
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = "prévision"
+        verbose_name_plural = "prévisions"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["run", "product", "period_start"],
+                name="forecast_run_product_period_unique",
+            ),
+            models.CheckConstraint(
+                condition=Q(horizon__gte=1) & Q(horizon__lte=12), name="forecast_horizon_range"
+            ),
+            models.CheckConstraint(
+                condition=Q(lower__gte=0)
+                & Q(lower__lte=F("predicted_qty"))
+                & Q(predicted_qty__lte=F("upper")),
+                name="forecast_interval_valid",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["product", "period_start"], name="forecast_product_period_ix"),
+            models.Index(
+                fields=["period_start"],
+                condition=Q(actual_qty__isnull=True),
+                name="forecast_pending_actual_ix",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.product} · semaine du {self.period_start:%d/%m/%Y}"

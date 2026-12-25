@@ -178,6 +178,8 @@ erDiagram
         integer actual_qty
         jsonb metrics
         jsonb feature_importances
+        jsonb trend
+        jsonb seasonality
         boolean is_low_confidence
         text explanation
         timestamptz created_at
@@ -644,13 +646,17 @@ Une ligne par produit, par semaine prévue, par exécution.
 | lower | numeric(12,2) | non | — | idem | Borne basse de l'intervalle à 80 % |
 | upper | numeric(12,2) | non | — | idem | Borne haute de l'intervalle à 80 % |
 | actual_qty | integer | oui | `NULL` | IX partiel `forecast_pending_actual_ix (period_start) WHERE actual_qty IS NULL` | Demande réelle, remplie quand la semaine est écoulée |
-| metrics | jsonb | non | `'{}'` | — | MAE, RMSE, WAPE, biais du modèle retenu + comparatif des candidats |
-| feature_importances | jsonb | oui | `NULL` | — | Importance des variables (modèles ML) |
+| metrics | jsonb | non | `'{}'` | — | MAE, RMSE, WAPE, biais du modèle retenu (backtest), ceux de la référence naïve, comparatif de tous les candidats, raison du choix, classes et profil de demande utilisés, semaines d'historique, demande totale de l'horizon et son intervalle |
+| feature_importances | jsonb | oui | `NULL` | — | Importance des variables (modèles ML, importance par permutation, somme = 1) |
+| trend | jsonb | non | `'{}'` | — | Tendance : `direction` (`UP` / `DOWN` / `STABLE`), `change_pct`, phrase en français |
+| seasonality | jsonb | non | `'{}'` | — | Saisonnalité : indice mensuel, mois de pointe, phrase en français |
 | is_low_confidence | boolean | non | `false` | — | Historique < 8 semaines → modèle global, « confiance faible » |
 | explanation | text | non | `''` | — | Explication en français |
 | created_at | timestamptz | non | `now()` | — | Création |
 
 UQ `forecast_run_product_period_unique (run_id, product_id, period_start)`.
+
+Les résultats propres au produit (`model_name`, `metrics`, `trend`, `seasonality`…) sont répétés sur chaque semaine de l'horizon : une ligne suffit pour décrire la prévision d'un produit (la vue d'ensemble lit `horizon = 1`).
 
 ### 2.10 `Recommendation` — table `analytics_recommendation`
 
