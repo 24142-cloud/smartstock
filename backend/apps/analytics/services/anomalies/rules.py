@@ -62,6 +62,7 @@ ADJUSTMENT_MIN_UNITS = 5
 ADJUSTMENT_MIN_SHARE = 0.20
 #: Frequent adjustments: this many on one product within this many minutes.
 FREQUENT_COUNT = 3
+ENTRY_GRACE_MINUTES = 15  # last entries of the day, typed just after closing
 FREQUENT_WINDOW_MINUTES = 24 * 60
 
 DEMAND_REASONS = ("SALE", "INTERNAL_USE")
@@ -499,33 +500,61 @@ class FrequentAdjustments(RuleDetector):
 
 
 class OffHours(RuleDetector):
+    """A movement dated, or entered, outside the working days and hours of the settings.
+
+    ``occurred_at`` is typed by the user (up to 7 days back), so it alone could hide a
+    night-time entry: the server's entry time is checked as well, with
+    ``ENTRY_GRACE_MINUTES`` after closing for the day's last entries.
+    """
+
     name = "OFF_HOURS"
 
-    def findings(self, batch: list[Movement], context: list[Movement]) -> list[Finding]:
+    def _outside(self, moment: datetime, grace: timedelta) -> tuple[float, str, str] | None:
+        """(strength, « when » text, factor value) when ``moment`` is outside working time."""
         settings = self.settings
         start, end = settings.working_hours_start, settings.working_hours_end
+        clock, day = moment.time(), moment.date()
+        if moment.isoweekday() not in settings.working_days:
+            weekday = WEEKDAYS[moment.weekday()]
+            return 1.0, f"le {weekday} {fr.day(day)}, un jour non ouvré", weekday
+        closing = datetime.combine(day, end) + grace
+        if clock >= start and datetime.combine(day, clock) < closing:
+            return None
+        edge = datetime.combine(day, start) if clock < start else closing
+        gap = abs((datetime.combine(day, clock) - edge).total_seconds())
+        return (
+            min(1.0, 0.6 + 0.2 * gap / 3600),
+            f"le {fr.day(day)} à {clock:%H:%M}, hors des heures ouvrées "
+            f"(de {start:%H:%M} à {end:%H:%M})",
+            f"{clock:%H:%M}",
+        )
+
+    def findings(self, batch: list[Movement], context: list[Movement]) -> list[Finding]:
+        grace = timedelta(minutes=ENTRY_GRACE_MINUTES)
         out: list[Finding] = []
         for movement in batch:
-            moment = movement.occurred_at
-            clock = moment.time()
-            day = moment.date()
-            if moment.isoweekday() not in settings.working_days:
-                value = 1.0
-                weekday = WEEKDAYS[moment.weekday()]
-                when = f"le {weekday} {fr.day(day)}, un jour non ouvré"
-                factor = Factor("rule", self.name, "Jour non ouvré", weekday)
-            elif clock < start or clock >= end:
-                edge = datetime.combine(day, start if clock < start else end)
-                gap = abs((datetime.combine(day, clock) - edge).total_seconds())
-                value = min(1.0, 0.6 + 0.2 * gap / 3600)
-                when = (
-                    f"le {fr.day(day)} à {clock:%H:%M}, hors des heures ouvrées "
-                    f"(de {start:%H:%M} à {end:%H:%M})"
+            noun = MOVEMENT_NOUNS.get(movement.movement_type, "Mouvement")
+            amount = units(abs(movement.delta))
+            dated = self._outside(movement.occurred_at, timedelta(0))
+            entered = (
+                None
+                if dated is not None or movement.entered_at is None
+                else self._outside(movement.entered_at, grace)
+            )
+            if dated is not None:
+                value, when, shown = dated
+                label = "Jour non ouvré" if "non ouvré" in when else "Hors heures ouvrées"
+                explanation = f"{noun} de {amount} {when}."
+            elif entered is not None:
+                value, when, shown = entered
+                label = "Saisi hors heures ouvrées"
+                e = "" if movement.movement_type == "ADJUSTMENT" else "e"
+                explanation = (
+                    f"{noun} de {amount} daté{e} du {fr.moment_at(movement.occurred_at)}, mais "
+                    f"saisi{e} {when}."
                 )
-                factor = Factor("rule", self.name, "Hors heures ouvrées", f"{clock:%H:%M}")
             else:
                 continue
-            noun = MOVEMENT_NOUNS.get(movement.movement_type, "Mouvement")
             out.append(
                 Finding(
                     kind=self.name,
@@ -533,10 +562,10 @@ class OffHours(RuleDetector):
                     movement_id=movement.id,
                     related_ids=(),
                     user_id=movement.user_id,
-                    occurred_at=moment,
+                    occurred_at=movement.occurred_at,
                     strength=value,
-                    explanation=f"{noun} de {units(abs(movement.delta))} {when}.",
-                    factors=(factor,),
+                    explanation=explanation,
+                    factors=(Factor("rule", self.name, label, shown),),
                     window=f"movement:{movement.id}",
                 )
             )

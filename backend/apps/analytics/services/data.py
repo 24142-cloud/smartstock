@@ -361,7 +361,7 @@ def movement_frame(
             int(row[6]),
             row[7],
             row[8].astimezone(tz),
-            row[9],
+            row[9].astimezone(tz),
         )
         for row in rows
     ]

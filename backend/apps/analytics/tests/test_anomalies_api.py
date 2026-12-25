@@ -59,6 +59,7 @@ class History:
         kind: str = MovementType.OUT,
         reason: str | None = OutReason.SALE,
         user: Any = None,
+        entered: datetime | None = None,
     ) -> None:
         delta = quantity if kind == MovementType.IN else -quantity
         self.stock += delta
@@ -71,7 +72,7 @@ class History:
                 quantity=quantity,
                 quantity_after=self.stock,
                 occurred_at=when,
-                created_at=when + timedelta(seconds=30),
+                created_at=entered or when + timedelta(seconds=30),
                 created_by=user or self.user,
             )
         )
@@ -233,6 +234,89 @@ def test_a_cleared_reason_is_not_flagged_again(detected: AnalyticsRun, admin_use
     )
     kept, skipped = detection._new_candidates([candidate], cleared)
     assert (kept, skipped) == ([], 1)
+
+
+def test_a_burst_that_grows_after_its_justification_is_reported_again(
+    detected: AnalyticsRun, history: dict[str, Any], staff: list[Any], admin_user: Any
+) -> None:
+    burst = anomaly("BURST")
+    detection.review(
+        anomaly_id=burst.pk, status=AnomalyStatus.JUSTIFIED, comment="Inventaire", user=admin_user
+    )
+    book = History(history["product"], staff[2])
+    book.stock = Product.objects.get(pk=history["product"].pk).quantity
+    now = timezone.now()
+    for minute in (58, 59):  # two more exits in the same hour, typed now
+        book.add(moment(history["burst_day"], 10, minute), 1, entered=now)
+    book.save()
+    with time_machine.travel(now + timedelta(minutes=2), tick=True):
+        again = runs.run_now(RunModule.ANOMALIES)
+    burst.refresh_from_db()
+    assert again.summary["updated"] == 1
+    assert burst.status == AnomalyStatus.NEW
+    assert burst.related_movements.count() == 8
+    assert burst.explanation.startswith("8 ")
+    assert Anomaly.objects.filter(kind="BURST").count() == 1
+
+
+def test_a_group_is_cleared_only_if_all_its_movements_were() -> None:
+    candidate = ensemble.Candidate(
+        kind="BURST",
+        product_id=1,
+        movement_id=None,
+        related_ids=(10, 11, 12),
+        user_id=None,
+        occurred_at=timezone.now(),
+        score=0.9,
+        risk_level="HIGH",
+        explanation="",
+        factors=[],
+        fingerprint="1" * 64,
+    )
+    partly = {("BURST", 10), ("BURST", 11)}
+    assert detection._new_candidates([candidate], partly) == ([candidate], 0)
+    every = {*partly, ("BURST", 12)}
+    assert detection._new_candidates([candidate], every) == ([], 1)
+
+
+def test_a_manager_cannot_clear_an_anomaly_on_their_own_movements(
+    detected: AnalyticsRun, staff: list[Any]
+) -> None:
+    burst = anomaly("BURST")  # six exits by staff[2]
+    client = APIClient()
+    client.force_authenticate(staff[2])
+    response = client.post(
+        f"{URL}{burst.pk}/review/", {"status": "JUSTIFIED", "comment": "C'était moi."}
+    )
+    assert response.status_code == 403
+    assert response.json()["type"] == "permission_denied"
+    assert "vos propres mouvements" in response.json()["detail"]
+    burst.refresh_from_db()
+    assert burst.status == AnomalyStatus.NEW
+    # Confirming is always allowed, and a colleague may clear it.
+    assert client.post(f"{URL}{burst.pk}/review/", {"status": "CONFIRMED"}).status_code == 200
+    colleague = APIClient()
+    colleague.force_authenticate(staff[0])
+    cleared = colleague.post(
+        f"{URL}{burst.pk}/review/", {"status": "FALSE_POSITIVE", "comment": "Inventaire."}
+    )
+    assert cleared.status_code == 200
+
+
+def test_only_an_admin_changes_an_admin_verdict(
+    detected: AnalyticsRun, admin_client: APIClient, manager_client: APIClient
+) -> None:
+    night = anomaly("OFF_HOURS")
+    admin_client.post(f"{URL}{night.pk}/review/", {"status": "CONFIRMED"})
+    response = manager_client.post(
+        f"{URL}{night.pk}/review/", {"status": "JUSTIFIED", "comment": "Livraison tardive."}
+    )
+    assert response.status_code == 403
+    assert "administrateur" in response.json()["detail"]
+    again = admin_client.post(
+        f"{URL}{night.pk}/review/", {"status": "JUSTIFIED", "comment": "Livraison tardive."}
+    )
+    assert again.status_code == 200
 
 
 def test_the_labels_are_never_read_by_detection() -> None:

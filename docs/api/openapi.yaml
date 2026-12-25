@@ -322,9 +322,11 @@ paths:
       operationId: analytics_anomalies_review_create
       description: Statut `CONFIRMED`, `JUSTIFIED` ou `FALSE_POSITIVE` ; le commentaire
         est obligatoire pour `JUSTIFIED` et `FALSE_POSITIVE`. Une anomalie déjà vérifiée
-        peut être revue ; chaque vérification est journalisée (ANOMALY_REVIEW). Une
-        anomalie justifiée ou fausse alerte sort ses mouvements de l'entraînement
-        suivant et n'est plus signalée pour la même raison.
+        peut être revue (un gestionnaire ne change pas la vérification d'un administrateur,
+        et ne justifie ni n'écarte une anomalie sur ses propres mouvements) ; chaque
+        vérification est journalisée (ANOMALY_REVIEW). Une anomalie justifiée ou fausse
+        alerte sort ses mouvements de l'entraînement suivant et n'est plus signalée
+        pour la même raison.
       summary: Vérifier une anomalie
       parameters:
       - in: path
@@ -362,6 +364,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: Non authentifié.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Un gestionnaire ne peut pas justifier ni écarter une anomalie
+            sur ses propres mouvements, ni changer la vérification d'un administrateur.
         '404':
           content:
             application/json:

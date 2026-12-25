@@ -112,7 +112,7 @@ export interface paths {
         put?: never;
         /**
          * Vérifier une anomalie
-         * @description Statut `CONFIRMED`, `JUSTIFIED` ou `FALSE_POSITIVE` ; le commentaire est obligatoire pour `JUSTIFIED` et `FALSE_POSITIVE`. Une anomalie déjà vérifiée peut être revue ; chaque vérification est journalisée (ANOMALY_REVIEW). Une anomalie justifiée ou fausse alerte sort ses mouvements de l'entraînement suivant et n'est plus signalée pour la même raison.
+         * @description Statut `CONFIRMED`, `JUSTIFIED` ou `FALSE_POSITIVE` ; le commentaire est obligatoire pour `JUSTIFIED` et `FALSE_POSITIVE`. Une anomalie déjà vérifiée peut être revue (un gestionnaire ne change pas la vérification d'un administrateur, et ne justifie ni n'écarte une anomalie sur ses propres mouvements) ; chaque vérification est journalisée (ANOMALY_REVIEW). Une anomalie justifiée ou fausse alerte sort ses mouvements de l'entraînement suivant et n'est plus signalée pour la même raison.
          */
         post: operations["analytics_anomalies_review_create"];
         delete?: never;
@@ -4098,6 +4098,15 @@ export interface operations {
             };
             /** @description Non authentifié. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Un gestionnaire ne peut pas justifier ni écarter une anomalie sur ses propres mouvements, ni changer la vérification d'un administrateur. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

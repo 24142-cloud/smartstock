@@ -50,6 +50,7 @@ class Movement:
     quantity_after: int
     comment: str
     occurred_at: datetime
+    entered_at: datetime | None = None  # server time of entry (``created_at``), local
 
     @property
     def quantity_before(self) -> int:
@@ -70,6 +71,7 @@ def records(frame: pd.DataFrame) -> list[Movement]:
         "comment",
         "occurred_at",
     ]
+    entered = frame["created_at"] if "created_at" in frame else [None] * len(frame)
     return [
         Movement(
             int(pk),
@@ -82,10 +84,20 @@ def records(frame: pd.DataFrame) -> list[Movement]:
             int(after),
             str(comment or ""),
             occurred,
+            None if entry is None or pd.isna(entry) else entry,
         )
-        for pk, product, user, kind, reason, quantity, delta, after, comment, occurred in frame[
-            columns
-        ].itertuples(index=False, name=None)
+        for (
+            pk,
+            product,
+            user,
+            kind,
+            reason,
+            quantity,
+            delta,
+            after,
+            comment,
+            occurred,
+        ), entry in zip(frame[columns].itertuples(index=False, name=None), entered, strict=True)
     ]
 
 

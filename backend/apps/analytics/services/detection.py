@@ -19,17 +19,21 @@ from __future__ import annotations
 
 from collections import Counter
 from datetime import date, datetime, time, timedelta
+from decimal import Decimal
 from typing import Any
 
 import pandas as pd
 from django.db import transaction
 from django.utils import timezone
+from rest_framework import status
 from rest_framework.request import Request
 
 from apps.analytics.models import (
+    CLEARED_STATUSES,
     AnalyticsRun,
     Anomaly,
     AnomalyKind,
+    AnomalyStatus,
     RiskLevel,
     RunModule,
     RunStatus,
@@ -39,8 +43,10 @@ from apps.analytics.services.anomalies import ensemble, ml, rules
 from apps.analytics.services.anomalies.base import Detection, Settings
 from apps.analytics.services.forecasts import as_of, peak_memory_mb
 from apps.core import formatting as fr
+from apps.core.exceptions import DomainError
 from apps.core.models import AuditAction, SystemSettings
 from apps.core.services import record_audit
+from apps.inventory.models import StockMovement
 from apps.inventory.selectors import stock_inconsistencies
 
 #: History behind the detectors of a batch, and the warm-up of the very first run.
@@ -136,10 +142,15 @@ def _new_candidates(
         movement_ids = candidate.related_ids or (
             () if candidate.movement_id is None else (candidate.movement_id,)
         )
+        # A group (burst, day, adjustments) is cleared only if every one of its movements
+        # was: a movement added to a justified burst is reported again.
+        cleared_reason = bool(movement_ids) and all(
+            (candidate.kind, movement_id) in cleared for movement_id in movement_ids
+        )
         if (
             candidate.fingerprint in existing
             or (candidate.kind in SINGLE_MOVEMENT_KINDS and candidate.movement_id in flagged)
-            or any((candidate.kind, movement_id) in cleared for movement_id in movement_ids)
+            or cleared_reason
         ):
             continue
         existing.add(candidate.fingerprint)
@@ -147,6 +158,39 @@ def _new_candidates(
             flagged.add(candidate.movement_id)
         kept.append(candidate)
     return kept, len(candidates) - len(kept)
+
+
+def _grow_groups(candidates: list[ensemble.Candidate]) -> int:
+    """Stored group anomalies that gained movements since: take the new members, score
+    and explanation, and go back to ``NEW`` if a review had cleared them — a burst
+    justified at 10 movements says nothing about the 10 typed afterwards. Returns how
+    many were updated (the caller holds a transaction)."""
+    groups = {c.fingerprint: c for c in candidates if c.related_ids}
+    if not groups:
+        return 0
+    stored = (
+        Anomaly.objects.select_for_update(of=("self",))
+        .filter(fingerprint__in=groups)
+        .prefetch_related("related_movements")
+    )
+    updated = 0
+    for anomaly in stored:
+        candidate = groups[anomaly.fingerprint]
+        known = {movement.pk for movement in anomaly.related_movements.all()}
+        if set(candidate.related_ids) <= known:
+            continue
+        anomaly.related_movements.add(*(set(candidate.related_ids) - known))
+        anomaly.score = Decimal(str(round(max(candidate.score, float(anomaly.score)), 4)))
+        anomaly.risk_level = candidate.risk_level
+        anomaly.explanation = candidate.explanation
+        anomaly.contributing_factors = candidate.factors
+        fields = ["score", "risk_level", "explanation", "contributing_factors"]
+        if anomaly.status in CLEARED_STATUSES:
+            anomaly.status = AnomalyStatus.NEW
+            fields.append("status")
+        anomaly.save(update_fields=fields)
+        updated += 1
+    return updated
 
 
 def write(run: AnalyticsRun, candidates: list[ensemble.Candidate]) -> list[Anomaly]:
@@ -232,6 +276,7 @@ def run_detection(run: AnalyticsRun) -> dict[str, Any] | None:
             "movements": 0,
             "created": 0,
             "skipped": 0,
+            "updated": 0,
             "ml_batches": 0,
             "kinds": {},
             "risks": {},
@@ -268,10 +313,12 @@ def run_detection(run: AnalyticsRun) -> dict[str, Any] | None:
 
     with transaction.atomic():
         AnalyticsRun.objects.select_for_update().get(pk=run.pk)
+        grown = _grow_groups(candidates)
         kept, skipped = _new_candidates(candidates, cleared)
         write(run, kept)
         progress["created"] += len(kept)
-        progress["skipped"] += skipped
+        progress["skipped"] += skipped - grown
+        progress["updated"] = int(progress.get("updated", 0)) + grown
         kinds, risks = Counter(progress["kinds"]), Counter(progress["risks"])
         kinds.update(candidate.kind for candidate in kept)
         risks.update(candidate.risk_level for candidate in kept)
@@ -293,6 +340,7 @@ def summarize(progress: dict[str, Any], settings: Settings) -> dict[str, Any]:
         "movements": progress["movements"],
         "created": progress["created"],
         "skipped_duplicates": progress["skipped"],
+        "updated": int(progress.get("updated", 0)),
         "risks": risks,
         "kinds": kinds,
         "ml_used": progress["ml_batches"] > 0,
@@ -329,6 +377,14 @@ def explanations(summary: dict[str, Any], settings: Settings) -> list[str]:
             "non dupliquée"
             f"{'s' if summary['skipped_duplicates'] > 1 else ''}."
         )
+    updated = int(summary.get("updated", 0))
+    if updated:
+        lines.append(
+            f"{_count(updated, 'anomalie')} de groupe complétée"
+            f"{'s' if updated > 1 else ''} par de nouveaux mouvements (et remise"
+            f"{'s' if updated > 1 else ''} à vérifier si elle"
+            f"{'s étaient écartées' if updated > 1 else ' était écartée'})."
+        )
     if not summary["ml_used"] and summary["movements"]:
         lines.append(
             "Historique trop court pour les modèles d'apprentissage : seules les règles ont "
@@ -347,6 +403,41 @@ def explanations(summary: dict[str, Any], settings: Settings) -> list[str]:
 # ─── Review ───────────────────────────────────────────────────────────
 
 
+class ReviewNotAllowedError(DomainError):
+    """A gestionnaire may not clear their own movements, nor overturn an admin's verdict."""
+
+    status_code = status.HTTP_403_FORBIDDEN
+    error_type = "permission_denied"
+
+
+def _check_reviewer(anomaly: Anomaly, verdict: str, user: Any) -> None:
+    """Separation of duties: clearing an anomaly (``JUSTIFIED`` / ``FALSE_POSITIVE``)
+    keeps its movements out of training and the same reason is never flagged again, so a
+    gestionnaire cannot do it for movements they entered; and only an admin changes a
+    verdict an admin recorded. Confirming is always allowed."""
+    if getattr(user, "is_admin", False):
+        return
+    if anomaly.reviewed_by is not None and anomaly.reviewed_by.is_admin:
+        raise ReviewNotAllowedError(
+            "Cette anomalie a été vérifiée par un administrateur : lui seul peut changer "
+            "sa vérification."
+        )
+    if verdict not in CLEARED_STATUSES:
+        return
+    main: int | None = getattr(anomaly, "movement_id", None)
+    movement_ids = [main] if main is not None else []
+    movement_ids += list(anomaly.related_movements.values_list("pk", flat=True))
+    own = (
+        getattr(anomaly, "user_id", None) == user.pk
+        or StockMovement.objects.filter(pk__in=movement_ids, created_by_id=user.pk).exists()
+    )
+    if own:
+        raise ReviewNotAllowedError(
+            "Vous ne pouvez pas justifier ni écarter une anomalie sur vos propres "
+            "mouvements : demandez à un administrateur ou à un collègue."
+        )
+
+
 def review(
     *, anomaly_id: int, status: str, comment: str, user: Any, request: Request | None = None
 ) -> Anomaly:
@@ -357,9 +448,10 @@ def review(
     with transaction.atomic():
         anomaly = (
             Anomaly.objects.select_for_update(of=("self",))
-            .select_related("product")
+            .select_related("product", "reviewed_by")
             .get(pk=anomaly_id)
         )
+        _check_reviewer(anomaly, status, user)
         before = {"status": anomaly.status, "review_comment": anomaly.review_comment}
         anomaly.status = status
         anomaly.review_comment = comment

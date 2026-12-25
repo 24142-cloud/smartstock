@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from apps.analytics.services import evaluation
 from apps.analytics.services.anomalies import ensemble, ml, rules
 from apps.analytics.services.anomalies.base import Detection, Settings, strength
 from apps.analytics.services.data import MOVEMENT_COLUMNS
@@ -225,6 +226,21 @@ def test_movements_outside_the_working_days_and_hours() -> None:
     assert "hors des heures ouvrées (de 08:00 à 18:00)" in flagged[night["id"]].explanation
 
 
+def test_a_movement_typed_at_night_is_flagged_whatever_date_it_was_given() -> None:
+    backdated = move(at(START, 10))  # dated in the morning...
+    backdated["created_at"] = at(START, 23, 5)  # ...but typed at night
+    closing = move(at(START, 17, 50))
+    closing["created_at"] = at(START, 18, 10)  # the day's last entries: within the grace
+    result = run(rules.OffHours(SETTINGS), [], [backdated, closing])
+    assert [f.movement_id for f in result.findings] == [backdated["id"]]
+    finding = result.findings[0]
+    assert finding.explanation == (
+        "Sortie de 3\u00a0unités datée du 02/03/2026 à 10:00, mais saisie le 02/03/2026 à 23:05, "
+        "hors des heures ouvrées (de 08:00 à 18:00)."
+    )
+    assert finding.factors[0].label == "Saisi hors heures ouvrées"
+
+
 def test_the_working_days_come_from_the_settings() -> None:
     saturday = START + timedelta(days=5)
     six_days = Settings(working_days=(1, 2, 3, 4, 5, 6))
@@ -378,3 +394,15 @@ def test_risk_levels_follow_the_thresholds() -> None:
     assert ensemble.risk_level(0.69, SETTINGS) == "MEDIUM"
     assert ensemble.risk_level(0.4, SETTINGS) == "MEDIUM"
     assert ensemble.risk_level(0.39, SETTINGS) == "LOW"
+
+
+def test_a_long_curve_is_thinned_and_keeps_its_ends() -> None:
+    precision = np.linspace(0.1, 1.0, 5000)
+    recall = np.linspace(1.0, 0.0, 5000)
+    curve = evaluation.thin_curve(precision, recall, points=50)
+    assert len(curve["precision"]) == 50
+    assert curve["precision"][0] == 0.1
+    assert curve["precision"][-1] == 1.0
+    assert curve["recall"][-1] == 0.0
+    short = evaluation.thin_curve(precision[:3], recall[:3])
+    assert len(short["recall"]) == 3

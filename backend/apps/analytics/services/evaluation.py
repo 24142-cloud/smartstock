@@ -36,6 +36,9 @@ METHODS = ("rules", "ml", "ensemble")
 METHOD_LABELS = {"rules": "Règles seules", "ml": "ML seul", "ensemble": "Ensemble"}
 
 
+CURVE_POINTS = 200
+
+
 def load_labels(path: Path) -> dict[int, str]:
     """{movement id: injected kind} from the ground-truth file."""
     with path.open(encoding="utf-8", newline="") as handle:
@@ -100,6 +103,22 @@ def best_threshold(truth: np.ndarray, scores: np.ndarray) -> Metrics:
     return at_threshold(truth, scores, threshold)
 
 
+def thin_curve(
+    precision: np.ndarray, recall: np.ndarray, points: int = CURVE_POINTS
+) -> dict[str, list[float]]:
+    """At most ``points`` evenly spaced points of the curve, both ends kept.
+
+    The curve has one point per distinct score (tens of thousands with ML); the chart and
+    the stored report need its shape only — the best threshold is found on the full curve.
+    """
+    keep = np.unique(np.linspace(0, len(precision) - 1, min(points, len(precision))).round())
+    index = keep.astype(int)
+    return {
+        "precision": [round(float(v), 4) for v in precision[index]],
+        "recall": [round(float(v), 4) for v in recall[index]],
+    }
+
+
 def evaluate(scores: pd.DataFrame, labels: dict[int, str], settings: Settings) -> dict[str, Any]:
     """Metrics of the three methods on the scored movements (labels outside the scored
     period — the warm-up — are left out of both sides)."""
@@ -134,9 +153,6 @@ def evaluate(scores: pd.DataFrame, labels: dict[int, str], settings: Settings) -
             "best": best_threshold(truth, values).as_dict(),
             "average_precision": round(float(average_precision_score(truth, values)), 4),
             "recall_by_kind": recall_by_kind,
-            "curve": {
-                "precision": [round(float(v), 4) for v in precision[::-1]],
-                "recall": [round(float(v), 4) for v in recall[::-1]],
-            },
+            "curve": thin_curve(precision[::-1], recall[::-1]),
         }
     return out

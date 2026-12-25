@@ -570,12 +570,24 @@ class AnomalyViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
         summary="Vérifier une anomalie",
         description="Statut `CONFIRMED`, `JUSTIFIED` ou `FALSE_POSITIVE` ; le commentaire est "
         "obligatoire pour `JUSTIFIED` et `FALSE_POSITIVE`. Une anomalie déjà vérifiée peut "
-        "être revue ; chaque vérification est journalisée (ANOMALY_REVIEW). Une anomalie "
+        "être revue (un gestionnaire ne change pas la vérification d'un administrateur, et ne "
+        "justifie ni n'écarte une anomalie sur ses propres mouvements) ; chaque vérification "
+        "est journalisée (ANOMALY_REVIEW). Une anomalie "
         "justifiée ou fausse alerte sort ses mouvements de l'entraînement suivant et n'est "
         "plus signalée pour la même raison.",
         tags=["Anomalies"],
         request=ReviewSerializer,
-        responses={200: AnomalyDetailSerializer, 400: E400, 401: E401, 404: E404},
+        responses={
+            200: AnomalyDetailSerializer,
+            400: E400,
+            401: E401,
+            403: OpenApiResponse(
+                ErrorSerializer,
+                description="Un gestionnaire ne peut pas justifier ni écarter une anomalie sur "
+                "ses propres mouvements, ni changer la vérification d'un administrateur.",
+            ),
+            404: E404,
+        },
     )
     @action(detail=True, methods=["post"], pagination_class=None, filterset_class=None)
     def review(self, request: Request, pk: str | None = None) -> Response:
