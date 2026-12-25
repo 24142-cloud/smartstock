@@ -3,6 +3,7 @@ import {
   createCatalog,
   ensureClassification,
   ensureForecasts,
+  ensureReplenishment,
   expect,
   expectAccessible,
   forecastProductId,
@@ -172,6 +173,31 @@ for (const theme of ["light", "dark"] as const) {
           await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
           await expectAccessible(page);
         }
+      });
+
+      test("/reapprovisionnement, le détail d'une recommandation et l'onglet du produit", async ({
+        page,
+      }) => {
+        test.setTimeout(240_000);
+        await ensureReplenishment(page.request, test.info().project.use.baseURL!);
+        await page.goto("/reapprovisionnement");
+        await expect(
+          page.getByRole("heading", { level: 1, name: "Réapprovisionnement" }),
+        ).toBeVisible();
+        const table = page.getByRole("table", { name: "Recommandations de réapprovisionnement" });
+        await expect(table.locator("tbody tr").first()).toBeVisible();
+        await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+        await expectAccessible(page);
+
+        await table.locator("tbody tr").first().getByRole("button").first().click();
+        const sheet = page.getByRole("dialog");
+        await expect(sheet.getByText(/^Simulation sur \d+ mois$/)).toBeVisible();
+        await expectAccessible(page, "[role=dialog]");
+        await sheet.getByRole("link", { name: "Fiche produit" }).click();
+        await expect(page).toHaveURL(/onglet=reapprovisionnement/);
+        await expect(page.getByText(/^Simulation sur \d+ mois$/)).toBeVisible();
+        await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+        await expectAccessible(page);
       });
 
       test("/analyses et une exécution", async ({ page }) => {

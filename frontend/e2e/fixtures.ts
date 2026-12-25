@@ -179,3 +179,76 @@ export async function forecastProductId(request: APIRequestContext): Promise<num
   expect(first, "aucune prévision").toBeDefined();
   return first!.product.id;
 }
+
+/** The history products of create_e2e_history (two suppliers, one high priority). */
+export const HISTORY = {
+  tea: "Thé vert Gunpowder, carton de 24 × 500 g",
+  sugar: "Sucre en morceaux, carton de 10 kg",
+  batteries: "Piles alcalines AA, boîte de 40",
+  milk: "Lait en poudre, boîte de 2,5 kg",
+} as const;
+
+/**
+ * Launches a run of `module` as the admin of `request` (a run of the module already active
+ * answers 409: it is waited for, then launched again) and waits until it succeeds.
+ */
+export async function launchRun(
+  request: APIRequestContext,
+  baseURL: string,
+  module: "FORECAST" | "REPLENISHMENT",
+  timeout = 180_000,
+): Promise<number> {
+  let id: number | null = null;
+  await expect
+    .poll(
+      async () => {
+        const response = await request.post("/api/backend/analytics/runs", {
+          data: { module },
+          headers: { Origin: new URL(baseURL).origin },
+        });
+        expect([202, 409], await response.text()).toContain(response.status());
+        if (response.status() === 202) id = ((await response.json()) as { id: number }).id;
+        return id;
+      },
+      { timeout, intervals: [2_000] },
+    )
+    .not.toBeNull();
+  await expect
+    .poll(
+      async () => {
+        const run = (await (await request.get(`/api/backend/analytics/runs/${id}`)).json()) as {
+          status: string;
+        };
+        expect(run.status).not.toBe("FAILED");
+        return run.status;
+      },
+      { timeout, intervals: [2_000] },
+    )
+    .toBe("SUCCESS");
+  return id!;
+}
+
+/** Makes sure the latest forecast run covers the four history products. */
+export async function ensureHistoryForecasts(request: APIRequestContext, baseURL: string) {
+  const response = await request.get(
+    "/api/backend/analytics/forecasts/overview?search=E2E-HIST&page_size=10",
+  );
+  const body = response.ok() ? ((await response.json()) as { count: number }) : { count: 0 };
+  if (body.count >= Object.keys(HISTORY).length) return;
+  await launchRun(request, baseURL, "FORECAST");
+}
+
+/** A new replenishment run (forecasts first if needed): every recommendation is open. */
+export async function launchReplenishment(request: APIRequestContext, baseURL: string) {
+  await ensureHistoryForecasts(request, baseURL);
+  return launchRun(request, baseURL, "REPLENISHMENT");
+}
+
+/** Makes sure open recommendations exist (a new run when none is left). */
+export async function ensureReplenishment(request: APIRequestContext, baseURL: string) {
+  const summary = (await (
+    await request.get("/api/backend/analytics/recommendations/summary")
+  ).json()) as { open_count: number };
+  if (summary.open_count > 0) return;
+  await launchReplenishment(request, baseURL);
+}

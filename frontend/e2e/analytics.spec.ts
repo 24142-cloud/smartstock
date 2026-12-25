@@ -99,7 +99,7 @@ test.describe("analyses et classification", () => {
       await page
         .getByRole("searchbox", { name: "Rechercher un nom ou une référence" })
         .fill("E2E-HIST");
-      await expect(overview.getByRole("row")).toHaveCount(4); // header + 3 products
+      await expect(overview.getByRole("row")).toHaveCount(5); // header + 4 products
       const row = overview.getByRole("row").filter({ hasText: name });
       await expect(row).toContainText("Normale");
       await expect(row).toContainText(/\d+ à \d+/);
