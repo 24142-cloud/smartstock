@@ -24,7 +24,7 @@ export function AppShell({
   user,
   alertCount,
   notifications,
-  notificationCount,
+  anomalyCount,
   headerActions,
   products,
   actions,
@@ -38,8 +38,8 @@ export function AppShell({
   alertCount: number;
   /** The bell is shown only when there is a real list to show (`undefined`: hidden). */
   notifications?: Notification[];
-  /** Total of notifications to handle (the list holds the most recent ones). */
-  notificationCount?: number;
+  /** New high-risk anomalies, counted by the bell with the open alerts. */
+  anomalyCount?: number;
   /** Buttons at the start of the top bar's right side (« Nouveau mouvement »). */
   headerActions?: React.ReactNode;
   products: PaletteProduct[];
@@ -142,7 +142,11 @@ export function AppShell({
           <div className="ml-auto flex items-center gap-2">
             {headerActions}
             {notifications ? (
-              <NotificationsBell notifications={notifications} count={notificationCount} />
+              <NotificationsBell
+                notifications={notifications}
+                alertCount={alertCount}
+                anomalyCount={anomalyCount}
+              />
             ) : null}
             <ThemeToggle />
             <UserMenu user={user} onLogout={onLogout} />

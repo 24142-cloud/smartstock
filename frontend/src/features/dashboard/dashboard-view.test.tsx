@@ -11,6 +11,8 @@ import { renderWithProviders } from "@/test/render";
 import { server } from "@/test/server";
 
 import type { DashboardSummary, MovementsChartData, TopProduct } from "./api";
+import { ANOMALY } from "@/features/anomalies/test-data";
+
 import { DashboardView } from "./dashboard-view";
 
 const WATCHED = {
@@ -97,6 +99,7 @@ const SUMMARY: DashboardSummary = {
     watch_products: { count: 0, run_id: null, items: [] },
     stockout_risks: { count: 0, run_id: null, items: [] },
     recommendations: { count: 0, run_id: null, items: [] },
+    high_risk_anomalies: { count: 0, run_id: null, items: [] },
   },
   forecast_summary: null,
   recent_movements: [],
@@ -271,6 +274,40 @@ describe("DashboardView", () => {
     expect(await screen.findAllByRole("link", { name: "Eau minérale 1,5 L" })).toHaveLength(2);
     expect(screen.getAllByText("545 unités")).toHaveLength(2);
     expect(screen.getByText("Aucun mouvement enregistré")).toBeInTheDocument();
+  });
+
+  it("lists the new high-risk anomalies, each linked to its page", async () => {
+    server.use(
+      http.get(`${API}/dashboard/summary`, () =>
+        HttpResponse.json({
+          ...SUMMARY,
+          to_process: {
+            ...SUMMARY.to_process,
+            high_risk_anomalies: { count: 1, run_id: 12, items: [ANOMALY] },
+          },
+        }),
+      ),
+    );
+    renderView();
+
+    const group = await screen.findByRole("region", { name: "Anomalies à risque élevé" });
+    expect(await within(group).findByRole("link", { name: ANOMALY.product.name })).toHaveAttribute(
+      "href",
+      "/anomalies/31",
+    );
+    expect(within(group).getByText("Sortie anormalement élevée · 21/12/2026")).toBeInTheDocument();
+    expect(within(group).getByText("Risque élevé")).toBeInTheDocument();
+    expect(within(group).getByRole("link", { name: /Voir tout/ })).toHaveAttribute(
+      "href",
+      "/anomalies?risque=HIGH",
+    );
+  });
+
+  it("says when anomaly detection has not run yet", async () => {
+    renderView();
+    expect(
+      await screen.findByText("La détection d'anomalies n'a pas encore été lancée."),
+    ).toBeInTheDocument();
   });
 
   it("lists the products to watch: class changes and unpredictable valuable products", async () => {

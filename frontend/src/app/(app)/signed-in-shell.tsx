@@ -68,7 +68,7 @@ function usePaletteProducts(): [PaletteProduct[], (search: string) => void] {
 /** The bell's items and counts, polled every 60 s (`undefined` until the first answer). */
 function useNotifications() {
   const summary = useNotificationSummary();
-  if (!summary.data) return { items: undefined, total: 0, openAlerts: 0 };
+  if (!summary.data) return { items: undefined, openAlerts: 0, anomalies: 0 };
   const items: Notification[] = summary.data.items.map((item) => ({
     id: `${item.kind}-${item.id}`,
     title: item.title,
@@ -79,8 +79,8 @@ function useNotifications() {
   }));
   return {
     items,
-    total: summary.data.open_alerts_count + summary.data.new_high_risk_anomalies_count,
     openAlerts: summary.data.open_alerts_count,
+    anomalies: summary.data.new_high_risk_anomalies_count,
   };
 }
 
@@ -138,7 +138,7 @@ function Shell({ user, children }: { user: SessionUser; children: React.ReactNod
       user={{ fullName: user.full_name || user.email, email: user.email, role: user.role }}
       alertCount={notifications.openAlerts}
       notifications={notifications.items}
-      notificationCount={notifications.total}
+      anomalyCount={notifications.anomalies}
       headerActions={
         <Button onClick={() => openMovement()}>
           <Plus strokeWidth={1.5} aria-hidden />

@@ -21,6 +21,7 @@ const RESULT_PAGES: Partial<Record<string, { href: string; label: string }>> = {
   ABC_XYZ: { href: "/classification", label: "Voir la classification" },
   FORECAST: { href: "/previsions", label: "Voir les prévisions" },
   REPLENISHMENT: { href: "/reapprovisionnement", label: "Voir les recommandations" },
+  ANOMALIES: { href: "/anomalies", label: "Voir les anomalies" },
 };
 
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {

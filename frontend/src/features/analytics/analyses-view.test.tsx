@@ -100,6 +100,7 @@ describe("AnalysesView", () => {
   it.each([
     ["Prévisions seules", "FORECAST"],
     ["Réapprovisionnement seul", "REPLENISHMENT"],
+    ["Détection d'anomalies seule", "ANOMALIES"],
   ])("lets an administrateur launch « %s »", async (label, module) => {
     const user = userEvent.setup();
     renderAs(ADMIN);

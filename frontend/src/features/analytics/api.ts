@@ -11,12 +11,13 @@ export type ClassificationMatrix = Schemas["ClassificationMatrix"];
 export type MatrixCell = Schemas["MatrixCell"];
 export type Pareto = Schemas["Pareto"];
 
-/** Modules an administrateur can launch today (the others come with their phase). */
+/** Modules an administrateur can launch: the whole chain or one step. */
 export const LAUNCHABLE_MODULES = [
   "ALL",
   "ABC_XYZ",
   "FORECAST",
   "REPLENISHMENT",
+  "ANOMALIES",
 ] as const satisfies readonly RunModule[];
 export type LaunchableModule = (typeof LAUNCHABLE_MODULES)[number];
 

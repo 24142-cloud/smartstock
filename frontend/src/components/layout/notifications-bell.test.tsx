@@ -24,27 +24,32 @@ const ITEM: Notification = {
 afterEach(() => vi.useRealTimers());
 
 describe("NotificationsBell", () => {
-  it("shows the total to handle and links each item to its page", async () => {
+  it("adds the anomalies to the open alerts and says what the total is made of", async () => {
     const user = userEvent.setup();
-    render(<NotificationsBell notifications={[ITEM]} count={9} />);
+    render(<NotificationsBell notifications={[ITEM]} alertCount={7} anomalyCount={2} />);
 
     const bell = screen.getByRole("button", { name: "Notifications, 9 non traitées" });
     await user.click(bell);
 
     expect(await screen.findByText("9 non traitées")).toBeInTheDocument();
+    expect(screen.getByText("7 alertes ouvertes · 2 anomalies à risque élevé")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Riz parfumé 5 kg : 42 unités/ })).toHaveAttribute(
       "href",
       "/produits/12",
     );
-    expect(screen.getByRole("link", { name: "Voir toutes les alertes" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Voir les alertes" })).toHaveAttribute(
       "href",
       "/alertes",
+    );
+    expect(screen.getByRole("link", { name: "Voir les anomalies" })).toHaveAttribute(
+      "href",
+      "/anomalies",
     );
   });
 
   it("says when there is nothing to handle", async () => {
     const user = userEvent.setup();
-    render(<NotificationsBell notifications={[]} count={0} />);
+    render(<NotificationsBell notifications={[]} alertCount={0} />);
 
     await user.click(screen.getByRole("button", { name: "Notifications" }));
     expect(

@@ -26,12 +26,13 @@ describe("navigation by role", () => {
       "Réapprovisionnement",
     ];
     const pilotage = ["Tableau de bord", "Rapports"];
-    const intelligence = ["Prévisions", "Classification ABC/XYZ", "Analyses"];
+    const intelligence = ["Prévisions", "Anomalies", "Classification ABC/XYZ", "Analyses"];
     expect(titles("ADMIN")).toEqual([
       ...pilotage,
       ...stock,
       ...intelligence,
       "Utilisateurs",
+      "Paramètres",
       "Journal",
     ]);
     expect(titles("MANAGER")).toEqual([...pilotage, ...stock, ...intelligence]);

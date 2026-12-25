@@ -86,7 +86,7 @@ export const NAV_GROUPS: NavGroup[] = [
     title: "Intelligence",
     items: [
       { title: "Prévisions", href: "/previsions", icon: TrendingUp, built: true },
-      { title: "Anomalies", href: "/anomalies", icon: ShieldAlert },
+      { title: "Anomalies", href: "/anomalies", icon: ShieldAlert, built: true },
       { title: "Classification ABC/XYZ", href: "/classification", icon: Grid3x3, built: true },
       { title: "Analyses", href: "/analyses", icon: Activity, built: true },
     ],
@@ -96,7 +96,7 @@ export const NAV_GROUPS: NavGroup[] = [
     adminOnly: true,
     items: [
       { title: "Utilisateurs", href: "/utilisateurs", icon: Users, built: true },
-      { title: "Paramètres", href: "/parametres", icon: Settings },
+      { title: "Paramètres", href: "/parametres", icon: Settings, built: true },
       { title: "Journal", href: "/journal", icon: ScrollText, built: true },
     ],
   },

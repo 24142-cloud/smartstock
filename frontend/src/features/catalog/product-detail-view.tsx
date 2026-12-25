@@ -30,6 +30,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ClassCell } from "@/features/analytics/classes";
 import { ProductClassification } from "@/features/analytics/product-classification";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ProductAnomalies } from "@/features/anomalies/product-anomalies";
 import { ProductForecastContent } from "@/features/forecasts/product-forecast";
 import { useMovementSheet } from "@/features/movements/movement-sheet";
 import { ProductMovements, StockLevelCard } from "@/features/movements/product-stock";
@@ -194,6 +195,7 @@ const TABS = {
   previsions: "Prévisions",
   reapprovisionnement: "Réapprovisionnement",
   commandes: "Commandes",
+  anomalies: "Anomalies",
 } as const;
 type Tab = keyof typeof TABS;
 const isTab = (value: string | null): value is Tab => value !== null && value in TABS;
@@ -344,6 +346,9 @@ export function ProductDetailView() {
         </TabsContent>
         <TabsContent value="reapprovisionnement">
           <ProductReplenishment productId={product.id} />
+        </TabsContent>
+        <TabsContent value="anomalies">
+          <ProductAnomalies productId={product.id} />
         </TabsContent>
         <TabsContent value="commandes">
           <ProductOrders product={product} />

@@ -76,6 +76,8 @@ export type ChartTheme = {
   actual: string;
   /** Seuil minimal (amber). */
   threshold: string;
+  /** What a chart points out as a problem: the movements of an anomaly (coral). */
+  alert: string;
   /** The hover glow (lavender). */
   glow: string;
   /** The 80 % interval band around the forecast. */
@@ -107,6 +109,7 @@ function readTheme(surface: ChartSurface): ChartTheme {
       baseline: "rgba(255, 255, 255, 0.32)",
       actual: token("--featured-foreground"),
       threshold: token("--chart-4"),
+      alert: token("--system-red"),
       // Lime at low opacity turns olive on plum: lavender glow, soft white band.
       glow: token("--featured-lavender"),
       band: "rgba(255, 255, 255, 0.1)",
@@ -131,6 +134,7 @@ function readTheme(surface: ChartSurface): ChartTheme {
     tooltipText: token("--primary-foreground"),
     actual: token("--chart-3"),
     threshold: token("--chart-4"),
+    alert: token("--system-red"),
     grid: token("--chart-5"),
     text: token("--muted-foreground"),
     surface: token("--popover"),

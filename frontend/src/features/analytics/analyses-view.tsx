@@ -275,6 +275,9 @@ export function AnalysesView() {
           <DropdownMenuItem onSelect={() => launch("REPLENISHMENT")}>
             Réapprovisionnement seul
           </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => launch("ANOMALIES")}>
+            Détection d&apos;anomalies seule
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       <Button disabled={busy} onClick={() => launch("ALL")}>

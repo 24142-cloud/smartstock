@@ -48,7 +48,13 @@ describe("SidebarNav", () => {
       "href",
       "/previsions",
     );
-    // Pages of later phases are not links yet.
-    expect(within(nav).queryByRole("link", { name: /Anomalies/ })).toBeNull();
+    expect(within(nav).getByRole("link", { name: "Anomalies" })).toHaveAttribute(
+      "href",
+      "/anomalies",
+    );
+    expect(within(nav).getByRole("link", { name: "Paramètres" })).toHaveAttribute(
+      "href",
+      "/parametres",
+    );
   });
 });

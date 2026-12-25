@@ -1,9 +1,13 @@
 import "@testing-library/jest-dom/vitest";
 
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll } from "vitest";
 
 import { server } from "./server";
+
+// Big tables render in well under a second alone, but the whole suite runs files in
+// parallel: wait up to 5 s for an element before failing (the default 1 s is flaky).
+configure({ asyncUtilTimeout: 5_000 });
 
 // Browser-only polyfills (route handler and proxy tests run in the Node environment).
 if (typeof window !== "undefined") {

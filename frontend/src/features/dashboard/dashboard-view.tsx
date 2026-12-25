@@ -12,7 +12,8 @@ import { KpiTile } from "@/components/kpi-tile";
 import { SegmentedControl } from "@/components/segmented-control";
 import { EmptyState } from "@/components/states/empty-state";
 import { ErrorState } from "@/components/states/error-state";
-import { PriorityBadge, StatusBadge, StockStatusBadge } from "@/components/status-badge";
+import { PriorityBadge, RiskBadge, StatusBadge, StockStatusBadge } from "@/components/status-badge";
+import { ANOMALY_KINDS } from "@/features/anomalies/labels";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ClassCell } from "@/features/analytics/classes";
@@ -487,7 +488,7 @@ function ToProcessCard({ query }: { query: ReturnType<typeof useDashboardSummary
               <GroupHeader
                 title="Commandes à passer"
                 count={data?.recommendations.count}
-                href="/reapprovisionnement?priorite=HIGH"
+                href="/reapprovisionnement?echeance=maintenant"
               />
               {!data ? (
                 <RowsSkeleton />
@@ -497,7 +498,8 @@ function ToProcessCard({ query }: { query: ReturnType<typeof useDashboardSummary
                 </p>
               ) : data.recommendations.items.length === 0 ? (
                 <p className="flex min-h-12 items-center text-sm text-muted-foreground">
-                  Aucune commande urgente : chaque produit couvre plus que son délai de livraison.
+                  Aucune commande à passer aujourd&apos;hui : chaque produit est au-dessus de son
+                  point de commande.
                 </p>
               ) : (
                 <ul>
@@ -512,6 +514,9 @@ function ToProcessCard({ query }: { query: ReturnType<typeof useDashboardSummary
                         </Link>
                         <span data-numeric className="text-xs text-muted-foreground tabular-nums">
                           {units(rec.suggested_qty)} · {formatWholeCurrency(rec.estimated_cost)}
+                          {rec.suggested_date < today
+                            ? ` · à passer depuis le ${formatDate(`${rec.suggested_date}T12:00:00Z`)}`
+                            : ""}
                         </span>
                       </div>
                       <PriorityBadge priority={rec.priority} />
@@ -550,6 +555,43 @@ function ToProcessCard({ query }: { query: ReturnType<typeof useDashboardSummary
                         </span>
                       </div>
                       <StockStatusBadge status={alert.product.stock_status} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+            <section aria-label="Anomalies à risque élevé">
+              <GroupHeader
+                title="Anomalies à risque élevé"
+                count={data?.high_risk_anomalies.count}
+                href="/anomalies?risque=HIGH"
+              />
+              {!data ? (
+                <RowsSkeleton />
+              ) : data.high_risk_anomalies.run_id === null ? (
+                <p className="flex min-h-12 items-center text-sm text-muted-foreground">
+                  La détection d&apos;anomalies n&apos;a pas encore été lancée.
+                </p>
+              ) : data.high_risk_anomalies.items.length === 0 ? (
+                <p className="flex min-h-12 items-center text-sm text-muted-foreground">
+                  Aucune anomalie à risque élevé à vérifier.
+                </p>
+              ) : (
+                <ul>
+                  {data.high_risk_anomalies.items.map((anomaly) => (
+                    <li key={anomaly.id} className={ROW} title={anomaly.explanation}>
+                      <div className="min-w-0 flex-1 leading-tight">
+                        <Link
+                          href={`/anomalies/${anomaly.id}`}
+                          className="block truncate text-sm font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          {anomaly.product.name}
+                        </Link>
+                        <span data-numeric className="text-xs text-muted-foreground tabular-nums">
+                          {ANOMALY_KINDS[anomaly.kind].label} · {formatDate(anomaly.occurred_at)}
+                        </span>
+                      </div>
+                      <RiskBadge level={anomaly.risk_level} />
                     </li>
                   ))}
                 </ul>
