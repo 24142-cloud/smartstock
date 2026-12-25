@@ -36,7 +36,9 @@ async function reviewFromTheList(page: Page, product: Created, anomalyId: number
   await row.getByText("Rafale de mouvements").click();
   await expect(page).toHaveURL(new RegExp(`/anomalies/${anomalyId}$`));
   await expect(page.getByRole("heading", { level: 1, name: "Rafale de mouvements" })).toBeVisible();
-  await expect(page.getByText(/^\d+ (sorties|mouvements) de .* en \d+\smin/)).toBeVisible();
+  await expect(
+    page.getByText(/^\d+ (sorties|mouvements) de .* en \d+\smin/).filter({ visible: true }),
+  ).toBeVisible();
 }
 
 test.describe("anomalies", () => {
