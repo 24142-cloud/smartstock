@@ -214,7 +214,7 @@ Never run `docker compose down -v`: it deletes the database volume.
 - [ ] Phase 5 — Core: categories, suppliers, products, stock movements, purchase orders,
       alerts, audit log, `seed_demo_data`
 - [ ] Phase 6 — Dashboard, reports, PDF / Excel exports
-- [ ] Phase 7 — AI modules: ABC/XYZ → forecasting → replenishment → anomalies
+- [x] Phase 7 — AI modules: ABC/XYZ → forecasting → replenishment → anomalies
       (Celery jobs, API, pages)
 - [ ] Phase 8 — Tests, E2E, evaluation report, performance check, bug fixing, design
       polish (full visual review, visual regression baselines, `docs/design-backlog.md`)
@@ -481,3 +481,44 @@ Add one line per important decision: `YYYY-MM-DD — decision — why`.
 - 2026-12-25 — `create_e2e_history` adds a fourth product from a second supplier, low stock
   (high priority), and creates only the missing products — the replenishment E2E test needs
   orders for two suppliers; existing E2E databases gain the product on the next start.
+- 2026-12-25 — The replenishment simulation is walk-forward: on each simulated Monday d, σ,
+  L and σ_L come only from data before that day (deliveries received in the previous 365
+  days, at least 3, else the declared lead time and σ_L = 0); z from the ABC class of the 12
+  months before the simulation; the current policy's quantity from order lines placed
+  before it — the first version took L, σ_L, the class and the usual quantity from the
+  whole history, the months it replayed included.
+- 2026-12-25 — Anomaly detection scores movements by calendar month of **entry**
+  (`created_at`), each month with models fitted on the 365 days entered before it; the
+  first run starts 30 days after the first movement, later runs resume at
+  `summary.scored_until`; the stock consistency check runs on the last month — a late
+  entry is judged when it is typed, and no month is judged with knowledge of later ones.
+- 2026-12-25 — Ensemble = 0.5 × rule strength (0.6 at the threshold, 1 at twice it) +
+  0.3 × IsolationForest + 0.2 × LOF, ML scores mapped to 0–1 (training median → 0,
+  1 − contamination quantile → 0.5, maximum → 1); without 300 training movements the rule
+  alone; `ML_OUTLIER` only for movements no rule reports and scoring at least « moyen »;
+  fingerprint = sha256(kind | product | window), unique — one explainable number, no
+  movement reported twice, reruns never duplicate.
+- 2026-12-25 — `LARGE_OUT` also needs 3 × the product's median exit and `SUDDEN_VARIATION`
+  a day above the product's busiest day of the previous 12 months — on the demo history
+  the z-score alone flagged every busy Ramadan day (rules precision 22 %); this was tuned
+  after a first evaluation on the injected anomalies, which the report states.
+- 2026-12-25 — The bell counts open alerts + new high-risk anomalies and spells out both;
+  the sidebar « Alertes » badge counts open alerts; both read `notifications/summary/` —
+  the two numbers explain each other instead of disagreeing.
+- 2026-12-25 — Dashboard « Commandes à passer » = open recommendations due today or late,
+  by priority then date (not only HIGH) — a MEDIUM order due today must be visible too.
+- 2026-12-25 — `/parametres` « Stock et alertes » holds the service levels per ABC class;
+  the low-stock threshold stays per product (`min_threshold`, on its form) — SystemSettings
+  has no global threshold, and one value for 63 products would be wrong for most.
+- 2026-12-25 — Vitest `asyncUtilTimeout` raised to 5 s — under full parallel load on an
+  8 GB machine, `findBy` timed out at 1 s on pages that render correctly.
+- 2026-12-25 — A gestionnaire cannot mark « Justifiée » / « Fausse alerte » an anomaly on
+  movements they entered, nor change a verdict an admin recorded (403); confirming is
+  always allowed — clearing removes the movements from training and the reason from
+  future runs, so it needs a second person (security review of Phase 7).
+- 2026-12-25 — A group anomaly (burst, day, adjustments) is cleared only if all its
+  movements were; when it gains movements it is updated and goes back to « Nouvelle »;
+  `OFF_HOURS` also checks the server entry time (15 min grace after closing) — a
+  justified burst or a hand-typed time must not hide what came after (security review).
+- 2026-12-25 — The stored precision–recall curves are thinned to 200 points (the best
+  threshold is still found on the full curve) — 33 000 points made a 2.3 MB JSON.

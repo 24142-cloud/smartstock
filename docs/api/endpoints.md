@@ -482,11 +482,13 @@ Cahier §5.7, §6.2 (« Afficher des recommandations dans le tableau de bord »)
   actuels), last_weeks_qty, last_weeks_value (les 4 dernières semaines complètes), change_pct,
   accuracy, naive_accuracy, stockout_risk_count, explanation}`.
 - `to_process.recommendations` (« Commandes à passer ») : `{count, run_id, items}`, les recommandations
-  HIGH à traiter du dernier réapprovisionnement (5 au plus : `id`, `product`, `priority`,
+  `OPEN` du dernier réapprovisionnement à passer aujourd'hui ou en retard (`suggested_date` ≤
+  aujourd'hui), triées par priorité puis date (5 au plus : `id`, `product`, `priority`,
   `suggested_qty`, `suggested_date`, `estimated_cost`, `days_of_cover`, `lead_time_mean_days`,
   `rationale`).
-- **Phase 7, suite** : `to_process.high_risk_anomalies` (anomalies HIGH au statut NEW) et
-  `analytics_updated_at` s'ajoutent avec leur module — pas de champ vide d'ici là.
+- `to_process.high_risk_anomalies` (« Anomalies à risque élevé ») : `{count, run_id, items}`, les
+  anomalies `HIGH` encore `NEW`, les plus récentes d'abord (5 au plus, format `Anomaly`) ; `run_id`
+  vaut `null` avant la première détection.
 
 `MovementsChart` :
 
@@ -525,7 +527,7 @@ Par défaut, les listes de résultats renvoient ceux de la **dernière exécutio
 | Méthode | Chemin | Rôles | Paramètres / corps | Réponse | Codes |
 |---|---|---|---|---|---|
 | GET | `analytics/runs/` | Tous | `module`, `status` (plusieurs séparés par des virgules), `triggered_by`, `scheduled` (`true` = sans auteur : planification ou ligne de commande), `date_from`, `date_to` ; `ordering` (`created_at`, défaut `-created_at`) — seules les exécutions sans parent sont listées | paginée `AnalyticsRun` | 200 |
-| POST | `analytics/runs/` | Admin | `{module, parameters?}` — `module` parmi les modules disponibles (`ABC_XYZ`, `FORECAST`, `REPLENISHMENT`, `ALL` ; `ANOMALIES` s'ajoute avec son module) ; `parameters` peut surcharger `classification_months` (3–36), `horizon_weeks` (1–12) et `simulation_months` (1–18) | `AnalyticsRun` (statut `QUEUED`) | **202** ; 400 module ou paramètre invalide ; 403 ; **409** une exécution du même module (ou une chaîne `ALL`) est déjà `QUEUED` / `RUNNING` |
+| POST | `analytics/runs/` | Admin | `{module, parameters?}` — `module` parmi les modules disponibles (`ABC_XYZ`, `FORECAST`, `REPLENISHMENT`, `ANOMALIES`, `ALL`) ; `parameters` peut surcharger `classification_months` (3–36), `horizon_weeks` (1–12) et `simulation_months` (1–18) | `AnalyticsRun` (statut `QUEUED`) | **202** ; 400 module ou paramètre invalide ; 403 ; **409** une exécution du même module (ou une chaîne `ALL`) est déjà `QUEUED` / `RUNNING` |
 | GET | `analytics/runs/{id}/` | Tous | — | `AnalyticsRun` | 200 ; 404 |
 
 `AnalyticsRun` :
@@ -641,7 +643,7 @@ Cahier §6.2.
 }
 ```
 
-Simulation : la demande réelle des `simulation_months` derniers mois rejouée jour par jour, avec deux politiques qui partent du stock réel du premier jour, reçoivent leurs commandes après le délai moyen et perdent la demande non servie. **Recommandée** : point de commande et quantité économique recalculés chaque lundi à partir de la demande connue ce jour-là (moyenne des 28 derniers jours, écart-type des 84), comme l'analyse nocturne ; `trigger` / `order_qty` sont ceux du dernier jour. **Actuelle** : seuil minimal fixe du produit, quantité habituellement commandée (médiane de ses lignes de commande, sinon la quantité économique). Jour de rupture = stock nul en fin de journée ou demande non servie.
+Simulation (évaluation *walk-forward* : chaque politique n'utilise que des données antérieures au jour simulé) : la demande réelle des `simulation_months` derniers mois rejouée jour par jour, avec deux politiques qui partent du stock réel du premier jour, reçoivent leurs commandes après le délai moyen et perdent la demande non servie. **Recommandée** : point de commande et quantité économique recalculés chaque lundi à partir de la demande connue ce jour-là (moyenne des 28 derniers jours, écart-type des 84), comme l'analyse nocturne ; le délai L et σ_L viennent des livraisons reçues dans les 365 jours avant ce lundi (au moins 3, sinon le délai déclaré et σ_L = 0) ; z vient de la classe ABC calculée sur les 12 mois avant le début de la simulation (`policy_abc_class`, `policy_z`) ; `trigger` / `order_qty` sont ceux du dernier jour. **Actuelle** : seuil minimal fixe du produit, quantité habituellement commandée (médiane de ses lignes de commande passées avant le début de la simulation, sinon la quantité économique). Les livraisons simulées arrivent après le délai moyen réellement observé pendant la période. Jour de rupture = stock nul en fin de journée ou demande non servie.
 
 `create-orders` regroupe les recommandations sélectionnées par fournisseur principal du produit : **une commande `PENDING` par fournisseur, une ligne par recommandation** ; chaque recommandation passe à `ORDERED` (`decided_by`, `decided_at`) ; tout ou rien dans une transaction. Le bouton « Créer la commande » d'une seule recommandation (fiche produit, alertes) appelle le même endpoint avec un seul élément. `purchase_order_line` vaut ensuite `{"id": 902, "order_id": 311, "order_number": "CMD-2026-0311"}`.
 
@@ -655,11 +657,13 @@ Cahier §6.3.
 
 | Méthode | Chemin | Rôles | Paramètres / corps | Réponse | Codes |
 |---|---|---|---|---|---|
-| GET | `analytics/anomalies/` | Tous | `status`, `risk_level`, `kind`, `product`, `user`, `run`, `date_from`, `date_to` (sur `occurred_at`) ; `ordering` (`occurred_at` — défaut `-occurred_at`, `score`) — toutes exécutions confondues | paginée `Anomaly` | 200 |
+| GET | `analytics/anomalies/` | Tous | `status`, `risk_level`, `kind`, `product`, `user` (plusieurs séparés par des virgules), `run`, `date_from`, `date_to` (sur `occurred_at`) ; `search` (nom ou référence du produit) ; `ordering` (`occurred_at` — défaut `-occurred_at`, `score`) — toutes exécutions confondues | paginée `Anomaly` | 200 ; 400 période invalide |
 | GET | `analytics/anomalies/{id}/` | Tous | — | `AnomalyDetail` | 200 ; 404 |
-| POST | `analytics/anomalies/{id}/review/` | Tous | `{status, comment}` — `status` ∈ `CONFIRMED`, `JUSTIFIED`, `FALSE_POSITIVE` ; `comment` obligatoire pour `JUSTIFIED` et `FALSE_POSITIVE` | `AnomalyDetail` | 200 ; 400 statut `NEW` ou commentaire manquant ; 404 |
+| POST | `analytics/anomalies/{id}/review/` | Tous | `{status, comment}` — `status` ∈ `CONFIRMED`, `JUSTIFIED`, `FALSE_POSITIVE` ; `comment` (1 000 caractères au plus) obligatoire pour `JUSTIFIED` et `FALSE_POSITIVE` | `AnomalyDetail` | 200 ; 400 statut `NEW` ou commentaire manquant ; **403** un gestionnaire justifie ou écarte une anomalie sur ses propres mouvements, ou change la vérification d'un administrateur ; 404 |
 
-Une anomalie déjà vérifiée peut être revue ; chaque vérification est journalisée (`ANOMALY_REVIEW`, avant / après).
+Une anomalie déjà vérifiée peut être revue ; chaque vérification est journalisée (`ANOMALY_REVIEW`, avant / après). Une anomalie `JUSTIFIED` ou `FALSE_POSITIVE` sort ses mouvements de l'entraînement ML suivant, et le même motif (`kind`) n'est plus signalé pour ces mouvements ; une anomalie de groupe (rafale, journée, ajustements) qui gagne de nouveaux mouvements est complétée et repasse `NEW` (`summary.updated`). `OFF_HOURS` juge l'heure du mouvement et aussi son heure de saisie (`created_at`, 15 min de tolérance après la fermeture) : une date saisie à la main ne masque pas une saisie de nuit.
+
+Détection (module `ANOMALIES`, dernier maillon de `ALL`) : les mouvements sont traités par mois de saisie (`created_at`), chaque mois avec des modèles ajustés sur les 365 jours saisis avant lui ; la première exécution commence 30 jours après le premier mouvement, les suivantes reprennent à `summary.scored_until`. Score d'ensemble = `ensemble_weight_rules` × force de la règle (0,6 au seuil, 1 au double) + `ensemble_weight_iforest` × score IsolationForest + `ensemble_weight_lof` × score LOF (scores ML ramenés à 0–1 : médiane d'entraînement → 0, quantile 1 − contamination → 0,5, maximum → 1) ; sans assez d'historique (300 mouvements), la règle seule. Risque `HIGH` dès `anomaly_high_threshold`, `MEDIUM` dès `anomaly_medium_threshold`. Une anomalie `ML_OUTLIER` n'est créée que pour un mouvement qu'aucune règle ne signale et dont le score atteint le seuil moyen. `fingerprint` = sha256(type | produit | fenêtre) unique : une nouvelle exécution ne crée jamais de doublon (`summary.skipped_duplicates`).
 
 `Anomaly` :
 
@@ -673,7 +677,7 @@ Une anomalie déjà vérifiée peut être revue ; chaque vérification est journ
   "score": "0.8700", "risk_level": "HIGH", "risk_level_display": "Élevé",
   "explanation": "Sortie de 140 unités à 22:14, soit 17 fois la sortie habituelle de ce produit (8 unités).",
   "contributing_factors": [
-    {"source": "rule", "name": "LARGE_OUT", "label": "z-score robuste", "value": 12.4, "threshold": 3.5},
+    {"source": "rule", "name": "LARGE_OUT", "label": "Z-score robuste", "value": 12.4, "threshold": 3.5},
     {"source": "rule", "name": "OFF_HOURS", "label": "Hors heures ouvrées", "value": "22:14"},
     {"source": "isolation_forest", "name": "qty_ratio", "label": "Quantité / médiane du produit", "value": 17.5}
   ],
@@ -783,7 +787,7 @@ Hors base `/api/v1/` : `GET /api/schema/` (OpenAPI 3) et `GET /api/docs/` (Swagg
 
 `AuditLog` : `{id, actor: {id, full_name} | null, action, action_display, target_type, target_type_display, target_id, target_repr, changes, ip, created_at}` — `target_type_display` est le nom français du modèle (« Produit », « Commande fournisseur »). Le détail ajoute `change_rows: [{field, label, before, after}]` : `changes` en français, prêt à afficher (identifiants et codes remplacés par les noms et libellés, dates et nombres au format fr-FR ; `before` vaut `null` quand l'entrée enregistre une valeur et non un changement).
 
-`NotificationSummary` (cloche de l'en-tête, interrogée toutes les 60 s) — les compteurs portent sur toutes les alertes ouvertes, `items` sur les 20 plus récentes ; les anomalies (`new_high_risk_anomalies_count`, éléments `ANOMALY`) arrivent avec la détection (Phase 7), le compteur vaut 0 d'ici là :
+`NotificationSummary` (cloche de l'en-tête, interrogée toutes les 60 s) — les compteurs portent sur toutes les alertes ouvertes, `items` sur les 20 plus récentes ; les anomalies `HIGH` au statut `NEW` donnent `new_high_risk_anomalies_count` et des éléments `ANOMALY`. Le badge de la cloche affiche `open_alerts_count + new_high_risk_anomalies_count`, avec le détail des deux dans la liste ; le badge « Alertes » de la barre latérale affiche `open_alerts_count` — les deux nombres se recoupent :
 
 ```json
 {
