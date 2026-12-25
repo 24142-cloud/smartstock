@@ -90,3 +90,14 @@ Each item: what to change, where, and why it matters to the user.
   origin.
 - [ ] **Matrix cell hover** — an empty cell (0 produit) looks clickable like the others;
   consider a lighter look for empty cells (`features/analytics/classification-view.tsx`).
+- [ ] **French punctuation in API sentences** — the « Modèle retenu » reason now uses U+00A0
+  before « : » and « ; »; the other API sentences (disclaimer, dashboard explanation, risk
+  sentences, ABC/XYZ advice) still use a normal space and can wrap before the sign.
+- [ ] **Forecast chart range** — with 52 weeks of history the 4 forecast weeks take a small
+  part of the chart; consider a « 13 sem. · 26 sem. · 1 an » segment (`history_weeks` exists
+  in the API) on `/previsions/[id]`.
+- [ ] **Forecast table sorting by accuracy** — the API sorts by `wape`; the « Précision »
+  column could sort through it (ascending error = descending accuracy).
+- [ ] **Intermittent E2E check** — `movements.spec.ts › accessibilité (dark)` once read an
+  empty `<title>` (axe `document-title`) right after the movement sheet closed, under the
+  2-worker full run; passes alone. Wait for the title before `expectAccessible` (Phase 8).
