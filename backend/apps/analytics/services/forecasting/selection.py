@@ -272,20 +272,21 @@ def reason(result: ProductResult) -> str:
     """Why this model, in plain French (shown as is in « Modèle retenu »)."""
     if result.is_low_confidence:
         return (
-            f"Historique de {_weeks(result.history_weeks)} seulement : modèle global, appris "
-            "sur tous les produits (catégorie, classe, profil de demande) ; confiance faible."
+            f"Historique de {_weeks(result.history_weeks)} seulement{fr.NBSP}: modèle global, "
+            "appris sur tous les produits (catégorie, classe, profil de demande)"
+            f"{fr.NBSP}; confiance faible."
         )
     if result.demand_profile == "NO_DEMAND":
-        return "Aucune demande sur l'historique : prévision nulle (référence naïve)."
+        return f"Aucune demande sur l'historique{fr.NBSP}: prévision nulle (référence naïve)."
     if result.model_name == Naive.name:
         return (
             "Aucun modèle ne fait mieux que la référence naïve (la dernière semaine "
-            "reconduite) : elle est retenue."
+            f"reconduite){fr.NBSP}: elle est retenue."
         )
-    text = f"{LABELS[result.model_name]} : {PROFILE_PHRASES[result.demand_profile]}"
+    text = f"{LABELS[result.model_name]}{fr.NBSP}: {PROFILE_PHRASES[result.demand_profile]}"
     if result.metrics is not None and result.naive is not None and result.naive.score > 0:
         gain = 1 - result.metrics.score / result.naive.score
-        text += f" ; erreur inférieure de {fr.percent(gain, 0)} à la référence naïve"
+        text += f"{fr.NBSP}; erreur inférieure de {fr.percent(gain, 0)} à la référence naïve"
     return f"{text}."
 
 

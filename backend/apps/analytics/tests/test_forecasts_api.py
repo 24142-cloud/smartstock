@@ -149,7 +149,7 @@ def test_product_forecast_has_the_chart_and_the_explanations(
     assert body["history"][-1] == {"period_start": LAST_WEEK.isoformat(), "actual_qty": 63}
     assert [week["horizon"] for week in body["forecast"]] == [1, 2, 3, 4]
     assert body["model"]["label"] == "Lissage de Holt"
-    assert body["model"]["reason"].startswith("Lissage de Holt : demande régulière")
+    assert body["model"]["reason"].startswith("Lissage de Holt\u00a0: demande régulière")
     assert body["metrics"]["wape"] == "0.0000"
     assert body["naive_metrics"]["wape"] is not None
     assert any(candidate["selected"] for candidate in body["candidates"])

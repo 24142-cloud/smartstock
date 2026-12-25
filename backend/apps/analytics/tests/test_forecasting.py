@@ -207,7 +207,9 @@ def test_selection_picks_holt_on_a_clear_trend() -> None:
     assert result.beats_naive
     # Last week 92, the week in progress 95: next week 98.
     np.testing.assert_allclose(result.predictions, [98.0, 101.0, 104.0, 107.0])
-    assert result.reason.startswith("Lissage de Holt : demande régulière ; erreur inférieure")
+    assert result.reason.startswith(
+        "Lissage de Holt\u00a0: demande régulière\u00a0; erreur inférieure"
+    )
     selected = [candidate.name for candidate in result.candidates]
     assert "croston" not in selected  # not a candidate for regular demand
 
@@ -236,7 +238,9 @@ def test_a_product_without_demand_is_forecast_at_zero() -> None:
     assert result.demand_profile == "NO_DEMAND"
     assert result.model_name == "naive"
     np.testing.assert_allclose(result.predictions, [0.0] * HORIZON)
-    assert result.reason == "Aucune demande sur l'historique : prévision nulle (référence naïve)."
+    assert result.reason == (
+        "Aucune demande sur l'historique\u00a0: prévision nulle (référence naïve)."
+    )
 
 
 def test_under_8_weeks_the_global_model_is_used_with_low_confidence() -> None:
