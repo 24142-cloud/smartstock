@@ -1,5 +1,6 @@
 import {
   apiCreate,
+  createBurstAnomaly,
   createCatalog,
   ensureClassification,
   ensureForecasts,
@@ -213,6 +214,36 @@ for (const theme of ["light", "dark"] as const) {
           .click();
         await expect(page.getByRole("dialog").getByText("Lancée par")).toBeVisible();
         await expectAccessible(page, "[role=dialog]");
+      });
+
+      test("/anomalies, une anomalie et l'onglet du produit", async ({ page }) => {
+        test.setTimeout(240_000);
+        const { product, anomalyId } = await createBurstAnomaly(
+          page.request,
+          test.info().project.use.baseURL!,
+        );
+        await page.goto("/anomalies");
+        await expect(page.getByRole("heading", { level: 1, name: "Anomalies" })).toBeVisible();
+        await expect(page.getByRole("row").nth(1)).toBeVisible();
+        await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+        await expectAccessible(page);
+        await page.goto(`/anomalies/${anomalyId}`);
+        await expect(
+          page.getByRole("heading", { level: 1, name: "Rafale de mouvements" }),
+        ).toBeVisible();
+        await expect(page.getByRole("img", { name: /mouvements du produit/ })).toBeVisible();
+        await expectAccessible(page);
+        await page.goto(`/produits/${product.id}?onglet=anomalies`);
+        await expect(page.getByRole("table", { name: "Anomalies du produit" })).toBeVisible();
+        await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+        await expectAccessible(page);
+      });
+
+      test("/parametres", async ({ page }) => {
+        await page.goto("/parametres");
+        await expect(page.getByRole("heading", { level: 1, name: "Paramètres" })).toBeVisible();
+        await expect(page.getByLabel("Seuil de la classe A")).toBeVisible();
+        await expectAccessible(page);
       });
 
       test("page 404", async ({ page }) => {

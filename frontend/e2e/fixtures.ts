@@ -195,7 +195,7 @@ export const HISTORY = {
 export async function launchRun(
   request: APIRequestContext,
   baseURL: string,
-  module: "FORECAST" | "REPLENISHMENT",
+  module: "ABC_XYZ" | "FORECAST" | "REPLENISHMENT" | "ANOMALIES",
   timeout = 180_000,
 ): Promise<number> {
   let id: number | null = null;
@@ -251,4 +251,35 @@ export async function ensureReplenishment(request: APIRequestContext, baseURL: s
   ).json()) as { open_count: number };
   if (summary.open_count > 0) return;
   await launchReplenishment(request, baseURL);
+}
+
+/**
+ * A new product with a burst the detection is sure to flag (6 exits of 1 unit by the same
+ * user within a few minutes, whatever the time of day), then a detection run as the admin
+ * of `request`. Returns the product and the id of its new BURST anomaly.
+ */
+export async function createBurstAnomaly(request: APIRequestContext, baseURL: string) {
+  const tag = uniqueTag();
+  const { product, supplier } = await createCatalog(request, baseURL, tag);
+  await apiCreate(request, baseURL, "movements", {
+    product: product.id,
+    movement_type: "IN",
+    quantity: 100,
+    supplier: supplier.id,
+  });
+  for (let index = 0; index < 6; index += 1) {
+    await apiCreate(request, baseURL, "movements", {
+      product: product.id,
+      movement_type: "OUT",
+      reason: "SALE",
+      quantity: 1,
+    });
+  }
+  await launchRun(request, baseURL, "ANOMALIES");
+  const response = await request.get(
+    `/api/backend/analytics/anomalies?product=${product.id}&kind=BURST`,
+  );
+  const body = (await response.json()) as { results: { id: number }[] };
+  expect(body.results, "aucune rafale détectée").toHaveLength(1);
+  return { product, anomalyId: body.results[0]!.id };
 }
