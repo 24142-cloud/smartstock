@@ -574,7 +574,8 @@ class StockHistorySerializer(serializers.Serializer):
     product_id = serializers.IntegerField()
     min_threshold = serializers.IntegerField()
     reorder_point = serializers.IntegerField(
-        allow_null=True, help_text="Point de commande de la dernière recommandation (Phase 7)."
+        allow_null=True,
+        help_text="Point de commande du dernier réapprovisionnement (`null` avant le premier).",
     )
     points = StockPointSerializer(many=True)
 

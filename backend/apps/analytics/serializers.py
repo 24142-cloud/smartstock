@@ -822,7 +822,7 @@ class CreateOrdersSerializer(serializers.Serializer):
         allow_null=True,
         help_text="Par défaut aujourd'hui + délai effectif de chaque fournisseur.",
     )
-    notes = serializers.CharField(required=False, allow_blank=True, max_length=2000, default="")
+    notes = serializers.CharField(required=False, allow_blank=True, max_length=2000)
 
     def validate_items(self, value: list[dict[str, Any]]) -> list[dict[str, Any]]:
         if not value:

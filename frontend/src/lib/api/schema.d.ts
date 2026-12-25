@@ -1530,8 +1530,7 @@ export interface components {
              * @description Par défaut aujourd'hui + délai effectif de chaque fournisseur.
              */
             expected_at?: string | null;
-            /** @default  */
-            notes: string;
+            notes?: string;
         };
         CreatedOrders: {
             orders: components["schemas"]["PurchaseOrderDetail"][];
@@ -2980,6 +2979,8 @@ export interface components {
         };
         RecommendationsGroup: {
             count: number;
+            /** @description Dernier réapprovisionnement (`null` avant le premier). */
+            run_id: number | null;
             items: components["schemas"]["RecommendationItem"][];
         };
         RefreshRequest: {
@@ -3218,7 +3219,7 @@ export interface components {
         StockHistory: {
             product_id: number;
             min_threshold: number;
-            /** @description Point de commande de la dernière recommandation (Phase 7). */
+            /** @description Point de commande du dernier réapprovisionnement (`null` avant le premier). */
             reorder_point: number | null;
             points: components["schemas"]["StockPoint"][];
         };

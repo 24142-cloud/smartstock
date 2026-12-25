@@ -284,7 +284,7 @@ Champs livrés par phase : `abc_class` et `xyz_class` (classes de la dernière c
 
 Chaque bloc analytique vaut `null` tant qu'aucune exécution réussie n'existe.
 
-`StockHistory` : `{"product_id": 12, "min_threshold": 50, "reorder_point": 64, "points": [{"date": "2026-06-25", "quantity": 130}]}` — stock de fin de journée (fuseau de l'entreprise), reconstitué à rebours depuis la quantité actuelle et le delta signé des mouvements de chaque jour : un mouvement antidaté compte le jour où il a eu lieu (son `quantity_after` est le stock au moment de la saisie). Les jours antérieurs à la création du produit sont omis ; `reorder_point` vaut `null` jusqu'aux recommandations (Phase 7).
+`StockHistory` : `{"product_id": 12, "min_threshold": 50, "reorder_point": 64, "points": [{"date": "2026-06-25", "quantity": 130}]}` — stock de fin de journée (fuseau de l'entreprise), reconstitué à rebours depuis la quantité actuelle et le delta signé des mouvements de chaque jour : un mouvement antidaté compte le jour où il a eu lieu (son `quantity_after` est le stock au moment de la saisie). Les jours antérieurs à la création du produit sont omis ; `reorder_point` est le point de commande du produit dans le dernier réapprovisionnement réussi (quel que soit l'état de la recommandation), `null` avant le premier ou pour un produit sans demande prévue.
 
 Un produit créé sans `initial_quantity` est en rupture : l'alerte `OUT_OF_STOCK` s'ouvre aussitôt. Modifier `min_threshold`, archiver ou restaurer un produit réévalue ses alertes de stock (un produit archivé n'en garde aucune ouverte).
 
@@ -481,7 +481,7 @@ Cahier §5.7, §6.2 (« Afficher des recommandations dans le tableau de bord »)
   `{run_id, finished_at, weeks, period_start, period_end, expected_qty, expected_value (aux prix
   actuels), last_weeks_qty, last_weeks_value (les 4 dernières semaines complètes), change_pct,
   accuracy, naive_accuracy, stockout_risk_count, explanation}`.
-- `to_process.recommendations` (« Commandes à passer ») : `{count, items}`, les recommandations
+- `to_process.recommendations` (« Commandes à passer ») : `{count, run_id, items}`, les recommandations
   HIGH à traiter du dernier réapprovisionnement (5 au plus : `id`, `product`, `priority`,
   `suggested_qty`, `suggested_date`, `estimated_cost`, `days_of_cover`, `lead_time_mean_days`,
   `rationale`).

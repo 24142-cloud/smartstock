@@ -48,9 +48,10 @@ def supplier_list() -> QuerySet[Supplier]:
     )
 
 
-def latest_class(field: str) -> Subquery:
+def latest_class(field: str, product: str = "pk") -> Subquery:
     """``abc_class`` or ``xyz_class`` of the product in the latest successful ABC/XYZ run
-    (``NULL`` before the first run or for a product created since)."""
+    (``NULL`` before the first run or for a product created since). ``product`` is the
+    outer field holding the product id: ``"pk"`` on products, ``"product"`` elsewhere."""
     from apps.analytics.models import AnalyticsRun, ProductClassification, RunModule, RunStatus
 
     latest_run = (
@@ -60,7 +61,7 @@ def latest_class(field: str) -> Subquery:
     )
     return Subquery(
         ProductClassification.objects.filter(
-            product=OuterRef("pk"), run=Subquery(latest_run)
+            product=OuterRef(product), run=Subquery(latest_run)
         ).values(field)[:1]
     )
 

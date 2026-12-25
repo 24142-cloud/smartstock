@@ -3,12 +3,19 @@ validation, conflicts, and the links from alerts, order lines and the dashboard.
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Any
 
 import pytest
+from django.utils import timezone
 from rest_framework.test import APIClient
 
-from apps.analytics.models import AnalyticsRun, Recommendation, RecommendationStatus
+from apps.analytics.models import (
+    AnalyticsRun,
+    ProductClassification,
+    Recommendation,
+    RecommendationStatus,
+)
 from apps.catalog.models import Product
 from apps.inventory.models import Alert, AlertType, PurchaseOrder
 
@@ -94,6 +101,18 @@ def test_both_roles_dismiss(
 # ─── Reading ──────────────────────────────────────────────────────────
 
 
+def test_each_recommendation_carries_its_own_products_class(
+    manager_client: APIClient, replenished: AnalyticsRun
+) -> None:
+    classes = dict(ProductClassification.objects.values_list("product_id", "abc_class"))
+    rows = manager_client.get("/api/v1/analytics/recommendations/").json()["results"]
+    assert rows
+    for row in rows:
+        assert row["product"]["abc_class"] == classes[row["product"]["id"]]
+        detail = manager_client.get(f"/api/v1/analytics/recommendations/{row['id']}/").json()
+        assert detail["product"]["abc_class"] == classes[row["product"]["id"]]
+
+
 def test_the_list_shows_open_recommendations_by_priority(
     manager_client: APIClient,
     replenished: AnalyticsRun,
@@ -123,6 +142,21 @@ def test_the_list_shows_open_recommendations_by_priority(
     assert reverse["results"][0]["product"]["id"] == oil.pk
     supplier = manager_client.get(URL, {"supplier": tea.supplier_id, "status": "DISMISSED"}).json()  # pyright: ignore[reportAttributeAccessIssue]
     assert supplier["count"] == 1
+
+
+def test_due_before_keeps_the_orders_to_place_by_then(
+    manager_client: APIClient, replenished: AnalyticsRun, stocked_catalog: list[Product]
+) -> None:
+    rice, oil, *_ = stocked_catalog
+    today = timezone.localdate()
+    Recommendation.objects.filter(run=replenished, product=oil).update(
+        suggested_date=today + timedelta(days=12)
+    )
+    due = manager_client.get(URL, {"due_before": today.isoformat()}).json()
+    assert oil.pk not in [row["product"]["id"] for row in due["results"]]
+    assert rice.pk in [row["product"]["id"] for row in due["results"]]
+    later = manager_client.get(URL, {"due_before": (today + timedelta(days=12)).isoformat()})
+    assert later.json()["count"] == due["count"] + 1
 
 
 def test_the_summary_counts_what_to_order(
@@ -251,10 +285,22 @@ def test_the_dashboard_lists_the_high_priority_orders(
 ) -> None:
     group = manager_client.get("/api/v1/dashboard/summary/").json()["to_process"]["recommendations"]
     assert group["count"] == 3
+    assert group["run_id"] == replenished.pk
     item = group["items"][0]
     assert item["priority"] == "HIGH"
     assert item["product"]["reference"]
     assert item["rationale"].startswith("Commander")
+
+
+def test_the_stock_chart_shows_the_latest_reorder_point(
+    manager_client: APIClient, replenished: AnalyticsRun, stocked_catalog: list[Product]
+) -> None:
+    rice, *_, milk = stocked_catalog
+    url = "/api/v1/products/{}/stock-history/"
+    body = manager_client.get(url.format(rice.pk)).json()
+    assert body["reorder_point"] == rec_of(replenished, rice).reorder_point
+    # A product without demand gets no recommendation, so no line.
+    assert manager_client.get(url.format(milk.pk)).json()["reorder_point"] is None
 
 
 def test_the_run_history_says_what_the_step_found(

@@ -96,7 +96,7 @@ const SUMMARY: DashboardSummary = {
     due_orders: { count: 0, items: [] },
     watch_products: { count: 0, run_id: null, items: [] },
     stockout_risks: { count: 0, run_id: null, items: [] },
-    recommendations: { count: 0, items: [] },
+    recommendations: { count: 0, run_id: null, items: [] },
   },
   forecast_summary: null,
   recent_movements: [],

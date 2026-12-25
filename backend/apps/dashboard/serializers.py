@@ -111,6 +111,9 @@ class StockoutRisksGroupSerializer(serializers.Serializer):
 
 class RecommendationsGroupSerializer(serializers.Serializer):
     count = serializers.IntegerField()
+    run_id = serializers.IntegerField(
+        allow_null=True, help_text="Dernier réapprovisionnement (`null` avant le premier)."
+    )
     items = RecommendationItemSerializer(many=True)
 
 

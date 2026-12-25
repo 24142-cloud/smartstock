@@ -107,10 +107,12 @@ def stock_history(product: Product, days: int) -> dict[str, Any]:
         level -= nets.get(day, 0)
         day -= timedelta(days=1)
     points.reverse()
+    from apps.analytics.selectors import latest_reorder_point
+
     return {
         "product_id": product.pk,
         "min_threshold": product.min_threshold,
-        "reorder_point": None,
+        "reorder_point": latest_reorder_point(product.pk),
         "points": points,
     }
 

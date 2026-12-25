@@ -588,7 +588,7 @@ def recommendation_list() -> QuerySet[Recommendation]:
             "decided_by",
             "purchase_order_line__order",
         )
-        .annotate(abc_class=latest_class("abc_class"))
+        .annotate(abc_class=latest_class("abc_class", "product"))
         .annotate(priority_rank=PRIORITY_RANK, abc_rank=ABC_RANK)
         .order_by("priority_rank", F("days_of_cover").asc(nulls_last=True), "abc_rank", "pk")
     )
@@ -652,9 +652,9 @@ def urgent_recommendations(limit: int) -> dict[str, Any]:
     """The open HIGH-priority recommendations of the latest run (dashboard « À traiter »)."""
     run = latest_run(RunModule.REPLENISHMENT)
     if run is None:
-        return {"count": 0, "items": []}
+        return {"count": 0, "run_id": None, "items": []}
     rows = recommendation_list().filter(run=run, status=RecommendationStatus.OPEN, priority="HIGH")
-    return {"count": rows.count(), "items": list(rows[:limit])}
+    return {"count": rows.count(), "run_id": run.pk, "items": list(rows[:limit])}
 
 
 def open_recommendation_id() -> Subquery:
@@ -671,4 +671,17 @@ def open_recommendation_id() -> Subquery:
             run=Subquery(latest),
             status=RecommendationStatus.OPEN,
         ).values("pk")[:1]
+    )
+
+
+def latest_reorder_point(product_id: int) -> int | None:
+    """The product's reorder point in the latest replenishment run, whatever the decision
+    (stock-level chart); ``None`` before the first run or for a product without demand."""
+    run = latest_run(RunModule.REPLENISHMENT)
+    if run is None:
+        return None
+    return (
+        Recommendation.objects.filter(run=run, product_id=product_id)
+        .values_list("reorder_point", flat=True)
+        .first()
     )
