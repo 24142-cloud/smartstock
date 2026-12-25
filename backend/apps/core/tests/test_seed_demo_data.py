@@ -77,12 +77,30 @@ def test_small_seed_builds_the_company(small_seed: Path) -> None:
 
 
 def test_seed_ends_with_the_analytics(small_seed: Path) -> None:
-    from apps.analytics.models import AnalyticsRun, ProductClassification, RunModule, RunStatus
+    from apps.analytics.models import (
+        AnalyticsRun,
+        Forecast,
+        ProductClassification,
+        RunModule,
+        RunStatus,
+    )
 
     run = AnalyticsRun.objects.get(module=RunModule.ALL)
     assert run.status == RunStatus.SUCCESS
     assert run.triggered_by is None
     assert ProductClassification.objects.count() == Product.objects.filter(is_active=True).count()
+    # A forecast 5 weeks back, then the chain's: past weeks carry their real demand.
+    forecast_runs = AnalyticsRun.objects.filter(
+        module=RunModule.FORECAST, status=RunStatus.SUCCESS
+    ).order_by("pk")
+    assert forecast_runs.count() == 2
+    past, latest = forecast_runs
+    assert (
+        Forecast.objects.filter(run=past, actual_qty__isnull=False).count()
+        == Forecast.objects.filter(run=past).count()
+    )
+    assert Forecast.objects.filter(run=latest).exists()
+    assert not Forecast.objects.filter(run=latest, actual_qty__isnull=False).exists()
 
 
 def test_stock_is_never_negative_and_equals_the_sum_of_movements(small_seed: Path) -> None:

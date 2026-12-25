@@ -16,7 +16,7 @@ from __future__ import annotations
 import csv
 import os
 import time
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -33,7 +33,7 @@ from apps.accounts.management.commands.create_demo_accounts import (
     ensure_demo_accounts,
 )
 from apps.accounts.models import Role, User
-from apps.analytics.models import AnalyticsRun, ProductClassification
+from apps.analytics.models import AnalyticsRun, Forecast, ProductClassification
 from apps.catalog.models import Category, Product, Supplier
 from apps.core.demo import business
 from apps.core.demo.checks import check_demo_data
@@ -43,6 +43,7 @@ from apps.inventory.models import Alert, PurchaseOrder, PurchaseOrderLine, Stock
 
 #: Tables emptied by ``--reset`` (users are kept: they are only reset to the demo values).
 RESET_MODELS = (
+    Forecast,
     ProductClassification,
     AnalyticsRun,
     AuditLog,
@@ -54,6 +55,9 @@ RESET_MODELS = (
     Supplier,
     Category,
 )
+
+#: The seed's first forecast is made this many weeks before the end of the history.
+PAST_FORECAST_WEEKS = 5
 
 DEFAULT_CSV = Path(settings.BASE_DIR).parent / "docs" / "evaluation" / "injected_anomalies.csv"
 
@@ -216,12 +220,16 @@ class Command(BaseCommand):
                     + "\n  ".join(problems)
                 )
         write_anomalies(options["anomalies_csv"], history.anomaly_rows)
-        # Every analytics page has results from the first login.
+        # Every analytics page has results from the first login. A forecast made 5 weeks
+        # before the end comes first: its 4 weeks are over by then, so the forecast pages
+        # show « prévu / réel » and a realized accuracy from the start.
+        end_date = options["end_date"] or timezone.localdate()
         call_command(
-            "run_all_analytics",
-            as_of=(options["end_date"] or timezone.localdate()),
+            "run_forecasts",
+            as_of=end_date - timedelta(weeks=PAST_FORECAST_WEEKS),
             stdout=self.stdout,
         )
+        call_command("run_all_analytics", as_of=end_date, stdout=self.stdout)
         self.report(summary, users, password, options["anomalies_csv"], time.monotonic() - began)
 
     def reset(self) -> None:
