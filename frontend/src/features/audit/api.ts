@@ -37,6 +37,7 @@ export const AUDIT_TARGETS: Record<string, string> = {
   "inventory.alert": "Alerte",
   "accounts.user": "Utilisateur",
   "core.systemsettings": "Paramètres du système",
+  "analytics.analyticsrun": "Analyse",
 };
 
 export type AuditFilters = {

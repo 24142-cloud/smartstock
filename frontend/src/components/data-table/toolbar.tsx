@@ -39,8 +39,9 @@ export function DataTableToolbar<TData>({
   actions,
 }: {
   table: Table<TData>;
-  search: string;
-  onSearchChange: (value: string) => void;
+  /** Leave out both for a list without text search. */
+  search?: string;
+  onSearchChange?: (value: string) => void;
   searchPlaceholder?: string;
   filters?: React.ReactNode;
   chips?: FilterChip[];
@@ -55,21 +56,23 @@ export function DataTableToolbar<TData>({
   return (
     <div className="@container flex flex-col gap-3 border-b border-border p-3">
       <div className="flex items-center gap-2">
-        <div className="relative min-w-0 flex-1 @[66rem]:max-w-70">
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-            strokeWidth={1.5}
-            aria-hidden
-          />
-          <Input
-            type="search"
-            value={search}
-            onChange={(event) => onSearchChange(event.target.value)}
-            placeholder={searchPlaceholder}
-            aria-label={searchPlaceholder.replace(/…$/, "")}
-            className="rounded-full pl-9"
-          />
-        </div>
+        {onSearchChange ? (
+          <div className="relative min-w-0 flex-1 @[66rem]:max-w-70">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              strokeWidth={1.5}
+              aria-hidden
+            />
+            <Input
+              type="search"
+              value={search ?? ""}
+              onChange={(event) => onSearchChange(event.target.value)}
+              placeholder={searchPlaceholder}
+              aria-label={searchPlaceholder.replace(/…$/, "")}
+              className="rounded-full pl-9"
+            />
+          </div>
+        ) : null}
         {filters ? (
           <>
             <div className="hidden items-center gap-2 @[66rem]:flex">{filters}</div>

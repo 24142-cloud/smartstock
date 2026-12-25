@@ -52,6 +52,10 @@ const oneDecimalFormat = new Intl.NumberFormat(LOCALE, {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 });
+const ratioFormat = new Intl.NumberFormat(LOCALE, {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
 const currencyFormat = new Intl.NumberFormat(LOCALE, {
   style: "currency",
   currency: CURRENCY,
@@ -120,6 +124,12 @@ export function formatAmount(value: NumericInput): string {
 export function formatOneDecimal(value: NumericInput): string {
   const number = toNumber(value);
   return number === null ? EMPTY : spaced(oneDecimalFormat.format(number));
+}
+
+/** A ratio with two decimals (coefficient of variation): 0.4 → "0,40". */
+export function formatRatio(value: NumericInput): string {
+  const number = toNumber(value);
+  return number === null ? EMPTY : spaced(ratioFormat.format(number));
 }
 
 /** A stock quantity, always whole: 1250 → "1 250"; with a unit: "1 250 unités". */

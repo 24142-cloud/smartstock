@@ -18,8 +18,15 @@ describe("navigation by role", () => {
   it("lists only the pages that exist (no dead link)", () => {
     const stock = ["Produits", "Catégories", "Mouvements", "Alertes", "Fournisseurs", "Commandes"];
     const pilotage = ["Tableau de bord", "Rapports"];
-    expect(titles("ADMIN")).toEqual([...pilotage, ...stock, "Utilisateurs", "Journal"]);
-    expect(titles("MANAGER")).toEqual([...pilotage, ...stock]);
+    const intelligence = ["Classification ABC/XYZ", "Analyses"];
+    expect(titles("ADMIN")).toEqual([
+      ...pilotage,
+      ...stock,
+      ...intelligence,
+      "Utilisateurs",
+      "Journal",
+    ]);
+    expect(titles("MANAGER")).toEqual([...pilotage, ...stock, ...intelligence]);
     for (const group of navGroupsFor("ADMIN")) expect(group.items.length).toBeGreaterThan(0);
   });
 

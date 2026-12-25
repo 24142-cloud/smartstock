@@ -8,17 +8,27 @@ import { CURRENCY, formatCompactCurrency, formatCurrency, formatPercent } from "
 import { ChartFrame } from "./chart-frame";
 import { axisTitle, baseOptions, useChartTheme, type ChartSurface } from "./theme";
 
-export type ParetoItem = { label: string; value: number };
+export type ParetoItem = {
+  label: string;
+  value: number;
+  /** The class computed by the API; without it, derived from the thresholds. */
+  abcClass?: "A" | "B" | "C" | string;
+};
 
 /** Consumption value per product (bars, descending) + cumulative share with 80 % / 95 % guides. */
 export function ParetoChart({
   items,
   summary,
+  thresholdA = 0.8,
+  thresholdB = 0.95,
   surface = "default",
   height,
 }: {
   items: ParetoItem[];
   summary: string;
+  /** Cumulative-share thresholds of classes A and B (ratios, from the run). */
+  thresholdA?: number;
+  thresholdB?: number;
   /** `featured` inside the plum featured card. */
   surface?: ChartSurface;
   height?: number;
@@ -33,10 +43,13 @@ export function ParetoChart({
     [],
   );
   const cumulative = runningTotals.map((value) => (total === 0 ? 0 : (value / total) * 100));
-  // ABC class of each bar from the cumulative share before it: A up to 80 %, B up to 95 %.
-  const classes = cumulative.map((_, index) => {
+  const a = thresholdA * 100;
+  const b = thresholdB * 100;
+  // The API's class when given; otherwise from the cumulative share before the bar.
+  const classes = sorted.map((item, index) => {
+    if (item.abcClass) return item.abcClass;
     const before = index === 0 ? 0 : (cumulative[index - 1] ?? 0);
-    return before < 80 ? "A" : before < 95 ? "B" : "C";
+    return before < a ? "A" : before < b ? "B" : "C";
   });
   const guide = (value: number, label: string) => ({
     type: "line" as const,
@@ -47,6 +60,7 @@ export function ParetoChart({
     borderWidth: 1,
     borderDash: [4, 4],
     pointRadius: 0,
+    pointHoverRadius: 0,
     pointHitRadius: 0,
   });
 
@@ -81,8 +95,8 @@ export function ParetoChart({
         pointHoverBorderColor: theme.actual,
         order: 0,
       },
-      guide(80, "Seuil A (80 %)"),
-      guide(95, "Seuil B (95 %)"),
+      guide(a, `Seuil A (${formatPercent(thresholdA)})`),
+      guide(b, `Seuil B (${formatPercent(thresholdB)})`),
       // One bar dataset per class, so the legend reads « Classe A / B / C ». Each class
       // keeps its own values (null elsewhere); `grouped: false` keeps bars centred.
       classBars("A", theme.primary, "transparent"),
@@ -100,7 +114,9 @@ export function ParetoChart({
       ...base.plugins,
       tooltip: {
         ...base.plugins?.tooltip,
-        filter: (item: { dataset: { label?: string } }) => !item.dataset.label?.startsWith("Seuil"),
+        // Only the cumulative line and the bar of the hovered product's own class.
+        filter: (item: { dataset: { label?: string }; raw: unknown }) =>
+          !item.dataset.label?.startsWith("Seuil") && item.raw !== null,
         callbacks: {
           label: (item: { dataset: { label?: string }; parsed: { y: number } }) =>
             item.dataset.label === "Part cumulée"
