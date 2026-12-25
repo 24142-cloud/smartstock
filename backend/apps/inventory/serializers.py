@@ -644,7 +644,7 @@ class AlertSerializer(serializers.ModelSerializer):
 # ─── Notifications ────────────────────────────────────────────────────
 
 
-NOTIFICATION_KINDS = [("ALERT", "Alerte")]
+NOTIFICATION_KINDS = [("ALERT", "Alerte"), ("ANOMALY", "Anomalie")]
 NOTIFICATION_SEVERITIES = [("warning", "Attention"), ("danger", "Urgent")]
 
 
@@ -663,7 +663,7 @@ class NotificationSummarySerializer(serializers.Serializer):
     out_of_stock_count = serializers.IntegerField()
     low_stock_count = serializers.IntegerField()
     new_high_risk_anomalies_count = serializers.IntegerField(
-        help_text="Anomalies à risque élevé non vérifiées (Phase 7 ; 0 d'ici là)."
+        help_text="Anomalies à risque élevé encore à vérifier (état « Nouvelle »)."
     )
     items = NotificationItemSerializer(many=True)
 

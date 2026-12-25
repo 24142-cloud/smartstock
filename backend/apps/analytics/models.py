@@ -377,3 +377,121 @@ class Recommendation(models.Model):
 
     def __str__(self) -> str:
         return f"Recommandation · {self.product}"
+
+
+class AnomalyKind(models.TextChoices):
+    LARGE_OUT = "LARGE_OUT", "Sortie anormalement élevée"
+    BURST = "BURST", "Rafale de mouvements"
+    SUDDEN_VARIATION = "SUDDEN_VARIATION", "Variation soudaine"
+    STOCK_INCONSISTENCY = "STOCK_INCONSISTENCY", "Stock incohérent"
+    LARGE_ADJUSTMENT = "LARGE_ADJUSTMENT", "Ajustement important"
+    FREQUENT_ADJUSTMENTS = "FREQUENT_ADJUSTMENTS", "Ajustements répétés"
+    LOSS_SPIKE = "LOSS_SPIKE", "Pic de pertes"
+    OFF_HOURS = "OFF_HOURS", "Hors jours ou heures ouvrés"
+    ML_OUTLIER = "ML_OUTLIER", "Comportement inhabituel"
+
+
+class RiskLevel(models.TextChoices):
+    LOW = "LOW", "Faible"
+    MEDIUM = "MEDIUM", "Moyen"
+    HIGH = "HIGH", "Élevé"
+
+
+class AnomalyStatus(models.TextChoices):
+    NEW = "NEW", "Nouvelle"
+    CONFIRMED = "CONFIRMED", "Confirmée"
+    JUSTIFIED = "JUSTIFIED", "Justifiée"
+    FALSE_POSITIVE = "FALSE_POSITIVE", "Fausse alerte"
+
+
+#: Reviews that say the movements were normal: kept out of ML training, never re-flagged
+#: for the same reason.
+CLEARED_STATUSES = (AnomalyStatus.JUSTIFIED, AnomalyStatus.FALSE_POSITIVE)
+
+
+class Anomaly(models.Model):
+    """A suspicious movement (or group of movements) found by a detection run, its
+    ensemble score and explanation, and the review by a user."""
+
+    run = models.ForeignKey(AnalyticsRun, on_delete=models.CASCADE, related_name="anomalies")
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="anomalies")
+    movement = models.ForeignKey(
+        "inventory.StockMovement",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="anomalies",
+        verbose_name="mouvement principal",
+    )
+    related_movements = models.ManyToManyField(
+        "inventory.StockMovement",
+        blank=True,
+        related_name="related_anomalies",
+        verbose_name="mouvements concernés",
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="anomalies",
+        verbose_name="utilisateur",
+    )
+    kind = models.CharField("type", max_length=25, choices=AnomalyKind.choices)
+    score = models.DecimalField("score", max_digits=5, decimal_places=4)
+    risk_level = models.CharField("risque", max_length=6, choices=RiskLevel.choices)
+    explanation = models.TextField("explication")
+    contributing_factors = models.JSONField("facteurs", default=list, blank=True)
+    fingerprint = models.CharField("empreinte", max_length=64)
+    occurred_at = models.DateTimeField("survenue")
+    status = models.CharField(
+        "état", max_length=15, choices=AnomalyStatus.choices, default=AnomalyStatus.NEW
+    )
+    review_comment = models.TextField("commentaire", blank=True, default="")
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="anomaly_reviews",
+        verbose_name="vérifiée par",
+    )
+    reviewed_at = models.DateTimeField("vérification", null=True, blank=True)
+    detected_at = models.DateTimeField("détection", default=timezone.now)
+
+    class Meta:
+        verbose_name = "anomalie"
+        verbose_name_plural = "anomalies"
+        constraints = [
+            models.UniqueConstraint(fields=["fingerprint"], name="anomaly_fingerprint_unique"),
+            models.CheckConstraint(
+                condition=Q(kind__in=AnomalyKind.values), name="anomaly_kind_valid"
+            ),
+            models.CheckConstraint(
+                condition=Q(score__gte=0) & Q(score__lte=1), name="anomaly_score_range"
+            ),
+            models.CheckConstraint(
+                condition=Q(risk_level__in=RiskLevel.values), name="anomaly_risk_valid"
+            ),
+            models.CheckConstraint(
+                condition=Q(status__in=AnomalyStatus.values), name="anomaly_status_valid"
+            ),
+            models.CheckConstraint(
+                condition=Q(status=AnomalyStatus.NEW) | Q(reviewed_at__isnull=False),
+                name="anomaly_review_consistent",
+            ),
+            models.CheckConstraint(
+                condition=~Q(status__in=CLEARED_STATUSES) | ~Q(review_comment=""),
+                name="anomaly_justification_comment",
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=["status", "risk_level", "occurred_at"],
+                name="anomaly_status_risk_ix",
+            ),
+            models.Index(fields=["product", "occurred_at"], name="anomaly_product_occurred_ix"),
+        ]
+
+    def __str__(self) -> str:
+        return f"Anomalie · {self.get_kind_display()} · {self.product}"  # pyright: ignore[reportAttributeAccessIssue]

@@ -4,7 +4,11 @@ from __future__ import annotations
 
 from rest_framework import serializers
 
-from apps.analytics.serializers import ClassificationSerializer, RecommendationItemSerializer
+from apps.analytics.serializers import (
+    AnomalySerializer,
+    ClassificationSerializer,
+    RecommendationItemSerializer,
+)
 from apps.dashboard.selectors import CHART_PERIODS, TO_PROCESS_ITEMS
 from apps.inventory.serializers import (
     AlertProductSerializer,
@@ -117,6 +121,14 @@ class RecommendationsGroupSerializer(serializers.Serializer):
     items = RecommendationItemSerializer(many=True)
 
 
+class AnomaliesGroupSerializer(serializers.Serializer):
+    count = serializers.IntegerField()
+    run_id = serializers.IntegerField(
+        allow_null=True, help_text="Dernière détection (`null` avant la première)."
+    )
+    items = AnomalySerializer(many=True)
+
+
 class ToProcessSerializer(serializers.Serializer):
     open_alerts = OpenAlertsGroupSerializer()
     due_orders = DueOrdersGroupSerializer()
@@ -129,8 +141,12 @@ class ToProcessSerializer(serializers.Serializer):
         "(commande en cours, sinon une commande passée aujourd'hui)."
     )
     recommendations = RecommendationsGroupSerializer(
-        help_text="Commandes à passer : recommandations de priorité haute à traiter, de la "
-        "dernière exécution du réapprovisionnement."
+        help_text="Commandes à passer : recommandations à traiter dont la date de commande est "
+        "aujourd'hui ou dépassée, par priorité, de la dernière exécution du réapprovisionnement."
+    )
+    high_risk_anomalies = AnomaliesGroupSerializer(
+        help_text="Anomalies à risque élevé encore à vérifier (état « Nouvelle »), les plus "
+        "récentes d'abord."
     )
 
 

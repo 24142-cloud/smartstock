@@ -13,6 +13,8 @@ from rest_framework import serializers
 
 from apps.analytics.models import (
     AnalyticsRun,
+    Anomaly,
+    AnomalyStatus,
     DemandProfile,
     Forecast,
     ProductClassification,
@@ -24,8 +26,11 @@ from apps.analytics.selectors import accuracy
 from apps.analytics.services.abc_xyz import ADVICE
 from apps.analytics.services.runs import AVAILABLE_MODULES, explanations, summary_text
 from apps.catalog.models import Product
+from apps.inventory.models import StockMovement
 from apps.inventory.serializers import (
     MAX_DELIVERY_DAYS,
+    MovementSerializer,
+    ProductRefSerializer,
     PurchaseOrderDetailSerializer,
     UserRefSerializer,
 )
@@ -127,7 +132,7 @@ class RunParametersSerializer(serializers.Serializer):
 class RunCreateSerializer(serializers.Serializer):
     module = serializers.ChoiceField(
         choices=[(module, RunModule(module).label) for module in AVAILABLE_MODULES],
-        error_messages={"invalid_choice": "Module inconnu ou pas encore disponible."},
+        error_messages={"invalid_choice": "Module inconnu."},
     )
     parameters = RunParametersSerializer(required=False)
 
@@ -631,6 +636,11 @@ class SimulationSerializer(serializers.Serializer):
         choices=[("HISTORY", "Mesuré"), ("DECLARED", "Déclaré")]
     )
     z = serializers.DecimalField(max_digits=4, decimal_places=2)
+    policy_abc_class = serializers.CharField(
+        help_text="Classe ABC calculée sur les 12 mois précédant la période simulée (son z "
+        "sert à la politique simulée)."
+    )
+    policy_z = serializers.DecimalField(max_digits=4, decimal_places=2)
     sentence = serializers.CharField()
     recommended = SimulationPolicySerializer()
     current = SimulationPolicySerializer()
@@ -857,3 +867,112 @@ class DismissSerializer(serializers.Serializer):
             "max_length": "500 caractères au plus.",
         },
     )
+
+
+# ─── Anomalies ────────────────────────────────────────────────────────
+
+
+class AnomalyMovementSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = StockMovement
+        fields = ["id", "movement_type", "reason", "quantity", "quantity_after", "occurred_at"]
+        read_only_fields = fields
+
+
+class ContributingFactorSerializer(serializers.Serializer):
+    # ``source`` and ``label`` are the names of the API; DRF's metaclass moves declared
+    # fields out of the class, so they do not shadow ``Field.source`` / ``Field.label``.
+    source = serializers.ChoiceField(  # pyright: ignore[reportAssignmentType]
+        choices=[
+            ("rule", "Règle"),
+            ("isolation_forest", "IsolationForest"),
+            ("local_outlier_factor", "LocalOutlierFactor"),
+        ]
+    )
+    name = serializers.CharField()
+    label = serializers.CharField(help_text="Libellé français, prêt à afficher.")  # pyright: ignore[reportAssignmentType]
+    value = serializers.JSONField(help_text="Nombre ou texte (« 22:14 »).")
+    threshold = serializers.JSONField(required=False, allow_null=True)
+
+
+class AnomalySerializer(serializers.ModelSerializer):
+    run_id = serializers.IntegerField(read_only=True)
+    product = ProductRefSerializer(read_only=True)
+    movement = AnomalyMovementSerializer(read_only=True, allow_null=True)
+    user = UserRefSerializer(read_only=True, allow_null=True)
+    kind_display = serializers.CharField(source="get_kind_display", read_only=True)
+    risk_level_display = serializers.CharField(source="get_risk_level_display", read_only=True)
+    status_display = serializers.CharField(source="get_status_display", read_only=True)
+    contributing_factors = ContributingFactorSerializer(many=True, read_only=True)
+    reviewed_by = UserRefSerializer(read_only=True, allow_null=True)
+
+    class Meta:
+        model = Anomaly
+        fields = [
+            "id",
+            "run_id",
+            "product",
+            "movement",
+            "user",
+            "kind",
+            "kind_display",
+            "score",
+            "risk_level",
+            "risk_level_display",
+            "explanation",
+            "contributing_factors",
+            "occurred_at",
+            "detected_at",
+            "status",
+            "status_display",
+            "review_comment",
+            "reviewed_by",
+            "reviewed_at",
+        ]
+        read_only_fields = fields
+
+
+class AnomalyDetailSerializer(AnomalySerializer):
+    related_movements = MovementSerializer(many=True, read_only=True)
+
+    class Meta(AnomalySerializer.Meta):
+        fields = [*AnomalySerializer.Meta.fields, "related_movements"]
+        read_only_fields = fields
+
+
+COMMENT_REQUIRED = {
+    AnomalyStatus.JUSTIFIED: "Le commentaire est obligatoire pour une anomalie justifiée.",
+    AnomalyStatus.FALSE_POSITIVE: "Le commentaire est obligatoire pour une fausse alerte.",
+}
+
+
+#: The verdicts of a review (``NEW`` is only the state before one).
+REVIEW_STATUSES = [
+    (AnomalyStatus.CONFIRMED, "Confirmée"),
+    (AnomalyStatus.JUSTIFIED, "Justifiée"),
+    (AnomalyStatus.FALSE_POSITIVE, "Fausse alerte"),
+]
+
+
+class ReviewSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(
+        choices=REVIEW_STATUSES,
+        error_messages={
+            "invalid_choice": "Choisissez Confirmée, Justifiée ou Fausse alerte.",
+            "required": "Choisissez le résultat de la vérification.",
+        },
+    )
+    comment = serializers.CharField(
+        max_length=1000,
+        required=False,
+        allow_blank=True,
+        default="",
+        trim_whitespace=True,
+        error_messages={"max_length": "1 000 caractères au plus."},
+    )
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        message = COMMENT_REQUIRED.get(attrs["status"])
+        if message and not attrs.get("comment"):
+            raise serializers.ValidationError({"comment": [message]})
+        return attrs

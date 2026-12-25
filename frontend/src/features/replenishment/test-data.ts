@@ -7,6 +7,8 @@ const SIMULATION: Recommendation["simulation"] = {
   lead_days: 7,
   start_stock: 120,
   lead_time_source: "HISTORY",
+  policy_abc_class: "A",
+  policy_z: "2.05",
   z: "2.05",
   sentence:
     "Sur 6 mois, la politique recommandée aurait eu 2 jours de rupture contre 9 avec le seuil actuel.",

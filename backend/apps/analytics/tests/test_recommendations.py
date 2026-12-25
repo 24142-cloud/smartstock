@@ -109,6 +109,48 @@ def test_the_lead_time_comes_from_the_received_orders(
     assert recommendation(run, stocked_catalog[2]).lead_time_mean_days == Decimal("10.00")
 
 
+def test_the_simulation_learns_nothing_from_the_months_it_replays(
+    stocked_catalog: list[Product], suppliers: list[Any]
+) -> None:
+    """Walk-forward: the current policy's quantity comes from the orders placed before the
+    simulated period, its class from the 12 months before; the deliveries take the delay
+    the supplier really had meanwhile."""
+    rice = stocked_catalog[0]
+    manager = UserFactory(role=Role.MANAGER)
+    now = timezone.now()
+
+    def received(number: str, days_ago: int, delay: int, quantity: int) -> None:
+        ordered = now - timedelta(days=days_ago)
+        purchase = PurchaseOrder.objects.create(
+            number=number,
+            supplier=suppliers[0],
+            status=OrderStatus.RECEIVED,
+            ordered_at=ordered,
+            expected_at=(ordered + timedelta(days=delay)).date(),
+            received_at=ordered + timedelta(days=delay),
+            created_by=manager,
+        )
+        PurchaseOrderLine.objects.create(
+            order=purchase,
+            product=rice,
+            quantity=quantity,
+            quantity_received=quantity,
+            unit_cost=rice.unit_price,
+        )
+
+    received("CMD-2026-0801", 200, 3, 77)  # before the 6 simulated months
+    for index in range(3):  # during them: a much larger quantity, a longer delay
+        received(f"CMD-2026-090{index}", 90 - index * 20, 12, 999)
+    runs.run_now(RunModule.ABC_XYZ)
+    runs.run_now(RunModule.FORECAST)
+    block = recommendation(runs.run_now(RunModule.REPLENISHMENT), rice).simulation
+    assert block["current"]["order_qty"] == 77
+    assert block["lead_days"] == 12
+    # 30 weeks of sales: rice already led the 12 months before the simulated period.
+    assert block["policy_abc_class"] == "A"
+    assert block["policy_z"] == pytest.approx(2.05, abs=0.01)
+
+
 def test_the_step_runs_in_idempotent_batches(
     stocked_catalog: list[Product], monkeypatch: pytest.MonkeyPatch
 ) -> None:

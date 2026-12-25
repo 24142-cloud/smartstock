@@ -176,6 +176,198 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: Alerte de stock, ou alerte déjà résolue.
+  /api/v1/analytics/anomalies/:
+    get:
+      operationId: analytics_anomalies_list
+      description: 'Toutes exécutions confondues, les plus récentes d''abord. `ordering`
+        : `occurred_at` (défaut `-occurred_at`), `score`. `date_from` / `date_to`
+        portent sur `occurred_at`.'
+      summary: Anomalies détectées
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+        description: Depuis ce jour (inclus).
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+        description: Jusqu'à ce jour (inclus).
+      - in: query
+        name: kind
+        schema:
+          type: array
+          items:
+            type: string
+        description: 'Types : LARGE_OUT, BURST, SUDDEN_VARIATION, STOCK_INCONSISTENCY,
+          LARGE_ADJUSTMENT, FREQUENT_ADJUSTMENTS, LOSS_SPIKE, OFF_HOURS, ML_OUTLIER.'
+        explode: false
+        style: form
+      - name: ordering
+        required: false
+        in: query
+        description: Quel champ utiliser pour classer les résultats.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Nombre de résultats à retourner par page.
+        schema:
+          type: integer
+      - in: query
+        name: product
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Produits.
+        explode: false
+        style: form
+      - in: query
+        name: risk_level
+        schema:
+          type: array
+          items:
+            type: string
+        description: 'Niveaux de risque : LOW, MEDIUM, HIGH.'
+        explode: false
+        style: form
+      - in: query
+        name: run
+        schema:
+          type: number
+        description: Exécution de détection.
+      - name: search
+        required: false
+        in: query
+        description: Un terme de recherche.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: array
+          items:
+            type: string
+        description: 'États : NEW, CONFIRMED, JUSTIFIED, FALSE_POSITIVE.'
+        explode: false
+        style: form
+      - in: query
+        name: user
+        schema:
+          type: array
+          items:
+            type: integer
+        description: Utilisateurs à l'origine des mouvements.
+        explode: false
+        style: form
+      tags:
+      - Anomalies
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAnomalyList'
+          description: ''
+  /api/v1/analytics/anomalies/{id}/:
+    get:
+      operationId: analytics_anomalies_retrieve
+      description: L'anomalie et ses mouvements concernés (rafale, journée, ajustements).
+      summary: Détail d'une anomalie
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un(une) valeur entière unique identifiant ce(cette) anomalie.
+        required: true
+      tags:
+      - Anomalies
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnomalyDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Introuvable.
+  /api/v1/analytics/anomalies/{id}/review/:
+    post:
+      operationId: analytics_anomalies_review_create
+      description: Statut `CONFIRMED`, `JUSTIFIED` ou `FALSE_POSITIVE` ; le commentaire
+        est obligatoire pour `JUSTIFIED` et `FALSE_POSITIVE`. Une anomalie déjà vérifiée
+        peut être revue ; chaque vérification est journalisée (ANOMALY_REVIEW). Une
+        anomalie justifiée ou fausse alerte sort ses mouvements de l'entraînement
+        suivant et n'est plus signalée pour la même raison.
+      summary: Vérifier une anomalie
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un(une) valeur entière unique identifiant ce(cette) anomalie.
+        required: true
+      tags:
+      - Anomalies
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnomalyDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Données invalides.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Non authentifié.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Introuvable.
   /api/v1/analytics/classifications/:
     get:
       operationId: analytics_classifications_list
@@ -4333,6 +4525,312 @@ components:
       - summary
       - summary_text
       - triggered_by
+    AnomaliesGroup:
+      type: object
+      properties:
+        count:
+          type: integer
+        run_id:
+          type: integer
+          nullable: true
+          description: Dernière détection (`null` avant la première).
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Anomaly'
+      required:
+      - count
+      - items
+      - run_id
+    Anomaly:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        run_id:
+          type: integer
+          readOnly: true
+        product:
+          allOf:
+          - $ref: '#/components/schemas/ProductRef'
+          readOnly: true
+        movement:
+          allOf:
+          - $ref: '#/components/schemas/AnomalyMovement'
+          readOnly: true
+          nullable: true
+        user:
+          allOf:
+          - $ref: '#/components/schemas/UserRef'
+          readOnly: true
+          nullable: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/AnomalyKindEnum'
+          readOnly: true
+          title: Type
+        kind_display:
+          type: string
+          readOnly: true
+        score:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,4})?$
+          readOnly: true
+        risk_level:
+          allOf:
+          - $ref: '#/components/schemas/RiskLevelEnum'
+          readOnly: true
+          title: Risque
+        risk_level_display:
+          type: string
+          readOnly: true
+        explanation:
+          type: string
+          readOnly: true
+          title: Explication
+        contributing_factors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContributingFactor'
+          readOnly: true
+        occurred_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Survenue
+        detected_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Détection
+        status:
+          allOf:
+          - $ref: '#/components/schemas/AnomalyStatusEnum'
+          readOnly: true
+          title: État
+        status_display:
+          type: string
+          readOnly: true
+        review_comment:
+          type: string
+          readOnly: true
+          title: Commentaire
+        reviewed_by:
+          allOf:
+          - $ref: '#/components/schemas/UserRef'
+          readOnly: true
+          nullable: true
+        reviewed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Vérification
+      required:
+      - contributing_factors
+      - detected_at
+      - explanation
+      - id
+      - kind
+      - kind_display
+      - movement
+      - occurred_at
+      - product
+      - review_comment
+      - reviewed_at
+      - reviewed_by
+      - risk_level
+      - risk_level_display
+      - run_id
+      - score
+      - status
+      - status_display
+      - user
+    AnomalyDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        run_id:
+          type: integer
+          readOnly: true
+        product:
+          allOf:
+          - $ref: '#/components/schemas/ProductRef'
+          readOnly: true
+        movement:
+          allOf:
+          - $ref: '#/components/schemas/AnomalyMovement'
+          readOnly: true
+          nullable: true
+        user:
+          allOf:
+          - $ref: '#/components/schemas/UserRef'
+          readOnly: true
+          nullable: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/AnomalyKindEnum'
+          readOnly: true
+          title: Type
+        kind_display:
+          type: string
+          readOnly: true
+        score:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,4})?$
+          readOnly: true
+        risk_level:
+          allOf:
+          - $ref: '#/components/schemas/RiskLevelEnum'
+          readOnly: true
+          title: Risque
+        risk_level_display:
+          type: string
+          readOnly: true
+        explanation:
+          type: string
+          readOnly: true
+          title: Explication
+        contributing_factors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContributingFactor'
+          readOnly: true
+        occurred_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Survenue
+        detected_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Détection
+        status:
+          allOf:
+          - $ref: '#/components/schemas/AnomalyStatusEnum'
+          readOnly: true
+          title: État
+        status_display:
+          type: string
+          readOnly: true
+        review_comment:
+          type: string
+          readOnly: true
+          title: Commentaire
+        reviewed_by:
+          allOf:
+          - $ref: '#/components/schemas/UserRef'
+          readOnly: true
+          nullable: true
+        reviewed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Vérification
+        related_movements:
+          type: array
+          items:
+            $ref: '#/components/schemas/Movement'
+          readOnly: true
+      required:
+      - contributing_factors
+      - detected_at
+      - explanation
+      - id
+      - kind
+      - kind_display
+      - movement
+      - occurred_at
+      - product
+      - related_movements
+      - review_comment
+      - reviewed_at
+      - reviewed_by
+      - risk_level
+      - risk_level_display
+      - run_id
+      - score
+      - status
+      - status_display
+      - user
+    AnomalyKindEnum:
+      enum:
+      - LARGE_OUT
+      - BURST
+      - SUDDEN_VARIATION
+      - STOCK_INCONSISTENCY
+      - LARGE_ADJUSTMENT
+      - FREQUENT_ADJUSTMENTS
+      - LOSS_SPIKE
+      - OFF_HOURS
+      - ML_OUTLIER
+      type: string
+      description: |-
+        * `LARGE_OUT` - Sortie anormalement élevée
+        * `BURST` - Rafale de mouvements
+        * `SUDDEN_VARIATION` - Variation soudaine
+        * `STOCK_INCONSISTENCY` - Stock incohérent
+        * `LARGE_ADJUSTMENT` - Ajustement important
+        * `FREQUENT_ADJUSTMENTS` - Ajustements répétés
+        * `LOSS_SPIKE` - Pic de pertes
+        * `OFF_HOURS` - Hors jours ou heures ouvrés
+        * `ML_OUTLIER` - Comportement inhabituel
+    AnomalyMovement:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        movement_type:
+          allOf:
+          - $ref: '#/components/schemas/MovementTypeEnum'
+          readOnly: true
+        reason:
+          readOnly: true
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/ReasonEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        quantity:
+          type: integer
+          readOnly: true
+          description: '> 0 pour une entrée ou une sortie ; delta signé ≠ 0 pour un
+            ajustement.'
+        quantity_after:
+          type: integer
+          readOnly: true
+          description: Stock du produit juste après l'opération.
+        occurred_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Date de l'opération (réception, sortie…).
+      required:
+      - id
+      - movement_type
+      - occurred_at
+      - quantity
+      - quantity_after
+      - reason
+    AnomalyStatusEnum:
+      enum:
+      - NEW
+      - CONFIRMED
+      - JUSTIFIED
+      - FALSE_POSITIVE
+      type: string
+      description: |-
+        * `NEW` - Nouvelle
+        * `CONFIRMED` - Confirmée
+        * `JUSTIFIED` - Justifiée
+        * `FALSE_POSITIVE` - Fausse alerte
     AuditActor:
       type: object
       properties:
@@ -4871,6 +5369,35 @@ components:
       - name
       - reference
       - unit_price
+    ContributingFactor:
+      type: object
+      properties:
+        source:
+          $ref: '#/components/schemas/ContributingFactorSourceEnum'
+        name:
+          type: string
+        label:
+          type: string
+          description: Libellé français, prêt à afficher.
+        value:
+          description: Nombre ou texte (« 22:14 »).
+        threshold:
+          nullable: true
+      required:
+      - label
+      - name
+      - source
+      - value
+    ContributingFactorSourceEnum:
+      enum:
+      - rule
+      - isolation_forest
+      - local_outlier_factor
+      type: string
+      description: |-
+        * `rule` - Règle
+        * `isolation_forest` - IsolationForest
+        * `local_outlier_factor` - LocalOutlierFactor
     CreateOrderItemRequest:
       type: object
       properties:
@@ -5989,8 +6516,11 @@ components:
     NotificationKindEnum:
       enum:
       - ALERT
+      - ANOMALY
       type: string
-      description: '* `ALERT` - Alerte'
+      description: |-
+        * `ALERT` - Alerte
+        * `ANOMALY` - Anomalie
     NotificationSeverityEnum:
       enum:
       - warning
@@ -6010,7 +6540,8 @@ components:
           type: integer
         new_high_risk_anomalies_count:
           type: integer
-          description: Anomalies à risque élevé non vérifiées (Phase 7 ; 0 d'ici là).
+          description: Anomalies à risque élevé encore à vérifier (état « Nouvelle
+            »).
         items:
           type: array
           items:
@@ -6142,6 +6673,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AnalyticsRun'
+    PaginatedAnomalyList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Anomaly'
     PaginatedAuditLogList:
       type: object
       required:
@@ -8142,6 +8696,37 @@ components:
       - archived
       type: string
       description: '* `archived` - Archivé'
+    ReviewRequest:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/ReviewStatusEnum'
+        comment:
+          type: string
+          default: ''
+          maxLength: 1000
+      required:
+      - status
+    ReviewStatusEnum:
+      enum:
+      - CONFIRMED
+      - JUSTIFIED
+      - FALSE_POSITIVE
+      type: string
+      description: |-
+        * `CONFIRMED` - Confirmée
+        * `JUSTIFIED` - Justifiée
+        * `FALSE_POSITIVE` - Fausse alerte
+    RiskLevelEnum:
+      enum:
+      - LOW
+      - MEDIUM
+      - HIGH
+      type: string
+      description: |-
+        * `LOW` - Faible
+        * `MEDIUM` - Moyen
+        * `HIGH` - Élevé
     RoleEnum:
       enum:
       - ADMIN
@@ -8150,23 +8735,11 @@ components:
       description: |-
         * `ADMIN` - Administrateur
         * `MANAGER` - Gestionnaire de stock
-    RunCreateModuleEnum:
-      enum:
-      - ABC_XYZ
-      - FORECAST
-      - REPLENISHMENT
-      - ALL
-      type: string
-      description: |-
-        * `ABC_XYZ` - Classification ABC/XYZ
-        * `FORECAST` - Prévisions
-        * `REPLENISHMENT` - Réapprovisionnement
-        * `ALL` - Toutes les analyses
     RunCreateRequest:
       type: object
       properties:
         module:
-          $ref: '#/components/schemas/RunCreateModuleEnum'
+          $ref: '#/components/schemas/RunModuleEnum'
         parameters:
           $ref: '#/components/schemas/RunParametersRequest'
       required:
@@ -8355,6 +8928,14 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,2}(?:\.\d{0,2})?$
+        policy_abc_class:
+          type: string
+          description: Classe ABC calculée sur les 12 mois précédant la période simulée
+            (son z sert à la politique simulée).
+        policy_z:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,2})?$
         sentence:
           type: string
         recommended:
@@ -8372,6 +8953,8 @@ components:
       - lead_days
       - lead_time_source
       - months
+      - policy_abc_class
+      - policy_z
       - recommended
       - sentence
       - start
@@ -8971,10 +9554,17 @@ components:
         recommendations:
           allOf:
           - $ref: '#/components/schemas/RecommendationsGroup'
-          description: 'Commandes à passer : recommandations de priorité haute à traiter,
-            de la dernière exécution du réapprovisionnement.'
+          description: 'Commandes à passer : recommandations à traiter dont la date
+            de commande est aujourd''hui ou dépassée, par priorité, de la dernière
+            exécution du réapprovisionnement.'
+        high_risk_anomalies:
+          allOf:
+          - $ref: '#/components/schemas/AnomaliesGroup'
+          description: Anomalies à risque élevé encore à vérifier (état « Nouvelle
+            »), les plus récentes d'abord.
       required:
       - due_orders
+      - high_risk_anomalies
       - open_alerts
       - recommendations
       - stockout_risks

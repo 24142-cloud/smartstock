@@ -29,8 +29,12 @@ from apps.core.services import record_audit
 logger = logging.getLogger(__name__)
 
 #: Modules of an ``ALL`` chain, in order (each uses the results of the previous ones).
-#: Anomaly detection joins it with its own phase.
-CHAIN: tuple[str, ...] = (RunModule.ABC_XYZ, RunModule.FORECAST, RunModule.REPLENISHMENT)
+CHAIN: tuple[str, ...] = (
+    RunModule.ABC_XYZ,
+    RunModule.FORECAST,
+    RunModule.REPLENISHMENT,
+    RunModule.ANOMALIES,
+)
 #: Modules an admin can launch.
 AVAILABLE_MODULES: tuple[str, ...] = (*CHAIN, RunModule.ALL)
 #: A run still queued or running after this long is considered lost (dead worker, broker
@@ -72,6 +76,18 @@ def default_parameters(overrides: dict[str, Any] | None = None) -> dict[str, Any
         if settings.purchase_budget is None
         else float(settings.purchase_budget),
         "simulation_months": settings.simulation_months,
+        "anomaly_zscore_threshold": float(settings.anomaly_zscore_threshold),
+        "anomaly_burst_count": settings.anomaly_burst_count,
+        "anomaly_burst_window_minutes": settings.anomaly_burst_window_minutes,
+        "working_days": list(settings.working_days),
+        "working_hours_start": settings.working_hours_start.isoformat(timespec="minutes"),
+        "working_hours_end": settings.working_hours_end.isoformat(timespec="minutes"),
+        "anomaly_medium_threshold": float(settings.anomaly_medium_threshold),
+        "anomaly_high_threshold": float(settings.anomaly_high_threshold),
+        "ensemble_weight_rules": float(settings.ensemble_weight_rules),
+        "ensemble_weight_iforest": float(settings.ensemble_weight_iforest),
+        "ensemble_weight_lof": float(settings.ensemble_weight_lof),
+        "iforest_contamination": float(settings.iforest_contamination),
     }
     parameters.update(overrides or {})
     return parameters
@@ -165,12 +181,13 @@ ModuleFunction = Callable[[AnalyticsRun], dict[str, Any] | None]
 
 
 def _module_function(module: str) -> ModuleFunction:
-    from apps.analytics.services import classification, forecasts, recommendations
+    from apps.analytics.services import classification, detection, forecasts, recommendations
 
     functions: dict[str, ModuleFunction] = {
         RunModule.ABC_XYZ: classification.run_abc_xyz,
         RunModule.FORECAST: forecasts.run_forecasts,
         RunModule.REPLENISHMENT: recommendations.run_replenishment,
+        RunModule.ANOMALIES: detection.run_detection,
     }
     return functions[module]
 
@@ -300,6 +317,15 @@ def step_summary_text(module: str, summary: dict[str, Any]) -> str:
         return (
             f"{_plural(count, 'recommandation')} ({fr.number(priorities['HIGH'])} en priorité "
             f"haute) ; {_plural(summary['to_order'], 'commande')} à passer."
+        )
+    if module == RunModule.ANOMALIES and "risks" in summary:
+        risks = summary["risks"]
+        created = summary["created"]
+        return (
+            f"{_plural(summary['movements'], 'mouvement')} analysé"
+            f"{'' if summary['movements'] == 1 else 's'} : "
+            f"{fr.number(created)}{fr.NBSP}anomalie{'' if created == 1 else 's'} "
+            f"({fr.number(risks['HIGH'])} à risque élevé)."
         )
     return ""
 

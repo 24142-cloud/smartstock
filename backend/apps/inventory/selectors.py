@@ -131,37 +131,54 @@ def _notification_message(alert: Alert) -> str:
 
 
 def notification_summary() -> dict[str, Any]:
-    """Counts of open alerts and the most recent ones for the header bell.
+    """The header bell: counts of open alerts and new high-risk anomalies, and the 20 most
+    recent of both. The badge counts what is still to handle — open alerts plus new
+    high-risk anomalies — the same alerts the sidebar « Alertes » badge counts."""
+    from apps.analytics.models import Anomaly, AnomalyStatus, RiskLevel
 
-    ``new_high_risk_anomalies_count`` and anomaly items arrive with anomaly detection
-    (Phase 7).
-    """
     open_alerts = Alert.objects.filter(resolved_at__isnull=True)
     counts = open_alerts.aggregate(
         total=Count("id"),
         out=Count("id", filter=Q(type=AlertType.OUT_OF_STOCK)),
         low=Count("id", filter=Q(type=AlertType.LOW_STOCK)),
     )
+    anomalies = Anomaly.objects.filter(status=AnomalyStatus.NEW, risk_level=RiskLevel.HIGH)
     recent = open_alerts.select_related("product").order_by("-created_at", "-id")[
         :NOTIFICATION_ITEMS
     ]
+    items: list[dict[str, Any]] = [
+        {
+            "kind": "ALERT",
+            "id": alert.pk,
+            "severity": ALERT_SEVERITY[alert.type],  # pyright: ignore[reportArgumentType]
+            "title": alert.get_type_display(),  # pyright: ignore[reportAttributeAccessIssue]
+            "message": _notification_message(alert),
+            "created_at": alert.created_at,
+            "link": f"/produits/{alert.product_id}",  # pyright: ignore[reportAttributeAccessIssue]
+        }
+        for alert in recent
+    ]
+    items += [
+        {
+            "kind": "ANOMALY",
+            "id": anomaly.pk,
+            "severity": "danger",
+            "title": "Anomalie à risque élevé",
+            "message": f"{anomaly.product.name} : {anomaly.explanation}",
+            "created_at": anomaly.detected_at,
+            "link": f"/anomalies/{anomaly.pk}",
+        }
+        for anomaly in anomalies.select_related("product").order_by("-detected_at", "-id")[
+            :NOTIFICATION_ITEMS
+        ]
+    ]
+    items.sort(key=lambda item: (item["created_at"], item["id"]), reverse=True)
     return {
         "open_alerts_count": counts["total"],
         "out_of_stock_count": counts["out"],
         "low_stock_count": counts["low"],
-        "new_high_risk_anomalies_count": 0,
-        "items": [
-            {
-                "kind": "ALERT",
-                "id": alert.pk,
-                "severity": ALERT_SEVERITY[alert.type],  # pyright: ignore[reportArgumentType]
-                "title": alert.get_type_display(),  # pyright: ignore[reportAttributeAccessIssue]
-                "message": _notification_message(alert),
-                "created_at": alert.created_at,
-                "link": f"/produits/{alert.product_id}",  # pyright: ignore[reportAttributeAccessIssue]
-            }
-            for alert in recent
-        ],
+        "new_high_risk_anomalies_count": anomalies.count(),
+        "items": items[:NOTIFICATION_ITEMS],
     }
 
 

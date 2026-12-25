@@ -2,13 +2,17 @@
 
 - **recommended**: when the inventory position falls to the reorder point, order the
   economic quantity (ROP, Q). Like the nightly analysis, (ROP, Q) is recomputed every
-  Monday from the demand known that day (mean of the last 28 days, spread of the last
-  84), so a seasonal product is not judged on a December policy in July;
+  Monday from what was known **that day** only (walk-forward): the mean demand of the
+  last 28 days, its spread over the last 84, the supplier's delays of the orders received
+  in the previous 12 months, and z from the ABC class computed on the 12 months before the
+  simulated period — no value measured during the replayed months reaches the policy;
 - **current**: when it falls to the product's static ``min_threshold``, order the
-  quantity usually ordered for this product (median of its past order lines, else Q).
+  quantity usually ordered for this product (median of its order lines placed before the
+  simulated period, else Q).
 
-Both start from the real stock of the first day, receive their orders after the mean
-lead time, and lose the demand they cannot serve (no back orders). Compared: stock-out
+Both start from the real stock of the first day, receive their orders after the delay
+the supplier really had during the simulated period (the environment, not a policy
+input), and lose the demand they cannot serve (no back orders). Compared: stock-out
 days (the stock is nil at the end of the day, or demand was not served), fill rate
 (served ÷ demand), average stock value, holding cost (value × holding rate, per day) and
 ordering cost (orders × ordering cost). Pure functions, no ORM.
@@ -19,7 +23,7 @@ from __future__ import annotations
 import math
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from apps.core import formatting as fr
@@ -118,23 +122,50 @@ MEAN_DAYS = 28
 SPREAD_DAYS = 84
 
 
+#: Delays behind the lead time known on a day, and the least orders that measure it.
+LEAD_TIME_DAYS = 365
+MIN_LEAD_TIME_SAMPLE = 3
+
+
+def lead_time_known(
+    delays: list[tuple[date, float]],
+    day: date,
+    declared: float,
+    window_days: int = LEAD_TIME_DAYS,
+    min_sample: int = MIN_LEAD_TIME_SAMPLE,
+) -> tuple[float, float, str]:
+    """(L, sigma_L, source) as known on ``day``: the delays (``(received on, days)``) of
+    the orders received in the ``window_days`` before it — strictly before, so an order
+    received that day or later is unknown — else the declared lead time with sigma_L = 0."""
+    since = day - timedelta(days=window_days)
+    values = [delay for received_on, delay in delays if since <= received_on < day]
+    if len(values) < min_sample:
+        return float(declared), 0.0, "DECLARED"
+    mean = sum(values) / len(values)
+    spread = math.sqrt(sum((v - mean) ** 2 for v in values) / (len(values) - 1))
+    return mean, spread, "HISTORY"
+
+
 @dataclass(frozen=True)
 class RollingPolicy:
-    """What the recomputation needs besides the demand (the run's values for today)."""
+    """What the recomputation needs besides the demand and the lead times."""
 
     z: float
-    lead_time_mean_days: float
-    lead_time_std_days: float
     ordering_cost: float
     holding_cost: float
 
 
 def rolling_policy(
-    history: list[int], first: int, policy: RollingPolicy, weekdays: list[int]
+    history: list[int],
+    first: int,
+    policy: RollingPolicy,
+    weekdays: list[int],
+    leads: list[tuple[float, float]],
 ) -> tuple[list[int], list[int]]:
     """(reorder point, quantity) for each simulated day: ``history`` holds the demand of
     the days before the simulation then of the simulated days (from index ``first``);
-    the policy is recomputed on the first day and every Monday (``weekdays[i] == 0``)."""
+    ``leads`` the (L, sigma_L) known on each simulated day. The policy is recomputed on
+    the first day and every Monday (``weekdays[i] == 0``) from the days before it only."""
     from apps.analytics.services import replenishment
 
     triggers: list[int] = []
@@ -152,8 +183,8 @@ def rolling_policy(
                 if len(spread) >= 2
                 else 0.0
             )
-            lead = policy.lead_time_mean_days
-            safety = replenishment.safety_stock(policy.z, d, sigma, lead, policy.lead_time_std_days)
+            lead, lead_std = leads[offset]
+            safety = replenishment.safety_stock(policy.z, d, sigma, lead, lead_std)
             level = math.ceil(replenishment.reorder_point(d, lead, safety))
             economic = replenishment.eoq(
                 d * DAYS_PER_YEAR, policy.ordering_cost, policy.holding_cost

@@ -61,6 +61,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics/anomalies/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Anomalies détectées
+         * @description Toutes exécutions confondues, les plus récentes d'abord. `ordering` : `occurred_at` (défaut `-occurred_at`), `score`. `date_from` / `date_to` portent sur `occurred_at`.
+         */
+        get: operations["analytics_anomalies_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/anomalies/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Détail d'une anomalie
+         * @description L'anomalie et ses mouvements concernés (rafale, journée, ajustements).
+         */
+        get: operations["analytics_anomalies_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/anomalies/{id}/review/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Vérifier une anomalie
+         * @description Statut `CONFIRMED`, `JUSTIFIED` ou `FALSE_POSITIVE` ; le commentaire est obligatoire pour `JUSTIFIED` et `FALSE_POSITIVE`. Une anomalie déjà vérifiée peut être revue ; chaque vérification est journalisée (ANOMALY_REVIEW). Une anomalie justifiée ou fausse alerte sort ses mouvements de l'entraînement suivant et n'est plus signalée pour la même raison.
+         */
+        post: operations["analytics_anomalies_review_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/analytics/classifications/": {
         parameters: {
             query?: never;
@@ -1292,6 +1352,126 @@ export interface components {
             readonly error: string;
             readonly steps: components["schemas"]["RunStep"][];
         };
+        AnomaliesGroup: {
+            count: number;
+            /** @description Dernière détection (`null` avant la première). */
+            run_id: number | null;
+            items: components["schemas"]["Anomaly"][];
+        };
+        Anomaly: {
+            readonly id: number;
+            readonly run_id: number;
+            readonly product: components["schemas"]["ProductRef"];
+            readonly movement: components["schemas"]["AnomalyMovement"] | null;
+            readonly user: components["schemas"]["UserRef"] | null;
+            /** Type */
+            readonly kind: components["schemas"]["AnomalyKindEnum"];
+            readonly kind_display: string;
+            /** Format: decimal */
+            readonly score: string;
+            /** Risque */
+            readonly risk_level: components["schemas"]["RiskLevelEnum"];
+            readonly risk_level_display: string;
+            /** Explication */
+            readonly explanation: string;
+            readonly contributing_factors: components["schemas"]["ContributingFactor"][];
+            /**
+             * Survenue
+             * Format: date-time
+             */
+            readonly occurred_at: string;
+            /**
+             * Détection
+             * Format: date-time
+             */
+            readonly detected_at: string;
+            /** État */
+            readonly status: components["schemas"]["AnomalyStatusEnum"];
+            readonly status_display: string;
+            /** Commentaire */
+            readonly review_comment: string;
+            readonly reviewed_by: components["schemas"]["UserRef"] | null;
+            /**
+             * Vérification
+             * Format: date-time
+             */
+            readonly reviewed_at: string | null;
+        };
+        AnomalyDetail: {
+            readonly id: number;
+            readonly run_id: number;
+            readonly product: components["schemas"]["ProductRef"];
+            readonly movement: components["schemas"]["AnomalyMovement"] | null;
+            readonly user: components["schemas"]["UserRef"] | null;
+            /** Type */
+            readonly kind: components["schemas"]["AnomalyKindEnum"];
+            readonly kind_display: string;
+            /** Format: decimal */
+            readonly score: string;
+            /** Risque */
+            readonly risk_level: components["schemas"]["RiskLevelEnum"];
+            readonly risk_level_display: string;
+            /** Explication */
+            readonly explanation: string;
+            readonly contributing_factors: components["schemas"]["ContributingFactor"][];
+            /**
+             * Survenue
+             * Format: date-time
+             */
+            readonly occurred_at: string;
+            /**
+             * Détection
+             * Format: date-time
+             */
+            readonly detected_at: string;
+            /** État */
+            readonly status: components["schemas"]["AnomalyStatusEnum"];
+            readonly status_display: string;
+            /** Commentaire */
+            readonly review_comment: string;
+            readonly reviewed_by: components["schemas"]["UserRef"] | null;
+            /**
+             * Vérification
+             * Format: date-time
+             */
+            readonly reviewed_at: string | null;
+            readonly related_movements: components["schemas"]["Movement"][];
+        };
+        /**
+         * @description * `LARGE_OUT` - Sortie anormalement élevée
+         *     * `BURST` - Rafale de mouvements
+         *     * `SUDDEN_VARIATION` - Variation soudaine
+         *     * `STOCK_INCONSISTENCY` - Stock incohérent
+         *     * `LARGE_ADJUSTMENT` - Ajustement important
+         *     * `FREQUENT_ADJUSTMENTS` - Ajustements répétés
+         *     * `LOSS_SPIKE` - Pic de pertes
+         *     * `OFF_HOURS` - Hors jours ou heures ouvrés
+         *     * `ML_OUTLIER` - Comportement inhabituel
+         * @enum {string}
+         */
+        AnomalyKindEnum: "LARGE_OUT" | "BURST" | "SUDDEN_VARIATION" | "STOCK_INCONSISTENCY" | "LARGE_ADJUSTMENT" | "FREQUENT_ADJUSTMENTS" | "LOSS_SPIKE" | "OFF_HOURS" | "ML_OUTLIER";
+        AnomalyMovement: {
+            readonly id: number;
+            readonly movement_type: components["schemas"]["MovementTypeEnum"];
+            readonly reason: (components["schemas"]["ReasonEnum"] | components["schemas"]["NullEnum"]) | null;
+            /** @description > 0 pour une entrée ou une sortie ; delta signé ≠ 0 pour un ajustement. */
+            readonly quantity: number;
+            /** @description Stock du produit juste après l'opération. */
+            readonly quantity_after: number;
+            /**
+             * Format: date-time
+             * @description Date de l'opération (réception, sortie…).
+             */
+            readonly occurred_at: string;
+        };
+        /**
+         * @description * `NEW` - Nouvelle
+         *     * `CONFIRMED` - Confirmée
+         *     * `JUSTIFIED` - Justifiée
+         *     * `FALSE_POSITIVE` - Fausse alerte
+         * @enum {string}
+         */
+        AnomalyStatusEnum: "NEW" | "CONFIRMED" | "JUSTIFIED" | "FALSE_POSITIVE";
         AuditActor: {
             id: number;
             full_name: string;
@@ -1513,6 +1693,22 @@ export interface components {
              */
             readonly unit_price: string;
         };
+        ContributingFactor: {
+            source: components["schemas"]["ContributingFactorSourceEnum"];
+            name: string;
+            /** @description Libellé français, prêt à afficher. */
+            label: string;
+            /** @description Nombre ou texte (« 22:14 »). */
+            value: unknown;
+            threshold?: unknown;
+        };
+        /**
+         * @description * `rule` - Règle
+         *     * `isolation_forest` - IsolationForest
+         *     * `local_outlier_factor` - LocalOutlierFactor
+         * @enum {string}
+         */
+        ContributingFactorSourceEnum: "rule" | "isolation_forest" | "local_outlier_factor";
         CreateOrderItemRequest: {
             recommendation: number;
             /** @description Par défaut la quantité suggérée. */
@@ -1990,9 +2186,10 @@ export interface components {
         };
         /**
          * @description * `ALERT` - Alerte
+         *     * `ANOMALY` - Anomalie
          * @enum {string}
          */
-        NotificationKindEnum: "ALERT";
+        NotificationKindEnum: "ALERT" | "ANOMALY";
         /**
          * @description * `warning` - Attention
          *     * `danger` - Urgent
@@ -2003,7 +2200,7 @@ export interface components {
             open_alerts_count: number;
             out_of_stock_count: number;
             low_stock_count: number;
-            /** @description Anomalies à risque élevé non vérifiées (Phase 7 ; 0 d'ici là). */
+            /** @description Anomalies à risque élevé encore à vérifier (état « Nouvelle »). */
             new_high_risk_anomalies_count: number;
             items: components["schemas"]["NotificationItem"][];
         };
@@ -2070,6 +2267,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["AnalyticsRun"][];
+        };
+        PaginatedAnomalyList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Anomaly"][];
         };
         PaginatedAuditLogList: {
             /** @example 123 */
@@ -3061,22 +3273,33 @@ export interface components {
          * @enum {string}
          */
         ResultEnum: "archived";
+        ReviewRequest: {
+            status: components["schemas"]["ReviewStatusEnum"];
+            /** @default  */
+            comment: string;
+        };
+        /**
+         * @description * `CONFIRMED` - Confirmée
+         *     * `JUSTIFIED` - Justifiée
+         *     * `FALSE_POSITIVE` - Fausse alerte
+         * @enum {string}
+         */
+        ReviewStatusEnum: "CONFIRMED" | "JUSTIFIED" | "FALSE_POSITIVE";
+        /**
+         * @description * `LOW` - Faible
+         *     * `MEDIUM` - Moyen
+         *     * `HIGH` - Élevé
+         * @enum {string}
+         */
+        RiskLevelEnum: "LOW" | "MEDIUM" | "HIGH";
         /**
          * @description * `ADMIN` - Administrateur
          *     * `MANAGER` - Gestionnaire de stock
          * @enum {string}
          */
         RoleEnum: "ADMIN" | "MANAGER";
-        /**
-         * @description * `ABC_XYZ` - Classification ABC/XYZ
-         *     * `FORECAST` - Prévisions
-         *     * `REPLENISHMENT` - Réapprovisionnement
-         *     * `ALL` - Toutes les analyses
-         * @enum {string}
-         */
-        RunCreateModuleEnum: "ABC_XYZ" | "FORECAST" | "REPLENISHMENT" | "ALL";
         RunCreateRequest: {
-            module: components["schemas"]["RunCreateModuleEnum"];
+            module: components["schemas"]["RunModuleEnum"];
             parameters?: components["schemas"]["RunParametersRequest"];
         };
         /**
@@ -3162,6 +3385,10 @@ export interface components {
             lead_time_source: components["schemas"]["LeadTimeSourceEnum"];
             /** Format: decimal */
             z: string;
+            /** @description Classe ABC calculée sur les 12 mois précédant la période simulée (son z sert à la politique simulée). */
+            policy_abc_class: string;
+            /** Format: decimal */
+            policy_z: string;
             sentence: string;
             recommended: components["schemas"]["SimulationPolicy"];
             current: components["schemas"]["SimulationPolicy"];
@@ -3483,8 +3710,10 @@ export interface components {
             watch_products: components["schemas"]["WatchProductsGroup"];
             /** @description Produits dont le stock devrait s'épuiser avant la prochaine livraison (commande en cours, sinon une commande passée aujourd'hui). */
             stockout_risks: components["schemas"]["StockoutRisksGroup"];
-            /** @description Commandes à passer : recommandations de priorité haute à traiter, de la dernière exécution du réapprovisionnement. */
+            /** @description Commandes à passer : recommandations à traiter dont la date de commande est aujourd'hui ou dépassée, par priorité, de la dernière exécution du réapprovisionnement. */
             recommendations: components["schemas"]["RecommendationsGroup"];
+            /** @description Anomalies à risque élevé encore à vérifier (état « Nouvelle »), les plus récentes d'abord. */
+            high_risk_anomalies: components["schemas"]["AnomaliesGroup"];
         };
         TokenPair: {
             access: string;
@@ -3741,6 +3970,143 @@ export interface operations {
             };
             /** @description Alerte de stock, ou alerte déjà résolue. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    analytics_anomalies_list: {
+        parameters: {
+            query?: {
+                /** @description Depuis ce jour (inclus). */
+                date_from?: string;
+                /** @description Jusqu'à ce jour (inclus). */
+                date_to?: string;
+                /** @description Types : LARGE_OUT, BURST, SUDDEN_VARIATION, STOCK_INCONSISTENCY, LARGE_ADJUSTMENT, FREQUENT_ADJUSTMENTS, LOSS_SPIKE, OFF_HOURS, ML_OUTLIER. */
+                kind?: string[];
+                /** @description Quel champ utiliser pour classer les résultats. */
+                ordering?: string;
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+                /** @description Nombre de résultats à retourner par page. */
+                page_size?: number;
+                /** @description Produits. */
+                product?: number[];
+                /** @description Niveaux de risque : LOW, MEDIUM, HIGH. */
+                risk_level?: string[];
+                /** @description Exécution de détection. */
+                run?: number;
+                /** @description Un terme de recherche. */
+                search?: string;
+                /** @description États : NEW, CONFIRMED, JUSTIFIED, FALSE_POSITIVE. */
+                status?: string[];
+                /** @description Utilisateurs à l'origine des mouvements. */
+                user?: number[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedAnomalyList"];
+                };
+            };
+        };
+    };
+    analytics_anomalies_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) valeur entière unique identifiant ce(cette) anomalie. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnomalyDetail"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    analytics_anomalies_review_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un(une) valeur entière unique identifiant ce(cette) anomalie. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnomalyDetail"];
+                };
+            };
+            /** @description Données invalides. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Non authentifié. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Introuvable. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

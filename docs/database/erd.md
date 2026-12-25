@@ -712,7 +712,7 @@ Une recommandation par produit actif ayant une prévision, par exécution du mod
 | explanation | text | non | — | — | Phrase en français décrivant ce qui s'est passé |
 | contributing_factors | jsonb | non | `'[]'` | — | Règles déclenchées et principales variables ML |
 | fingerprint | varchar(64) | non | — | UQ | Empreinte `sha256(kind, product, movement ou fenêtre)` — empêche de signaler deux fois la même anomalie |
-| occurred_at | timestamptz | non | — | IX `anomaly_status_risk_occurred_ix (status, risk_level, occurred_at)` ; IX `anomaly_product_occurred_ix (product_id, occurred_at)` | Moment de l'événement suspect |
+| occurred_at | timestamptz | non | — | IX `anomaly_status_risk_ix (status, risk_level, occurred_at)` ; IX `anomaly_product_occurred_ix (product_id, occurred_at)` | Moment de l'événement suspect |
 | status | varchar(15) | non | `'NEW'` | CK `NEW`, `CONFIRMED`, `JUSTIFIED`, `FALSE_POSITIVE` | État de vérification |
 | review_comment | text | non | `''` | — | Commentaire de vérification |
 | reviewed_by_id | bigint | oui | `NULL` | FK→`accounts_user` (SET NULL) | Vérificateur |
@@ -878,7 +878,7 @@ Singleton (une seule ligne, `id = 1`, CK `settings_singleton` : `id = 1`).
 | analytics_forecast | `forecast_product_period_ix` | `(product_id, period_start)` | Graphique prévision / réel |
 | analytics_forecast | `forecast_pending_actual_ix` | `(period_start) WHERE actual_qty IS NULL` | Remplissage des valeurs réelles |
 | analytics_recommendation | `reco_status_priority_ix` | `(status, priority)` | Liste triée par priorité |
-| analytics_anomaly | `anomaly_status_risk_occurred_ix` | `(status, risk_level, occurred_at)` | Onglets par statut / risque |
+| analytics_anomaly | `anomaly_status_risk_ix` | `(status, risk_level, occurred_at)` | Onglets par statut / risque |
 | analytics_anomaly | `anomaly_product_occurred_ix` | `(product_id, occurred_at)` | Anomalies d'un produit |
 | analytics_productclassification | `classification_cell_ix` | `(abc_class, xyz_class)` | Matrice ABC/XYZ |
 | analytics_productclassification | `classification_history_ix` | `(product_id, created_at)` | Historique des classes |

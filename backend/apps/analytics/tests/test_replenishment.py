@@ -226,10 +226,9 @@ def test_a_rolling_policy_follows_the_demand_known_each_monday() -> None:
     triggers, quantities = simulation.rolling_policy(
         history,
         28,
-        simulation.RollingPolicy(
-            z=1.65, lead_time_mean_days=4, lead_time_std_days=0, ordering_cost=500, holding_cost=2
-        ),
+        simulation.RollingPolicy(z=1.65, ordering_cost=500, holding_cost=2),
         weekdays,
+        [(4.0, 0.0)] * 28,
     )
     assert triggers[0] == 0  # nothing sold in the 28 days before the first day
     assert quantities[0] == 0
@@ -266,3 +265,36 @@ def test_compare_and_aggregate() -> None:
     assert simulation.sentence(block).startswith(
         "Sur 2\u00a0mois, la politique recommandée aurait eu 0\u00a0jour de rupture contre"
     )
+
+
+def test_the_lead_time_known_on_a_day_ignores_later_deliveries() -> None:
+    delays = [
+        (date(2026, 1, 5), 4.0),
+        (date(2026, 2, 2), 6.0),
+        (date(2026, 3, 2), 5.0),
+        (date(2026, 6, 1), 30.0),  # received later: unknown on 01/04
+    ]
+    mean, spread, source = simulation.lead_time_known(delays, date(2026, 4, 1), declared=10)
+    assert (mean, round(spread, 3), source) == (5.0, 1.0, "HISTORY")
+    # The day itself is not known yet, and fewer than 3 orders fall back on the declaration.
+    assert simulation.lead_time_known(delays, date(2026, 3, 2), declared=10) == (
+        10.0,
+        0.0,
+        "DECLARED",
+    )
+
+
+def test_a_rolling_policy_uses_the_lead_time_known_each_monday() -> None:
+    history = [10] * 56
+    weekdays = [offset % 7 for offset in range(28)]
+    short = [(2.0, 0.0)] * 7 + [(10.0, 0.0)] * 21
+    triggers, _ = simulation.rolling_policy(
+        history,
+        28,
+        simulation.RollingPolicy(z=1.65, ordering_cost=500, holding_cost=2),
+        weekdays,
+        short,
+    )
+    # ROP = d × L + SS with sigma = 0: 10 × 2 then 10 × 10 once the longer delay is known.
+    assert triggers[0] == 20
+    assert triggers[7] == 100

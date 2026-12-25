@@ -11,6 +11,11 @@ real daily demand of the last 12 weeks (days without demand count as 0; from the
 forecast interval when the product has less than 4 weeks of history); L and sigma_L = delays
 of the supplier's orders received in full over 12 months (from 3 orders on), else the
 declared lead time with sigma_L = 0.
+
+The simulation is walk-forward: the policy it replays uses only what was known on each
+simulated day (see ``simulation``) — demand before that day, the supplier's delays
+received before it, the ABC class of the 12 months before the simulated period and the
+order quantities placed before it.
 """
 
 from __future__ import annotations
@@ -35,7 +40,7 @@ from apps.analytics.models import (
     RecommendationStatus,
     RunModule,
 )
-from apps.analytics.services import data, forecasts, replenishment, simulation
+from apps.analytics.services import abc_xyz, data, forecasts, replenishment, simulation
 from apps.core import formatting as fr
 from apps.core.exceptions import DomainError
 from apps.core.models import AuditAction, SystemSettings
@@ -83,6 +88,10 @@ def policy_settings(run: AnalyticsRun) -> dict[str, Any]:
         ),
         "budget": None if budget is None else Decimal(str(budget)),
         "simulation_months": int(params.get("simulation_months", settings.simulation_months)),
+        "thresholds": abc_xyz.Thresholds(
+            a=float(params.get("abc_threshold_a", settings.abc_threshold_a)),
+            b=float(params.get("abc_threshold_b", settings.abc_threshold_b)),
+        ),
         "currency": settings.currency,
     }
 
@@ -133,6 +142,21 @@ def _days(start: date, end: date) -> list[date]:
 # ─── Batch ────────────────────────────────────────────────────────────
 
 
+def _leads_known(
+    delays: list[tuple[date, float]], days: list[date], declared: float
+) -> list[tuple[float, float]]:
+    """(L, sigma_L) known on each simulated day, measured on Mondays (and the first day)
+    like the policy, from the delays received before that day."""
+    leads: list[tuple[float, float]] = []
+    current = (declared, 0.0)
+    for offset, day in enumerate(days):
+        if offset == 0 or day.weekday() == 0:
+            mean, spread, _ = simulation.lead_time_known(delays, day, declared)
+            current = (mean, spread)
+        leads.append(current)
+    return leads
+
+
 def _batch_rows(
     run: AnalyticsRun, forecast_run_id: int, ids: list[int], today: date
 ) -> list[Recommendation]:
@@ -152,7 +176,17 @@ def _batch_rows(
     pending = data.pending_quantities(ids)
     series = _daily_series(first_day, yesterday, ids)
     start_stock = data.stock_before(sim_start, ids)
-    usual = data.usual_order_quantities(ids)
+    usual = data.usual_order_quantities(ids, before=sim_start)
+    # Walk-forward inputs of the simulation: nothing measured during the replayed months.
+    past_classes = abc_xyz.abc_classes(
+        data.consumption_values(sim_start - timedelta(days=365), sim_start - timedelta(days=1)),
+        settings["thresholds"],
+    )["abc_class"].to_dict()
+    supplier_delays = data.supplier_delays(
+        sorted({product["supplier_id"] for product in products}),
+        sim_start - timedelta(days=simulation.LEAD_TIME_DAYS),
+        yesterday,
+    )
 
     rows: list[Recommendation] = []
     for product in products:
@@ -191,24 +225,31 @@ def _batch_rows(
         known = _days(
             max(sim_from - timedelta(days=simulation.SPREAD_DAYS), product["created_on"]), yesterday
         )
+        history_delays = supplier_delays.get(product["supplier_id"], [])
+        declared = float(product["declared_lead_time_days"])
+        leads = _leads_known(history_delays, days, declared)
+        past_class = past_classes.get(product_id, "C")
+        past_z = replenishment.z_value(policy.service_level(past_class))
         triggers, quantities = simulation.rolling_policy(
             [demand.get(day, 0) for day in known],
             len(known) - len(days),
             simulation.RollingPolicy(
-                z=result.z,
-                lead_time_mean_days=result.lead_time_mean_days,
-                lead_time_std_days=result.lead_time_std_days,
+                z=past_z,
                 ordering_cost=policy.ordering_cost,
                 holding_cost=product["unit_price"] * policy.holding_rate,
             ),
             [day.weekday() for day in days],
+            leads,
         )
+        # The environment: deliveries take the delay the supplier really had meanwhile.
+        during = [delay for received_on, delay in history_delays if received_on >= sim_from]
+        real_lead = sum(during) / len(during) if during else (leads[0][0] if leads else declared)
         block = simulation.compare(
             days,
             [demand.get(day, 0) for day in days],
             months=months,
             start_stock=start_stock.get(product_id, 0),
-            lead_days=max(round(result.lead_time_mean_days), 1),
+            lead_days=max(round(real_lead), 1),
             reorder_point=triggers,
             order_qty=quantities,
             min_threshold=product["min_threshold"],
@@ -219,6 +260,8 @@ def _batch_rows(
         )
         block["lead_time_source"] = source
         block["z"] = result.z
+        block["policy_abc_class"] = past_class
+        block["policy_z"] = past_z
         block["sentence"] = simulation.sentence(block, settings["currency"])
         rows.append(
             Recommendation(

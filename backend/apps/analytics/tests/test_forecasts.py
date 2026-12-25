@@ -122,7 +122,7 @@ def test_all_runs_the_forecasts_after_the_classification(weekly_catalog: list[An
     run = runs.run_now(RunModule.ALL)
 
     steps = list(run.steps.order_by("pk"))  # pyright: ignore[reportAttributeAccessIssue]
-    assert [step.module for step in steps] == ["ABC_XYZ", "FORECAST", "REPLENISHMENT"]
+    assert [step.module for step in steps] == ["ABC_XYZ", "FORECAST", "REPLENISHMENT", "ANOMALIES"]
     assert all(step.status == RunStatus.SUCCESS for step in steps)
     rice = forecast_of(steps[1], weekly_catalog[0])[0]
     assert rice.metrics["abc_class"] is not None  # the classes of the step before

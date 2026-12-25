@@ -30,10 +30,13 @@ from django.utils import timezone
 from apps.analytics.models import (
     ATTENTION_CELLS,
     AnalyticsRun,
+    Anomaly,
+    AnomalyStatus,
     Forecast,
     ProductClassification,
     Recommendation,
     RecommendationStatus,
+    RiskLevel,
     RunModule,
     RunStatus,
 )
@@ -648,12 +651,17 @@ def recommendation_summary(run: AnalyticsRun | None, today: date | None = None) 
     }
 
 
-def urgent_recommendations(limit: int) -> dict[str, Any]:
-    """The open HIGH-priority recommendations of the latest run (dashboard « À traiter »)."""
+def urgent_recommendations(limit: int, today: date | None = None) -> dict[str, Any]:
+    """The open recommendations of the latest run whose order date is today or past,
+    by priority (dashboard « À traiter »: the orders to place now)."""
     run = latest_run(RunModule.REPLENISHMENT)
     if run is None:
         return {"count": 0, "run_id": None, "items": []}
-    rows = recommendation_list().filter(run=run, status=RecommendationStatus.OPEN, priority="HIGH")
+    rows = recommendation_list().filter(
+        run=run,
+        status=RecommendationStatus.OPEN,
+        suggested_date__lte=today or timezone.localdate(),
+    )
     return {"count": rows.count(), "run_id": run.pk, "items": list(rows[:limit])}
 
 
@@ -685,3 +693,34 @@ def latest_reorder_point(product_id: int) -> int | None:
         .values_list("reorder_point", flat=True)
         .first()
     )
+
+
+# ─── Anomalies ────────────────────────────────────────────────────────
+
+
+def anomaly_list() -> QuerySet[Anomaly]:
+    """Anomalies with their product, movement, user and reviewer in one query, most
+    recent first."""
+    return Anomaly.objects.select_related("product", "movement", "user", "reviewed_by").order_by(
+        "-occurred_at", "-pk"
+    )
+
+
+def anomaly_detail() -> QuerySet[Anomaly]:
+    """``anomaly_list`` plus the related movements (with their own relations)."""
+    from apps.inventory.selectors import movement_list
+
+    return anomaly_list().prefetch_related(
+        Prefetch("related_movements", queryset=movement_list().order_by("occurred_at", "id"))
+    )
+
+
+def high_risk_anomalies(limit: int) -> dict[str, Any]:
+    """New high-risk anomalies, most recent first (dashboard « À traiter »)."""
+    rows = anomaly_list().filter(status=AnomalyStatus.NEW, risk_level=RiskLevel.HIGH)
+    run = latest_run(RunModule.ANOMALIES)
+    return {
+        "count": rows.count(),
+        "run_id": None if run is None else run.pk,
+        "items": list(rows[:limit]),
+    }

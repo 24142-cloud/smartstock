@@ -27,6 +27,7 @@ from rest_framework.response import Response
 
 from apps.analytics import selectors
 from apps.analytics.filters import (
+    AnomalyFilter,
     ClassificationFilter,
     ForecastFilter,
     ForecastOverviewFilter,
@@ -35,6 +36,7 @@ from apps.analytics.filters import (
 )
 from apps.analytics.models import (
     AnalyticsRun,
+    Anomaly,
     Forecast,
     ProductClassification,
     Recommendation,
@@ -42,6 +44,8 @@ from apps.analytics.models import (
 )
 from apps.analytics.serializers import (
     AnalyticsRunSerializer,
+    AnomalyDetailSerializer,
+    AnomalySerializer,
     ClassificationMatrixSerializer,
     ClassificationSerializer,
     CreatedOrdersSerializer,
@@ -54,9 +58,10 @@ from apps.analytics.serializers import (
     ProductForecastSerializer,
     RecommendationSerializer,
     RecommendationSummarySerializer,
+    ReviewSerializer,
     RunCreateSerializer,
 )
-from apps.analytics.services import recommendations, runs
+from apps.analytics.services import detection, recommendations, runs
 from apps.core.permissions import IsAdminOrReadOnly, IsAuthenticatedStaff
 from apps.core.serializers import ErrorSerializer
 from apps.inventory.selectors import purchase_order_list
@@ -527,3 +532,62 @@ class RecommendationViewSet(
         return Response(
             RecommendationSerializer(selectors.recommendation_list().get(pk=recommendation.pk)).data
         )
+
+
+@extend_schema_view(
+    list=extend_schema(
+        summary="Anomalies détectées",
+        description="Toutes exécutions confondues, les plus récentes d'abord. `ordering` : "
+        "`occurred_at` (défaut `-occurred_at`), `score`. `date_from` / `date_to` portent sur "
+        "`occurred_at`.",
+        tags=["Anomalies"],
+    ),
+    retrieve=extend_schema(
+        summary="Détail d'une anomalie",
+        description="L'anomalie et ses mouvements concernés (rafale, journée, ajustements).",
+        tags=["Anomalies"],
+        responses={200: AnomalyDetailSerializer, 401: E401, 404: E404},
+    ),
+)
+class AnomalyViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    """Both roles read the anomalies and review them."""
+
+    permission_classes = [IsAuthenticatedStaff]
+    filterset_class = AnomalyFilter
+    search_fields = ["product__name", "product__reference"]
+    ordering_fields = ["occurred_at", "score"]
+    ordering = ["-occurred_at", "-pk"]
+
+    def get_queryset(self) -> QuerySet[Anomaly]:  # pyright: ignore[reportIncompatibleMethodOverride]
+        if self.action == "list":
+            return selectors.anomaly_list()
+        return selectors.anomaly_detail()
+
+    def get_serializer_class(self) -> type[serializers.BaseSerializer]:  # pyright: ignore[reportIncompatibleMethodOverride]
+        return AnomalySerializer if self.action == "list" else AnomalyDetailSerializer
+
+    @extend_schema(
+        summary="Vérifier une anomalie",
+        description="Statut `CONFIRMED`, `JUSTIFIED` ou `FALSE_POSITIVE` ; le commentaire est "
+        "obligatoire pour `JUSTIFIED` et `FALSE_POSITIVE`. Une anomalie déjà vérifiée peut "
+        "être revue ; chaque vérification est journalisée (ANOMALY_REVIEW). Une anomalie "
+        "justifiée ou fausse alerte sort ses mouvements de l'entraînement suivant et n'est "
+        "plus signalée pour la même raison.",
+        tags=["Anomalies"],
+        request=ReviewSerializer,
+        responses={200: AnomalyDetailSerializer, 400: E400, 401: E401, 404: E404},
+    )
+    @action(detail=True, methods=["post"], pagination_class=None, filterset_class=None)
+    def review(self, request: Request, pk: str | None = None) -> Response:
+        anomaly = self.get_object()
+        serializer = ReviewSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data: dict[str, Any] = serializer.validated_data  # pyright: ignore[reportAssignmentType]
+        detection.review(
+            anomaly_id=anomaly.pk,
+            status=data["status"],
+            comment=data["comment"],
+            user=request.user,
+            request=request,
+        )
+        return Response(AnomalyDetailSerializer(selectors.anomaly_detail().get(pk=anomaly.pk)).data)

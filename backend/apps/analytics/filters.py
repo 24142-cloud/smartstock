@@ -11,12 +11,16 @@ from apps.analytics.models import (
     ATTENTION_CELLS,
     AbcClass,
     AnalyticsRun,
+    Anomaly,
+    AnomalyKind,
+    AnomalyStatus,
     DemandProfile,
     Forecast,
     Priority,
     ProductClassification,
     Recommendation,
     RecommendationStatus,
+    RiskLevel,
     RunModule,
     RunStatus,
     TrendDirection,
@@ -140,3 +144,20 @@ class RecommendationFilter(filters.FilterSet):
     class Meta:
         model = Recommendation
         fields = ["status", "priority", "product", "within_budget"]
+
+
+class AnomalyFilter(DateRangeFilterSet):
+    """``analytics/anomalies/``: every run, ``date_from`` / ``date_to`` on ``occurred_at``."""
+
+    date_field = "occurred_at"
+
+    status = CharInFilter(help_text=f"États : {', '.join(AnomalyStatus.values)}.")
+    risk_level = CharInFilter(help_text=f"Niveaux de risque : {', '.join(RiskLevel.values)}.")
+    kind = CharInFilter(help_text=f"Types : {', '.join(AnomalyKind.values)}.")
+    product = NumberInFilter(help_text="Produits.")
+    user = NumberInFilter(help_text="Utilisateurs à l'origine des mouvements.")
+    run = filters.NumberFilter(field_name="run_id", help_text="Exécution de détection.")
+
+    class Meta(DateRangeFilterSet.Meta):
+        model = Anomaly
+        fields = ["status", "risk_level", "kind", "product", "user", "run"]

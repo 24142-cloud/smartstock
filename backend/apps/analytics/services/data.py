@@ -212,6 +212,57 @@ def lead_times(today: date, months: int = 12) -> dict[int, tuple[float, float, i
     }
 
 
+def supplier_delays(
+    supplier_ids: list[int], start: date, end: date
+) -> dict[int, list[tuple[date, float]]]:
+    """{supplier id: [(local day received, delay in days)]} of the orders received in full
+    between ``start`` and ``end`` (both included), oldest first — the simulation picks the
+    ones known on each day."""
+    from apps.inventory.models import OrderStatus, PurchaseOrder
+
+    tz = timezone.get_current_timezone()
+    delays: dict[int, list[tuple[date, float]]] = {}
+    rows = (
+        PurchaseOrder.objects.filter(
+            supplier_id__in=supplier_ids,
+            status=OrderStatus.RECEIVED,
+            received_at__isnull=False,
+            received_at__date__gte=start,
+            received_at__date__lte=end,
+        )
+        .order_by("received_at")
+        .values_list("supplier_id", "ordered_at", "received_at")
+    )
+    for supplier_id, ordered_at, received_at in rows:
+        delays.setdefault(supplier_id, []).append(
+            (
+                received_at.astimezone(tz).date(),
+                (received_at - ordered_at).total_seconds() / 86_400,
+            )
+        )
+    return delays
+
+
+def consumption_values(start: date, end: date) -> dict[int, float]:
+    """{product id: demand quantity × today's unit price} between ``start`` and ``end``
+    for every active product (0 without demand): the input of an ABC classification."""
+    values = dict.fromkeys(Product.objects.filter(is_active=True).values_list("pk", flat=True), 0.0)
+    rows = (
+        StockMovement.objects.filter(
+            movement_type=MovementType.OUT,
+            reason__in=DEMAND_REASONS,
+            occurred_at__date__gte=start,
+            occurred_at__date__lte=end,
+            product__is_active=True,
+        )
+        .values("product_id")
+        .annotate(value=Sum(F("quantity") * F("product__unit_price")))
+    )
+    for row in rows:
+        values[row["product_id"]] = float(row["value"] or 0)
+    return values
+
+
 def pending_quantities(product_ids: list[int]) -> dict[int, int]:
     """{product id: units still to receive on ``PENDING`` / ``PARTIALLY_RECEIVED`` orders}."""
     from apps.inventory.models import OPEN_ORDER_STATUSES, PurchaseOrderLine
@@ -239,13 +290,15 @@ def stock_before(day: date, product_ids: list[int]) -> dict[int, int]:
     return {product_id: int(quantity) for product_id, quantity in rows}
 
 
-def usual_order_quantities(product_ids: list[int]) -> dict[int, int]:
-    """{product id: median quantity of its order lines} (orders not cancelled)."""
+def usual_order_quantities(product_ids: list[int], before: date) -> dict[int, int]:
+    """{product id: median quantity of its order lines} of the orders (not cancelled)
+    placed before ``before`` — the simulation must not learn from the months it replays."""
     from apps.inventory.models import OrderStatus, PurchaseOrderLine
 
     quantities: dict[int, list[int]] = {}
+    limit = timezone.make_aware(datetime.combine(before, time.min))
     rows = (
-        PurchaseOrderLine.objects.filter(product_id__in=product_ids)
+        PurchaseOrderLine.objects.filter(product_id__in=product_ids, order__ordered_at__lt=limit)
         .exclude(order__status=OrderStatus.CANCELLED)
         .values_list("product_id", "quantity")
     )
@@ -255,3 +308,102 @@ def usual_order_quantities(product_ids: list[int]) -> dict[int, int]:
         product_id: math.ceil(statistics.median(values))
         for product_id, values in quantities.items()
     }
+
+
+# ─── Anomaly detection ────────────────────────────────────────────────
+
+MOVEMENT_COLUMNS = [
+    "id",
+    "product_id",
+    "user_id",
+    "movement_type",
+    "reason",
+    "quantity",
+    "delta",
+    "quantity_after",
+    "comment",
+    "occurred_at",
+    "created_at",
+]
+
+
+def movement_frame(
+    created_from: datetime | None, created_to: datetime, product_ids: list[int] | None = None
+) -> pd.DataFrame:
+    """Movements entered in [``created_from``, ``created_to``) — what was known at that
+    moment — with their signed ``delta`` and the time they happened in the business time
+    zone, oldest first. Only the columns the detectors use are loaded."""
+    queryset = StockMovement.objects.filter(created_at__lt=created_to)
+    if created_from is not None:
+        queryset = queryset.filter(created_at__gte=created_from)
+    if product_ids is not None:
+        queryset = queryset.filter(product_id__in=product_ids)
+    tz = timezone.get_current_timezone()
+    rows = queryset.order_by("occurred_at", "id").values_list(
+        "id",
+        "product_id",
+        "created_by_id",
+        "movement_type",
+        "reason",
+        "quantity",
+        "quantity_after",
+        "comment",
+        "occurred_at",
+        "created_at",
+    )
+    sign = {MovementType.IN: 1, MovementType.OUT: -1, MovementType.ADJUSTMENT: 1}
+    records = [
+        (
+            *row[:4],
+            row[4] or "",
+            int(row[5]),
+            sign[row[3]] * int(row[5]),
+            int(row[6]),
+            row[7],
+            row[8].astimezone(tz),
+            row[9],
+        )
+        for row in rows
+    ]
+    return pd.DataFrame(records, columns=MOVEMENT_COLUMNS)
+
+
+def first_movement_entered() -> datetime | None:
+    """When the oldest movement was entered (the start of the first detection)."""
+    first = StockMovement.objects.order_by("created_at").values_list("created_at", flat=True)
+    return first.first()
+
+
+def cleared_reviews() -> tuple[set[int], set[tuple[str, int]]]:
+    """What reviews said was normal (``JUSTIFIED`` / ``FALSE_POSITIVE``): the movements
+    to keep out of ML training, and the (kind, movement) pairs never to flag again."""
+    from apps.analytics.models import CLEARED_STATUSES, Anomaly
+
+    movements: set[int] = set()
+    reasons: set[tuple[str, int]] = set()
+    cleared = Anomaly.objects.filter(status__in=CLEARED_STATUSES)
+    for kind, movement_id in cleared.exclude(movement__isnull=True).values_list(
+        "kind", "movement_id"
+    ):
+        movements.add(movement_id)
+        reasons.add((kind, movement_id))
+    related = Anomaly.related_movements.through.objects.filter(anomaly__in=cleared).values_list(
+        "anomaly__kind", "stockmovement_id"
+    )
+    for kind, movement_id in related:
+        movements.add(movement_id)
+        reasons.add((kind, movement_id))
+    return movements, reasons
+
+
+def user_names() -> dict[int, str]:
+    """{user id: full name} of everyone who recorded a movement (explanations)."""
+    from apps.accounts.models import User
+
+    rows = User.objects.filter(stock_movements__isnull=False).distinct()
+    return {user.pk: user.get_full_name() or user.email for user in rows}
+
+
+def product_labels(product_ids: list[int]) -> dict[int, str]:
+    """{product id: name} (explanations)."""
+    return dict(Product.objects.filter(pk__in=product_ids).values_list("pk", "name"))

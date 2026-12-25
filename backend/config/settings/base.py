@@ -197,6 +197,10 @@ SPECTACULAR_SETTINGS = {
         "XyzClassEnum": "apps.analytics.models.XyzClass",
         "DemandProfileEnum": "apps.analytics.models.DemandProfile",
         "TrendDirectionEnum": "apps.analytics.models.TrendDirection",
+        "AnomalyKindEnum": "apps.analytics.models.AnomalyKind",
+        "AnomalyStatusEnum": "apps.analytics.models.AnomalyStatus",
+        "ReviewStatusEnum": "apps.analytics.serializers.REVIEW_STATUSES",
+        "RiskLevelEnum": "apps.analytics.models.RiskLevel",
     },
 }
 

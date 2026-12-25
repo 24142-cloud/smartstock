@@ -280,16 +280,29 @@ def test_alerts_carry_the_open_recommendation(
     assert alerts == {rice.pk: rec_of(replenished, rice).pk, oil.pk: None}
 
 
-def test_the_dashboard_lists_the_high_priority_orders(
+def test_the_dashboard_lists_the_orders_due_today_or_late_by_priority(
     manager_client: APIClient, replenished: AnalyticsRun, stocked_catalog: list[Product]
 ) -> None:
+    rice, oil, sugar, *_ = stocked_catalog
+    today = timezone.localdate()
+    Recommendation.objects.filter(run=replenished, product=rice).update(
+        priority="MEDIUM", suggested_date=today - timedelta(days=2)
+    )
+    Recommendation.objects.filter(run=replenished, product=oil).update(
+        priority="LOW", suggested_date=today + timedelta(days=3)
+    )
     group = manager_client.get("/api/v1/dashboard/summary/").json()["to_process"]["recommendations"]
-    assert group["count"] == 3
+    assert group["count"] == 2  # oil is due in 3 days
     assert group["run_id"] == replenished.pk
-    item = group["items"][0]
-    assert item["priority"] == "HIGH"
-    assert item["product"]["reference"]
-    assert item["rationale"].startswith("Commander")
+    assert [item["product"]["id"] for item in group["items"]] == [sugar.pk, rice.pk]
+    assert [item["priority"] for item in group["items"]] == ["HIGH", "MEDIUM"]
+    assert group["items"][0]["rationale"].startswith("Commander")
+    # An order already decided leaves the list.
+    Recommendation.objects.filter(run=replenished, product=sugar).update(
+        status=RecommendationStatus.DISMISSED, decided_at=replenished.finished_at
+    )
+    group = manager_client.get("/api/v1/dashboard/summary/").json()["to_process"]["recommendations"]
+    assert [item["product"]["id"] for item in group["items"]] == [rice.pk]
 
 
 def test_the_stock_chart_shows_the_latest_reorder_point(
