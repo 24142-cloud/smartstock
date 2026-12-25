@@ -20,6 +20,7 @@ import { formatDuration, RunStatusBadge, triggeredByLabel } from "./runs";
 const RESULT_PAGES: Partial<Record<string, { href: string; label: string }>> = {
   ABC_XYZ: { href: "/classification", label: "Voir la classification" },
   FORECAST: { href: "/previsions", label: "Voir les prévisions" },
+  REPLENISHMENT: { href: "/reapprovisionnement", label: "Voir les recommandations" },
 };
 
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {

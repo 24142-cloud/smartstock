@@ -9,7 +9,7 @@ export function DataTableColumnHeader<TData, TValue>({
   title,
 }: {
   column: Column<TData, TValue>;
-  title: string;
+  title: React.ReactNode;
 }) {
   const alignRight = column.columnDef.meta?.align === "right";
   if (!column.getCanSort()) {

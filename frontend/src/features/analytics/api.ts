@@ -16,6 +16,7 @@ export const LAUNCHABLE_MODULES = [
   "ALL",
   "ABC_XYZ",
   "FORECAST",
+  "REPLENISHMENT",
 ] as const satisfies readonly RunModule[];
 export type LaunchableModule = (typeof LAUNCHABLE_MODULES)[number];
 

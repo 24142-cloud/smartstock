@@ -40,7 +40,7 @@ export function SidebarNav({
   onNavigate?: () => void;
 }) {
   return (
-    <nav aria-label="Navigation principale" className="flex flex-col gap-5 px-3 py-2">
+    <nav aria-label="Navigation principale" className="flex flex-col gap-5 py-2 pr-2 pl-3">
       {navGroupsFor(role, { includeUnbuilt }).map((group) => (
         <div key={group.title} className="flex flex-col gap-0.5">
           {collapsed ? (
@@ -65,7 +65,7 @@ export function SidebarNav({
                       : undefined
                   }
                   className={cn(
-                    "group/nav relative flex h-10 items-center gap-3 rounded-full pr-3 pl-1 text-sm transition-colors duration-200 ease-out outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+                    "group/nav relative flex h-10 items-center gap-2 rounded-full pr-1.5 pl-1 text-sm transition-colors duration-200 ease-out outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
                     // Active: a white pill row with a plum icon chip; others: pale lavender chips.
                     active
                       ? "bg-card font-semibold text-foreground shadow-card dark:bg-raised"
@@ -165,7 +165,7 @@ export function AppSidebar({
           <SmartStockWordmark collapsed={collapsed} />
         </Link>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 [scrollbar-width:thin] overflow-y-auto">
         <SidebarNav
           role={user.role}
           pathname={pathname}

@@ -36,6 +36,10 @@ import { ProductMovements, StockLevelCard } from "@/features/movements/product-s
 import { useLeadTimeStats } from "@/features/orders/api";
 import { ProductOrders } from "@/features/orders/product-orders";
 import { measuredLabel } from "@/features/orders/supplier-supply";
+import {
+  ProductRecommendationCard,
+  ProductReplenishment,
+} from "@/features/replenishment/product-replenishment";
 import { useIdParam } from "@/hooks/use-id-param";
 import { useListParams } from "@/hooks/use-list-params";
 import { ApiError } from "@/lib/api/client";
@@ -188,6 +192,7 @@ const TABS = {
   apercu: "Vue d'ensemble",
   mouvements: "Mouvements",
   previsions: "Prévisions",
+  reapprovisionnement: "Réapprovisionnement",
   commandes: "Commandes",
 } as const;
 type Tab = keyof typeof TABS;
@@ -195,7 +200,8 @@ const isTab = (value: string | null): value is Tab => value !== null && value in
 
 /**
  * Product page: header (status, quick movement actions, admin menu), then the tabs
- * « Vue d'ensemble » (stock chart, information), « Mouvements » and « Commandes »
+ * « Vue d'ensemble » (stock chart, information, recommendation, class), « Mouvements »,
+ * « Prévisions », « Réapprovisionnement » and « Commandes »
  * (`?onglet=`).
  */
 export function ProductDetailView() {
@@ -327,6 +333,7 @@ export function ProductDetailView() {
         <TabsContent value="apercu" className="flex flex-col gap-6">
           <StockLevelCard product={product} />
           <Informations product={product} />
+          <ProductRecommendationCard productId={product.id} />
           <ProductClassification productId={product.id} />
         </TabsContent>
         <TabsContent value="mouvements">
@@ -334,6 +341,9 @@ export function ProductDetailView() {
         </TabsContent>
         <TabsContent value="previsions">
           <ProductForecastContent productId={product.id} />
+        </TabsContent>
+        <TabsContent value="reapprovisionnement">
+          <ProductReplenishment productId={product.id} />
         </TabsContent>
         <TabsContent value="commandes">
           <ProductOrders product={product} />

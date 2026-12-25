@@ -18,10 +18,11 @@ test.describe("analyses et classification", () => {
 
       await page.goto("/analyses");
       await expect(page.getByRole("heading", { level: 1, name: "Analyses" })).toBeVisible();
-      const launch = page.getByRole("button", { name: "Classification ABC/XYZ seule" });
+      const launch = page.getByRole("button", { name: "Lancer un module" });
       // Enabled once no other run of the module is queued or running.
       await expect(launch).toBeEnabled({ timeout: 60_000 });
       await launch.click();
+      await page.getByRole("menuitem", { name: "Classification ABC/XYZ seule" }).click();
       await expect(page.getByText("Analyse lancée")).toBeVisible();
 
       // The worker runs it; the page polls every 2 s until the toast and the badge say so.
@@ -74,9 +75,10 @@ test.describe("analyses et classification", () => {
       const name = "Thé vert Gunpowder, carton de 24 × 500 g";
 
       await page.goto("/analyses");
-      const launch = page.getByRole("button", { name: "Prévisions seules" });
+      const launch = page.getByRole("button", { name: "Lancer un module" });
       await expect(launch).toBeEnabled({ timeout: 60_000 });
       await launch.click();
+      await page.getByRole("menuitem", { name: "Prévisions seules" }).click();
       await expect(page.getByText("Analyse lancée")).toBeVisible();
 
       const table = page.getByRole("table", { name: "Historique des analyses" });
@@ -130,7 +132,7 @@ test.describe("analyses et classification", () => {
       await expect(page.getByRole("heading", { level: 1, name: "Analyses" })).toBeVisible();
       await expect(page.getByText(/Vous consultez l'historique/)).toBeVisible();
       await expect(page.getByRole("table", { name: "Historique des analyses" })).toBeVisible();
-      await expect(page.getByRole("button", { name: /Lancer|seule/ })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: /Lancer/ })).toHaveCount(0);
 
       // The API refuses it too.
       const baseURL = test.info().project.use.baseURL!;

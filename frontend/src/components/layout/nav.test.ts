@@ -16,7 +16,15 @@ describe("navigation by role", () => {
   });
 
   it("lists only the pages that exist (no dead link)", () => {
-    const stock = ["Produits", "Catégories", "Mouvements", "Alertes", "Fournisseurs", "Commandes"];
+    const stock = [
+      "Produits",
+      "Catégories",
+      "Mouvements",
+      "Alertes",
+      "Fournisseurs",
+      "Commandes",
+      "Réapprovisionnement",
+    ];
     const pilotage = ["Tableau de bord", "Rapports"];
     const intelligence = ["Prévisions", "Classification ABC/XYZ", "Analyses"];
     expect(titles("ADMIN")).toEqual([

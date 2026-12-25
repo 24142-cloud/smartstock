@@ -84,9 +84,10 @@ describe("AnalysesView", () => {
     const user = userEvent.setup();
     renderAs(ADMIN);
 
-    const button = await screen.findByRole("button", { name: "Classification ABC/XYZ seule" });
-    await waitFor(() => expect(button).toBeEnabled());
-    await user.click(button);
+    const menu = await screen.findByRole("button", { name: "Lancer un module" });
+    await waitFor(() => expect(menu).toBeEnabled());
+    await user.click(menu);
+    await user.click(await screen.findByRole("menuitem", { name: "Classification ABC/XYZ seule" }));
 
     await waitFor(() => expect(posted).toEqual([{ module: "ABC_XYZ" }]));
     expect(await screen.findByText("Analyse lancée")).toBeInTheDocument();
@@ -96,15 +97,19 @@ describe("AnalysesView", () => {
     expect(screen.getByRole("status")).toHaveTextContent("en attente");
   });
 
-  it("lets an administrateur launch the forecasts alone", async () => {
+  it.each([
+    ["Prévisions seules", "FORECAST"],
+    ["Réapprovisionnement seul", "REPLENISHMENT"],
+  ])("lets an administrateur launch « %s »", async (label, module) => {
     const user = userEvent.setup();
     renderAs(ADMIN);
 
-    const button = await screen.findByRole("button", { name: "Prévisions seules" });
-    await waitFor(() => expect(button).toBeEnabled());
-    await user.click(button);
+    const menu = await screen.findByRole("button", { name: "Lancer un module" });
+    await waitFor(() => expect(menu).toBeEnabled());
+    await user.click(menu);
+    await user.click(await screen.findByRole("menuitem", { name: label }));
 
-    await waitFor(() => expect(posted).toEqual([{ module: "FORECAST" }]));
+    await waitFor(() => expect(posted).toEqual([{ module }]));
   });
 
   it("shows the API message when a launch is refused", async () => {

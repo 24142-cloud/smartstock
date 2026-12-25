@@ -12,7 +12,7 @@ import { KpiTile } from "@/components/kpi-tile";
 import { SegmentedControl } from "@/components/segmented-control";
 import { EmptyState } from "@/components/states/empty-state";
 import { ErrorState } from "@/components/states/error-state";
-import { StatusBadge, StockStatusBadge } from "@/components/status-badge";
+import { PriorityBadge, StatusBadge, StockStatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ClassCell } from "@/features/analytics/classes";
@@ -483,6 +483,43 @@ function ToProcessCard({ query }: { query: ReturnType<typeof useDashboardSummary
           <ErrorState className="py-16" onRetry={() => void query.refetch()} />
         ) : (
           <>
+            <section aria-label="Commandes à passer">
+              <GroupHeader
+                title="Commandes à passer"
+                count={data?.recommendations.count}
+                href="/reapprovisionnement?priorite=HIGH"
+              />
+              {!data ? (
+                <RowsSkeleton />
+              ) : data.recommendations.run_id === null ? (
+                <p className="flex min-h-12 items-center text-sm text-muted-foreground">
+                  Le réapprovisionnement n&apos;a pas encore été calculé.
+                </p>
+              ) : data.recommendations.items.length === 0 ? (
+                <p className="flex min-h-12 items-center text-sm text-muted-foreground">
+                  Aucune commande urgente : chaque produit couvre plus que son délai de livraison.
+                </p>
+              ) : (
+                <ul>
+                  {data.recommendations.items.map((rec) => (
+                    <li key={rec.id} className={ROW} title={rec.rationale}>
+                      <div className="min-w-0 flex-1 leading-tight">
+                        <Link
+                          href={`/reapprovisionnement?recommandation=${rec.id}`}
+                          className="block truncate text-sm font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          {rec.product.name}
+                        </Link>
+                        <span data-numeric className="text-xs text-muted-foreground tabular-nums">
+                          {units(rec.suggested_qty)} · {formatWholeCurrency(rec.estimated_cost)}
+                        </span>
+                      </div>
+                      <PriorityBadge priority={rec.priority} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
             <section aria-label="Alertes ouvertes">
               <GroupHeader
                 title="Alertes ouvertes"

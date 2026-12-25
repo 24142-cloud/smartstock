@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Activity, Loader2, Play } from "lucide-react";
+import { Activity, ChevronDown, Loader2, Play } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -14,6 +14,12 @@ import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/states/empty-state";
 import { ValuePill } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useTableUrlState } from "@/hooks/use-table-url-state";
 import { messageOf } from "@/lib/api/client";
@@ -35,7 +41,7 @@ import { RunSheet } from "./run-sheet";
 import { formatDuration, RunStatusBadge, triggeredByLabel } from "./runs";
 
 const SORTABLE: Record<string, string> = { created_at: "created_at" };
-const MODULE_OPTIONS = (["ALL", "ABC_XYZ", "FORECAST"] as const).map((value) => ({
+const MODULE_OPTIONS = (["ALL", "ABC_XYZ", "FORECAST", "REPLENISHMENT"] as const).map((value) => ({
   value,
   label: RUN_MODULES[value],
 }));
@@ -254,12 +260,23 @@ export function AnalysesView() {
 
   const actions = isAdmin ? (
     <>
-      <Button variant="outline" disabled={busy} onClick={() => launch("ABC_XYZ")}>
-        Classification ABC/XYZ seule
-      </Button>
-      <Button variant="outline" disabled={busy} onClick={() => launch("FORECAST")}>
-        Prévisions seules
-      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" disabled={busy}>
+            Lancer un module
+            <ChevronDown strokeWidth={1.5} aria-hidden />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-60">
+          <DropdownMenuItem onSelect={() => launch("ABC_XYZ")}>
+            Classification ABC/XYZ seule
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => launch("FORECAST")}>Prévisions seules</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => launch("REPLENISHMENT")}>
+            Réapprovisionnement seul
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <Button disabled={busy} onClick={() => launch("ALL")}>
         {trigger.isPending ? (
           <Loader2 className="animate-spin" aria-hidden />

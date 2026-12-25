@@ -9,6 +9,7 @@ import {
   type ColumnDef,
   type OnChangeFn,
   type PaginationState,
+  type RowSelectionState,
   type SortingState,
   type Table as TanstackTable,
   type VisibilityState,
@@ -65,7 +66,19 @@ type DataTableProps<TData> = {
   /** Shown instead of rows when there is nothing to display. */
   emptyState: React.ReactNode;
   toolbar?: (table: TanstackTable<TData>) => React.ReactNode;
+  /** Selected rows by id (`getRowId`); selection is on when `onRowSelectionChange` is given. */
+  rowSelection?: RowSelectionState;
+  onRowSelectionChange?: OnChangeFn<RowSelectionState>;
+  /** Which rows can be selected (default: every row). */
+  canSelectRow?: (row: TData) => boolean;
+  /**
+   * A click on a row (outside its links, buttons and checkboxes) opens it. The keyboard
+   * path is a button or link inside the row: this only widens the mouse target.
+   */
+  onRowClick?: (row: TData) => void;
 };
+
+const INTERACTIVE = "a, button, input, label, [role=checkbox], [role=menuitem]";
 
 /** The shared table: sorting, pagination, column visibility, loading / empty / error states. */
 export function DataTable<TData>({
@@ -85,6 +98,10 @@ export function DataTable<TData>({
   onRetry,
   emptyState,
   toolbar,
+  rowSelection,
+  onRowSelectionChange,
+  canSelectRow,
+  onRowClick,
 }: DataTableProps<TData>) {
   const [ownPagination, setOwnPagination] = useState<PaginationState>({
     pageIndex: 0,
@@ -104,7 +121,15 @@ export function DataTable<TData>({
       pagination: controlledPagination ?? ownPagination,
       sorting: controlledSorting ?? ownSorting,
       columnVisibility: controlledVisibility ?? ownVisibility,
+      rowSelection: rowSelection ?? {},
     },
+    enableRowSelection:
+      onRowSelectionChange === undefined
+        ? false
+        : canSelectRow
+          ? (row) => canSelectRow(row.original)
+          : true,
+    onRowSelectionChange,
     onPaginationChange: onPaginationChange ?? setOwnPagination,
     onSortingChange: onSortingChange ?? setOwnSorting,
     onColumnVisibilityChange: onColumnVisibilityChange ?? setOwnVisibility,
@@ -209,7 +234,20 @@ export function DataTable<TData>({
             </TableRow>
           ) : (
             rows.map((row) => (
-              <TableRow key={row.id} data-state={row.getIsSelected() ? "selected" : undefined}>
+              <TableRow
+                key={row.id}
+                data-state={row.getIsSelected() ? "selected" : undefined}
+                className={onRowClick ? "cursor-pointer" : undefined}
+                onClick={
+                  onRowClick
+                    ? (event) => {
+                        const target = event.target as HTMLElement;
+                        if (target.closest(INTERACTIVE)) return;
+                        onRowClick(row.original);
+                      }
+                    : undefined
+                }
+              >
                 {row.getVisibleCells().map((cell) => (
                   <TableCell key={cell.id} className={cellClass(cell.column)}>
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}

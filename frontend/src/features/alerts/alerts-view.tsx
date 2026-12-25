@@ -4,7 +4,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { BellRing, CheckCircle2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useMovementSheet } from "@/features/movements/movement-sheet";
+import { CreateOrderFromRecommendation } from "@/features/replenishment/create-orders-dialog";
 import { useTableUrlState } from "@/hooks/use-table-url-state";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { messageOf } from "@/lib/api/client";
@@ -57,6 +58,8 @@ export function AlertsView() {
   const summary = useNotificationSummary();
   const resolve = useResolveAlert();
   const [resolving, setResolving] = useState<Alert | null>(null);
+  const [ordering, setOrdering] = useState<number | null>(null);
+  const closeOrdering = useCallback(() => setOrdering(null), []);
   // Reference time for « il y a 2 h », taken when the page opens.
   const [now] = useState(() => new Date());
 
@@ -218,9 +221,15 @@ export function AlertsView() {
             label: "Enregistrer une entrée",
             onSelect: () => openMovement({ type: "IN", productId: alert.product.id }),
           });
+          // With an open recommendation, the order takes its quantity (review dialog);
+          // otherwise the new order form, prefilled with the product.
+          const recommendation = alert.open_recommendation_id;
           actions.push({
             label: "Créer la commande",
-            onSelect: () => router.push(`/commandes/nouveau?produit=${alert.product.id}`),
+            onSelect: () =>
+              recommendation !== null
+                ? setOrdering(recommendation)
+                : router.push(`/commandes/nouveau?produit=${alert.product.id}`),
           });
         }
         if (!history && alert.type === "CLASS_CHANGE") {
@@ -350,6 +359,7 @@ export function AlertsView() {
           />
         </TabsContent>
       </Tabs>
+      <CreateOrderFromRecommendation id={ordering} onClose={closeOrdering} />
       <ConfirmDialog
         open={resolving !== null}
         onClose={() => setResolving(null)}
