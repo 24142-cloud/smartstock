@@ -3,7 +3,8 @@
 The Playwright suite writes products, movements and alerts. It runs against its own API
 (compose service ``backend-e2e``) on its own database, so it never writes into the
 development data. This command creates that database when it does not exist, migrates
-it and creates the demo accounts. It refuses any database whose name does not end with
+it, creates the demo accounts and a small sales history (``create_e2e_history``, so
+forecasts have complete weeks to learn from). It refuses any database whose name does not end with
 ``_e2e``.
 """
 
@@ -48,4 +49,5 @@ class Command(BaseCommand):
                 self.stdout.write(f"Base « {name} » créée.")
         call_command("migrate", interactive=False, verbosity=0)
         call_command("create_demo_accounts")
+        call_command("create_e2e_history")
         self.stdout.write(self.style.SUCCESS(f"Base « {name} » prête pour les tests E2E."))

@@ -194,8 +194,9 @@ npm run test:design              # /design : accessibilité, clavier, captures d
 Les tests E2E n'écrivent jamais dans la base de développement : `npm run test:e2e`
 démarre le service compose `backend-e2e` (profil `e2e`, http://localhost:8001), une API
 sur sa propre base `smartstock_e2e` et ses propres bases Redis. Au premier lancement,
-`prepare_e2e_database` crée cette base, la migre et crée les comptes de démonstration
-(`DEMO_PASSWORD` du `.env`). Le serveur Next.js des tests écoute sur le port 3300 (le
+`prepare_e2e_database` crée cette base, la migre, crée les comptes de démonstration
+(`DEMO_PASSWORD` du `.env`) et trois produits avec 26 semaines de ventes
+(`create_e2e_history`), pour que les prévisions aient un historique. Le serveur Next.js des tests écoute sur le port 3300 (le
 `next dev` du port 3000 reste branché sur la base de développement). Arrêter l'API de
 test : `docker compose --profile e2e stop backend-e2e`. Captures 1280×720 des pages :
 `SCREENSHOTS=1 npm run test:e2e -- screenshots` (dans `test-results/screenshots/`). Les captures de `/design`

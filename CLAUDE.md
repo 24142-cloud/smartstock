@@ -453,3 +453,7 @@ Add one line per important decision: `YYYY-MM-DD — decision — why`.
   dashboard answers « what runs out before it can be replenished? ».
 - 2026-12-25 — `seed_demo_data` runs a forecast 5 weeks before its end date, then the chain —
   the demo shows past forecasts against real demand from the first login.
+- 2026-12-25 — A product is forecast once it has one complete week of history (none for a
+  product created this week); the E2E database gets `create_e2e_history` (3 products, 26 weeks
+  of sales, idempotent, also run by CI) — the global model would invent demand for a product
+  without sales, and the E2E tests create their products the day they run.

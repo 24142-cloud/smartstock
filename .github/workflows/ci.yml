@@ -164,6 +164,7 @@ jobs:
           pip install -r requirements/dev.txt
           python manage.py migrate --no-input
           python manage.py create_demo_accounts
+          python manage.py create_e2e_history
           nohup python manage.py runserver 0.0.0.0:8000 --noreload > ../django.log 2>&1 &
           nohup celery -A config worker --pool=solo --loglevel=INFO > ../celery.log 2>&1 &
           for _ in $(seq 30); do
