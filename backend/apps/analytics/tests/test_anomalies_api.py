@@ -251,12 +251,31 @@ def test_a_burst_that_grows_after_its_justification_is_reported_again(
     book.save()
     with time_machine.travel(now + timedelta(minutes=2), tick=True):
         again = runs.run_now(RunModule.ANOMALIES)
+    risk_before = burst.risk_level
     burst.refresh_from_db()
     assert again.summary["updated"] == 1
+    assert detection.RISK_RANK[burst.risk_level] >= detection.RISK_RANK[risk_before]
     assert burst.status == AnomalyStatus.NEW
     assert burst.related_movements.count() == 8
     assert burst.explanation.startswith("8 ")
     assert Anomaly.objects.filter(kind="BURST").count() == 1
+
+
+def test_a_grown_group_never_loses_risk(
+    detected: AnalyticsRun, history: dict[str, Any], staff: list[Any]
+) -> None:
+    burst = anomaly("BURST")
+    Anomaly.objects.filter(pk=burst.pk).update(risk_level="HIGH", score="0.9900")
+    book = History(history["product"], staff[2])
+    book.stock = Product.objects.get(pk=history["product"].pk).quantity
+    now = timezone.now()
+    book.add(moment(history["burst_day"], 10, 58), 1, entered=now)
+    book.save()
+    with time_machine.travel(now + timedelta(minutes=2), tick=True):
+        runs.run_now(RunModule.ANOMALIES)
+    burst.refresh_from_db()
+    assert (burst.risk_level, str(burst.score)) == ("HIGH", "0.9900")
+    assert burst.related_movements.count() == 7
 
 
 def test_a_group_is_cleared_only_if_all_its_movements_were() -> None:

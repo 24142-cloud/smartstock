@@ -160,6 +160,9 @@ def _new_candidates(
     return kept, len(candidates) - len(kept)
 
 
+RISK_RANK: dict[str, int] = {RiskLevel.LOW: 0, RiskLevel.MEDIUM: 1, RiskLevel.HIGH: 2}
+
+
 def _grow_groups(candidates: list[ensemble.Candidate]) -> int:
     """Stored group anomalies that gained movements since: take the new members, score
     and explanation, and go back to ``NEW`` if a review had cleared them — a burst
@@ -181,7 +184,10 @@ def _grow_groups(candidates: list[ensemble.Candidate]) -> int:
             continue
         anomaly.related_movements.add(*(set(candidate.related_ids) - known))
         anomaly.score = Decimal(str(round(max(candidate.score, float(anomaly.score)), 4)))
-        anomaly.risk_level = candidate.risk_level
+        # The score keeps its maximum, so the risk level never goes down either.
+        anomaly.risk_level = max(
+            anomaly.risk_level, candidate.risk_level, key=lambda level: RISK_RANK[level]
+        )
         anomaly.explanation = candidate.explanation
         anomaly.contributing_factors = candidate.factors
         fields = ["score", "risk_level", "explanation", "contributing_factors"]
