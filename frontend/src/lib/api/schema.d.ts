@@ -1102,6 +1102,10 @@ export interface components {
             readonly parameters: unknown;
             /** Résumé */
             readonly summary: unknown;
+            /** @description Résumé en français : résultat d'une exécution réussie, message d'échec, vide tant qu'elle est en attente ou en cours. */
+            readonly summary_text: string;
+            /** @description Phrases d'explication des résultats (« Classe A : 14 produits… »). */
+            readonly explanations: string[];
             /** Erreur */
             readonly error: string;
             readonly steps: components["schemas"]["RunStep"][];
@@ -2392,6 +2396,10 @@ export interface components {
             readonly duration_seconds: number | null;
             /** Résumé */
             readonly summary: unknown;
+            /** @description Résumé en français : résultat d'une exécution réussie, message d'échec, vide tant qu'elle est en attente ou en cours. */
+            readonly summary_text: string;
+            /** @description Phrases d'explication des résultats (« Classe A : 14 produits… »). */
+            readonly explanations: string[];
             /** Erreur */
             readonly error: string;
         };

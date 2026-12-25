@@ -9,12 +9,28 @@ from rest_framework import serializers
 
 from apps.analytics.models import AnalyticsRun, ProductClassification, RunModule
 from apps.analytics.services.abc_xyz import ADVICE
-from apps.analytics.services.runs import AVAILABLE_MODULES
+from apps.analytics.services.runs import AVAILABLE_MODULES, explanations, summary_text
 from apps.catalog.models import Product
 from apps.inventory.serializers import UserRefSerializer
 
 
-class RunStepSerializer(serializers.ModelSerializer):
+class RunTextMixin(serializers.Serializer):
+    summary_text = serializers.SerializerMethodField(
+        help_text="Résumé en français : résultat d'une exécution réussie, message d'échec, "
+        "vide tant qu'elle est en attente ou en cours."
+    )
+    explanations = serializers.SerializerMethodField(
+        help_text="Phrases d'explication des résultats (« Classe A : 14 produits… »)."
+    )
+
+    def get_summary_text(self, run: AnalyticsRun) -> str:
+        return summary_text(run)
+
+    def get_explanations(self, run: AnalyticsRun) -> list[str]:
+        return explanations(run)
+
+
+class RunStepSerializer(RunTextMixin, serializers.ModelSerializer):
     module_display = serializers.CharField(source="get_module_display", read_only=True)
     status_display = serializers.CharField(source="get_status_display", read_only=True)
     duration_seconds = serializers.FloatField(read_only=True, allow_null=True)
@@ -31,12 +47,14 @@ class RunStepSerializer(serializers.ModelSerializer):
             "finished_at",
             "duration_seconds",
             "summary",
+            "summary_text",
+            "explanations",
             "error",
         ]
         read_only_fields = fields
 
 
-class AnalyticsRunSerializer(serializers.ModelSerializer):
+class AnalyticsRunSerializer(RunTextMixin, serializers.ModelSerializer):
     module_display = serializers.CharField(source="get_module_display", read_only=True)
     status_display = serializers.CharField(source="get_status_display", read_only=True)
     triggered_by = UserRefSerializer(read_only=True, allow_null=True)
@@ -58,6 +76,8 @@ class AnalyticsRunSerializer(serializers.ModelSerializer):
             "duration_seconds",
             "parameters",
             "summary",
+            "summary_text",
+            "explanations",
             "error",
             "steps",
         ]

@@ -3718,6 +3718,18 @@ components:
         summary:
           readOnly: true
           title: Résumé
+        summary_text:
+          type: string
+          readOnly: true
+          description: 'Résumé en français : résultat d''une exécution réussie, message
+            d''échec, vide tant qu''elle est en attente ou en cours.'
+        explanations:
+          type: array
+          items:
+            type: string
+          readOnly: true
+          description: 'Phrases d''explication des résultats (« Classe A : 14 produits…
+            »).'
         error:
           type: string
           readOnly: true
@@ -3731,6 +3743,7 @@ components:
       - created_at
       - duration_seconds
       - error
+      - explanations
       - finished_at
       - id
       - module
@@ -3741,6 +3754,7 @@ components:
       - status_display
       - steps
       - summary
+      - summary_text
       - triggered_by
     AuditActor:
       type: object
@@ -6397,6 +6411,18 @@ components:
         summary:
           readOnly: true
           title: Résumé
+        summary_text:
+          type: string
+          readOnly: true
+          description: 'Résumé en français : résultat d''une exécution réussie, message
+            d''échec, vide tant qu''elle est en attente ou en cours.'
+        explanations:
+          type: array
+          items:
+            type: string
+          readOnly: true
+          description: 'Phrases d''explication des résultats (« Classe A : 14 produits…
+            »).'
         error:
           type: string
           readOnly: true
@@ -6404,6 +6430,7 @@ components:
       required:
       - duration_seconds
       - error
+      - explanations
       - finished_at
       - id
       - module
@@ -6412,6 +6439,7 @@ components:
       - status
       - status_display
       - summary
+      - summary_text
     SetPasswordRequest:
       type: object
       properties:

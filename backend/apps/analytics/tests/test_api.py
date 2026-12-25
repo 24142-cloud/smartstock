@@ -37,6 +37,8 @@ def test_admin_triggers_a_run_and_gets_202(
     assert detail["status"] == "SUCCESS"
     assert detail["status_display"] == "Terminée"
     assert detail["summary"]["classes"]["A"] == 2
+    assert detail["summary_text"] == "5\u00a0produits classés : 2 A, 1 B, 2 C."
+    assert detail["explanations"][0].startswith("Classe A : 2\u00a0produits")
     assert detail["duration_seconds"] is not None
 
 
@@ -61,6 +63,9 @@ def test_trigger_while_one_is_active_is_409(admin_client: APIClient) -> None:
     response = admin_client.post(RUNS, {"module": "ABC_XYZ"}, format="json")
 
     assert response.status_code == 409
+    listed = admin_client.get(RUNS).json()["results"][0]
+    assert listed["summary_text"] == ""
+    assert listed["explanations"] == []
     assert response.json() == {
         "type": "conflict",
         "detail": f"Une analyse est déjà en cours (exécution n° {active.pk}).",

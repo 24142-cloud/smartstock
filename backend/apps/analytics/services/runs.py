@@ -21,6 +21,7 @@ from django.utils import timezone
 from rest_framework.request import Request
 
 from apps.analytics.models import ACTIVE_STATUSES, AnalyticsRun, RunModule, RunStatus
+from apps.core import formatting as fr
 from apps.core.exceptions import DomainError
 from apps.core.models import AuditAction, SystemSettings
 from apps.core.services import record_audit
@@ -242,6 +243,47 @@ def run_now(
         step = execute(step.pk)
     run.refresh_from_db()
     return run
+
+
+def _plural(count: int, noun: str) -> str:
+    return f"{fr.number(count)}{fr.NBSP}{noun}{'' if count == 1 else 's'}"
+
+
+def step_summary_text(module: str, summary: dict[str, Any]) -> str:
+    """One French line for a finished step (« 63 produits classés : 14 A, 17 B, 32 C ;
+    2 changements de classe »)."""
+    if module == RunModule.ABC_XYZ and "classes" in summary:
+        classes = summary["classes"]
+        changed = summary.get("changed", 0)
+        text = (
+            f"{_plural(summary.get('products', 0), 'produit')} "
+            f"classé{'' if summary.get('products', 0) == 1 else 's'} : "
+            f"{classes['A']} A, {classes['B']} B, {classes['C']} C"
+        )
+        if changed:
+            text += f" ; {_plural(changed, 'changement')} de classe"
+        return f"{text}."
+    return ""
+
+
+def summary_text(run: AnalyticsRun) -> str:
+    """The « Résumé » of a run in the history: its result, or why it failed."""
+    if run.status == RunStatus.FAILED:
+        return run.error
+    if run.status != RunStatus.SUCCESS:
+        return ""
+    if run.module == RunModule.ALL:
+        parts = [step_summary_text(module, summary) for module, summary in run.summary.items()]
+        return " ".join(part for part in parts if part)
+    return step_summary_text(run.module, run.summary)
+
+
+def explanations(run: AnalyticsRun) -> list[str]:
+    """The French sentences of the run's results (one module or every step of a chain)."""
+    if run.status != RunStatus.SUCCESS:
+        return []
+    summaries = run.summary.values() if run.module == RunModule.ALL else [run.summary]
+    return [line for summary in summaries for line in summary.get("explanations", [])]
 
 
 def nightly() -> str:

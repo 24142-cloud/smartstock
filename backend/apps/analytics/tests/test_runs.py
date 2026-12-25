@@ -106,6 +106,8 @@ def test_all_chain_runs_its_steps_and_aggregates(catalog: list[Any]) -> None:
     assert [step.module for step in steps] == list(runs.CHAIN)
     assert all(step.status == RunStatus.SUCCESS for step in steps)
     assert run.summary[RunModule.ABC_XYZ]["products"] == 5
+    assert runs.summary_text(run) == "5\u00a0produits classés : 2 A, 1 B, 2 C."
+    assert len(runs.explanations(run)) == 6
     # Results belong to the step, which is what « the latest ABC/XYZ run » finds.
     assert ProductClassification.objects.filter(run=steps[0]).count() == 5
 
@@ -137,6 +139,8 @@ def test_failure_is_recorded_and_fails_the_chain(
     assert parent.status == RunStatus.FAILED
     assert "Classification ABC/XYZ" in parent.error
     assert parent.finished_at is not None
+    assert runs.summary_text(parent).startswith("L'étape « Classification ABC/XYZ » a échoué")
+    assert runs.explanations(parent) == []
 
 
 def test_failed_run_frees_the_module(catalog: list[Any], monkeypatch: pytest.MonkeyPatch) -> None:
@@ -248,6 +252,7 @@ def test_transitions_compare_with_the_previous_run(catalog: list[Any], user: Any
     assert moved.cell == "CX"
     assert moved.class_changed
     assert second.summary["changed"] >= 1
+    assert "de classe." in runs.summary_text(second)
     alert = Alert.objects.get(product=catalog[0], type=AlertType.CLASS_CHANGE)
     assert alert.message.endswith("passe de la classe AX à CX.")
     assert alert.context == {"run_id": second.pk, "previous": "AX", "current": "CX"}
