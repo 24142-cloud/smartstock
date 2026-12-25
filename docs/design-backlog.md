@@ -101,3 +101,16 @@ Each item: what to change, where, and why it matters to the user.
 - [ ] **Intermittent E2E check** — `movements.spec.ts › accessibilité (dark)` once read an
   empty `<title>` (axe `document-title`) right after the movement sheet closed, under the
   2-worker full run; passes alone. Wait for the title before `expectAccessible` (Phase 8).
+- [ ] **Réapprovisionnement: simulation chart period** — six months of daily steps are dense
+  in the 576 px sheet; consider a « 1 mois · 3 mois · 6 mois » segment or a zoom on the last
+  weeks (`components/charts/simulation-chart.tsx`).
+- [ ] **Réapprovisionnement: cover bar scale** — the scale is `2 × délai + 7 j`, so every low
+  priority product shows a full bar; a log-like scale or a « > 30 j » cap would tell them
+  apart (`features/replenishment/labels.tsx`).
+- [ ] **Review dialog with many suppliers** — with 6+ suppliers selected the dialog scrolls a
+  long way; consider collapsing each supplier block to its total.
+- [ ] **Sidebar spacing** — item gap went from 12 to 8 px so « Réapprovisionnement » and
+  « Classification ABC/XYZ » fit next to the Windows scrollbar; check the rhythm against the
+  reference at 1366 and 1440 px.
+- [ ] **Recommendation history** — ordered / dismissed recommendations are reached through the
+  « État » filter only; a « Historique » tab like /alertes may be clearer.

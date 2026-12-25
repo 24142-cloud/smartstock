@@ -457,3 +457,27 @@ Add one line per important decision: `YYYY-MM-DD — decision — why`.
   product created this week); the E2E database gets `create_e2e_history` (3 products, 26 weeks
   of sales, idempotent, also run by CI) — the global model would invent demand for a product
   without sales, and the E2E tests create their products the day they run.
+- 2026-12-25 — Replenishment inputs: d = mean daily forecast of the latest forecast run;
+  σ = std of the actual daily demand of the last 84 days (days without demand = 0), from the
+  80 % interval when the product has fewer than 28 days; L and σ_L from the supplier's
+  orders received in full over 12 months (at least 3), else the declared lead time with
+  σ_L = 0; z from the textbook table (90 / 95 / 98 / 99 %), else the normal quantile; SS,
+  ROP and EOQ rounded up; a product with d = 0 gets no recommendation — one explainable,
+  reproducible formula per value.
+- 2026-12-25 — Every product with demand gets a recommendation; those above their reorder
+  point are « later » (date = when the position reaches it). The budget applies to orders
+  due today only: what does not fit stays listed with `within_budget = false` and a French
+  `budget_note`; without a budget every order is kept.
+- 2026-12-25 — Simulation over `simulation_months` (6): the recommended policy is recomputed
+  every Monday from the demand known then (d over 28 days, σ over 84), the current one is
+  the static `min_threshold` with the product's median order quantity (else EOQ); both start
+  from the real stock, lost sales — a policy fixed in December replayed on summer peaks
+  would blame the method for seasonality.
+- 2026-12-25 — `create-orders` refuses (409) a recommendation that is not open or not from
+  the latest replenishment run, all or nothing; orders are grouped by the product's current
+  supplier — an old run's quantities are stale, and a supplier may have changed since.
+- 2026-12-25 — On /analyses the single-module launches moved into a « Lancer un module »
+  menu (ABC/XYZ, prévisions, réapprovisionnement) — three buttons did not fit at 1280 px.
+- 2026-12-25 — `create_e2e_history` adds a fourth product from a second supplier, low stock
+  (high priority), and creates only the missing products — the replenishment E2E test needs
+  orders for two suppliers; existing E2E databases gain the product on the next start.
