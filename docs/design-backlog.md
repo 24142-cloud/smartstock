@@ -14,7 +14,16 @@ Each item: what to change, where, and why it matters to the user.
 
 - [ ] **Shortcut label by platform** — the search trigger shows « ⌘K »; show « Ctrl K » on
   Windows and Linux, « ⌘K » on macOS (`components/layout/app-shell.tsx`, also the hint in
-  the command palette). Most users and the projector machine run Windows.
+  the command palette). Most users and the projector machine run Windows. Reminder: this
+  is still to do — Windows must show « Ctrl K ».
+- [ ] **Bell and sidebar counts agree** — in the real app the bell count and the sidebar
+  « Alertes » badge must be consistent: the bell may count open alerts + anomalies, but
+  never fewer than the open alerts the sidebar shows
+  (`components/layout/notifications-bell.tsx`, `components/layout/sidebar.tsx`). Two
+  different numbers for the same thing make the user doubt both.
+- [ ] **Sidebar end above the user card** — at 1280×720 the last navigation items scroll
+  behind the user card; add a clear separation (border) or a fade above the card so items
+  never look cut off under it (`components/layout/sidebar.tsx`).
 - [ ] **Sidebar scrolling and spacing** — at 1280×650 the navigation is taller than the
   window: use the shadcn `ScrollArea` for a thin scrollbar and tighten the item and group
   spacing so more of the menu fits (`components/layout/sidebar.tsx`). Keep 36 px targets.
