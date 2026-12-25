@@ -142,6 +142,20 @@ def test_create_validation_errors_point_at_the_line(
     )
     assert errors == {"expected_at": ["La livraison prévue ne peut pas être passée."]}
 
+    too_far = timezone.localdate() + timedelta(days=366)
+    errors = _errors(
+        manager_client.post(
+            URL,
+            {
+                "supplier": supplier.pk,
+                "expected_at": str(too_far),
+                "lines": [{"product": rice.pk, "quantity": 1}],
+            },
+            format="json",
+        )
+    )
+    assert errors == {"expected_at": ["La livraison prévue ne peut pas être à plus d'un an."]}
+
 
 def test_create_with_an_archived_product_is_a_conflict(
     manager_client: APIClient, supplier: Supplier, rice: Product

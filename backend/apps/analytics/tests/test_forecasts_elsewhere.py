@@ -84,3 +84,25 @@ def test_dashboard_forecast_is_null_before_any_forecast(manager_client: APIClien
     body = manager_client.get("/api/v1/dashboard/summary/").json()
     assert body["forecast_summary"] is None
     assert body["to_process"]["stockout_risks"] == {"count": 0, "run_id": None, "items": []}
+
+
+def test_a_far_off_delivery_is_only_simulated_over_the_forecast_horizon(
+    weekly_catalog: list[Any],
+) -> None:
+    from apps.analytics import selectors
+    from apps.analytics.models import Forecast
+    from apps.catalog.models import Product
+
+    runs.run_now(RunModule.FORECAST)
+    rice = weekly_catalog[0]
+    # 10 000 units cover far more than the forecast horizon; a delivery 365 days away
+    # must not turn into a risk extrapolated beyond what was forecast.
+    Product.objects.filter(pk=rice.pk).update(quantity=10_000, lead_time_days=365)
+    horizon_end = max(
+        Forecast.objects.filter(product=rice).values_list("period_start", flat=True)
+    ) + timedelta(days=7)
+
+    risks = selectors.stockout_risks(LAST_WEEK + timedelta(days=7))
+
+    assert rice.pk not in [item["product"].pk for item in risks["items"]]
+    assert all(item["stockout_date"] < horizon_end for item in risks["items"])

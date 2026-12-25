@@ -85,6 +85,8 @@ def summary(now: datetime | None = None) -> dict[str, Any]:
     4 weeks against the last 4. Recommendations and high-risk anomalies join it with
     their analytics modules.
     """
+    from apps.analytics import selectors as analytics
+
     now = now or timezone.now()
     today = timezone.localdate(now)
     products = Product.objects.filter(is_active=True)
@@ -121,6 +123,7 @@ def summary(now: datetime | None = None) -> dict[str, Any]:
     due_orders = purchase_order_list().filter(
         status__in=OPEN_ORDER_STATUSES, expected_at__lte=today
     )
+    risks = analytics.stockout_risks(today)
 
     return {
         "generated_at": now,
@@ -158,26 +161,13 @@ def summary(now: datetime | None = None) -> dict[str, Any]:
                 "items": list(due_orders.order_by("expected_at", "ordered_at")[:TO_PROCESS_ITEMS]),
             },
             "watch_products": watch_products(),
-            "stockout_risks": _stockout_risks(today),
+            "stockout_risks": {**risks, "items": risks["items"][:TO_PROCESS_ITEMS]},
         },
-        "forecast_summary": _forecast_summary(today),
+        "forecast_summary": analytics.dashboard_forecast(today, risk_count=risks["count"]),
         "recent_movements": list(
             movement_list().order_by("-occurred_at", "-id")[:RECENT_MOVEMENTS]
         ),
     }
-
-
-def _stockout_risks(today: date) -> dict[str, Any]:
-    from apps.analytics import selectors as analytics
-
-    risks = analytics.stockout_risks(today)
-    return {**risks, "items": risks["items"][:TO_PROCESS_ITEMS]}
-
-
-def _forecast_summary(today: date) -> dict[str, Any] | None:
-    from apps.analytics import selectors as analytics
-
-    return analytics.dashboard_forecast(today)
 
 
 def watch_products() -> dict[str, Any]:

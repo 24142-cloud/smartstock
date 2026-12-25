@@ -370,7 +370,7 @@ Une commande concerne **un fournisseur** et porte **une ou plusieurs lignes** (u
 
 Valeurs par défaut : `unit_cost` = `unit_price` du produit ; `expected_at` = aujourd'hui + délai effectif du fournisseur. Le numéro `CMD-AAAA-NNNN` est attribué par le service. Erreur de ligne : `errors` indexé par position, ex. `{"lines": {"1": {"product": ["Ce produit n'est pas fourni par Société Mauritanienne de Distribution."]}}}`.
 
-Le numéro suit une séquence annuelle (`CMD-2026-0001`, puis `CMD-2027-0001` au 1er janvier). `expected_at` ne peut pas être passée à la création, ni antérieure à la date de commande en modification ; `notes` et `expected_at` se modifient tant que la commande est en cours, `lines` tant qu'elle est `PENDING`. `recommendation_id` arrive avec les recommandations (Phase 7) ; d'ici là il vaut toujours `null`.
+Le numéro suit une séquence annuelle (`CMD-2026-0001`, puis `CMD-2027-0001` au 1er janvier). `expected_at` ne peut pas être passée à la création, ni antérieure à la date de commande en modification, ni à plus d'un an (comme le plus long délai fournisseur) ; `notes` et `expected_at` se modifient tant que la commande est en cours, `lines` tant qu'elle est `PENDING`. `recommendation_id` arrive avec les recommandations (Phase 7) ; d'ici là il vaut toujours `null`.
 
 Réception (`receive`) : une quantité par ligne, partielle autorisée ; `received_at` (par défaut maintenant) suit la règle des mouvements (au plus 7 jours dans le passé, jamais dans le futur) et ne peut pas précéder `ordered_at` (à la minute près : le formulaire n'a pas de secondes) ; l'interface ne l'envoie pas quand la date et l'heure proposées sont gardées ; `comment` (par défaut « Réception de la commande CMD-… ») est repris sur chaque entrée ; les lignes absentes ou à 0 ne sont pas reçues. Chaque ligne reçue crée un mouvement `IN` lié (`purchase_order_line`) par `record_movement` et incrémente `quantity_received` ; le statut est recalculé ; `received_at` est fixé quand la dernière ligne est complète. Tout se fait dans une transaction. L'annulation d'une commande `PARTIALLY_RECEIVED` annule les restes ; les quantités reçues restent en stock. Le motif est ajouté aux remarques (« Annulation : … »).
 
@@ -472,7 +472,8 @@ Cahier §5.7, §6.2 (« Afficher des recommandations dans le tableau de bord »)
   précédente ; `run_id` vaut `null` avant la première classification.
 - `to_process.stockout_risks` (« Risque de rupture ») : produits actifs en stock dont la demande
   prévue épuise le stock avant la prochaine livraison — la première ligne de commande en cours non
-  soldée (aujourd'hui au plus tôt si elle est en retard), sinon aujourd'hui + le délai du produit.
+  soldée (aujourd'hui au plus tôt si elle est en retard), sinon aujourd'hui + le délai du produit ;
+  seule la période couverte par la prévision (12 semaines au plus) est simulée.
   `{count, run_id, items: [{product, quantity, stockout_date, days_left, next_delivery_date,
   delivery_source (ORDER | LEAD_TIME), order_id, order_number, expected_demand, explanation}]}`,
   la rupture la plus proche d'abord.

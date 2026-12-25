@@ -205,6 +205,7 @@ class MovementCreateSerializer(serializers.Serializer):
 # ─── Purchase orders ──────────────────────────────────────────────────
 
 MAX_ORDER_LINES = 100
+MAX_DELIVERY_DAYS = 365
 
 
 class OrderSupplierSerializer(serializers.ModelSerializer):
@@ -388,7 +389,14 @@ class PurchaseOrderCreateSerializer(serializers.Serializer):
     def validate_expected_at(self, value: Any) -> Any:
         if value is not None and value < timezone.localdate():
             raise serializers.ValidationError("La livraison prévue ne peut pas être passée.")
-        return value
+        return _check_not_too_far(value)
+
+
+def _check_not_too_far(value: Any) -> Any:
+    """A planned delivery is at most a year ahead, like the longest lead time."""
+    if value is not None and value > timezone.localdate() + timedelta(days=MAX_DELIVERY_DAYS):
+        raise serializers.ValidationError("La livraison prévue ne peut pas être à plus d'un an.")
+    return value
 
 
 class PurchaseOrderUpdateSerializer(serializers.Serializer):
@@ -407,7 +415,7 @@ class PurchaseOrderUpdateSerializer(serializers.Serializer):
             raise serializers.ValidationError(
                 "La livraison prévue ne peut pas précéder la date de commande."
             )
-        return value
+        return _check_not_too_far(value)
 
 
 class ReceptionLineSerializer(serializers.Serializer):

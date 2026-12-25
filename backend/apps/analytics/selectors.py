@@ -376,7 +376,8 @@ def stockout_risks(today: date | None = None) -> dict[str, Any]:
 
     Next delivery = the earliest expected date of an open order line not yet received
     (today at the soonest when it is late), else today + the lead time (an order placed
-    today). Products already out of stock are alerts, not risks.
+    today). Only the forecast horizon is simulated, so a far-off delivery costs no more
+    than a near one. Products already out of stock are alerts, not risks.
     """
     from apps.inventory.models import OPEN_ORDER_STATUSES, PurchaseOrderLine
 
@@ -414,11 +415,14 @@ def stockout_risks(today: date | None = None) -> dict[str, Any]:
         else:
             delivery = today + timedelta(days=product.effective_lead_time_days)
         weeks = _daily_rates(forecasts)
+        # The forecast says nothing after its horizon (12 weeks at most): a delivery
+        # further away is only checked up to the horizon's last day.
+        end = min(delivery, weeks[-1][0] + timedelta(days=7))
         remaining = float(product.quantity)
         demand = 0.0
         stockout: date | None = None
         day = today
-        while day < delivery:
+        while day < end:
             used = _rate_on(day, weeks)
             demand += used
             if stockout is None and demand >= remaining:
@@ -458,10 +462,13 @@ def _risk_sentence(product: Any, stockout: date, delivery: date, order: Any) -> 
     )
 
 
-def dashboard_forecast(today: date | None = None) -> dict[str, Any] | None:
+def dashboard_forecast(
+    today: date | None = None, risk_count: int | None = None
+) -> dict[str, Any] | None:
     """« Prévisions — 4 prochaines semaines »: expected demand (value at today's prices
     and units) against the last 4 complete weeks, accuracy of the latest run against the
-    naive baseline, and the number of products at risk. ``None`` before any forecast."""
+    naive baseline, and the number of products at risk (``risk_count`` when the caller
+    already has it). ``None`` before any forecast."""
     from apps.analytics.services import data
     from apps.core import formatting as fr
     from apps.inventory.models import MovementType, OutReason, StockMovement
@@ -496,7 +503,8 @@ def dashboard_forecast(today: date | None = None) -> dict[str, Any] | None:
         if past_value
         else None
     )
-    risks = stockout_risks(today)
+    if risk_count is None:
+        risk_count = stockout_risks(today)["count"]
     summary = run.summary
     sentence = (
         f"Demande attendue sur les {weeks}{fr.NBSP}prochaines semaines : "
@@ -519,6 +527,6 @@ def dashboard_forecast(today: date | None = None) -> dict[str, Any] | None:
         "change_pct": change,
         "accuracy": accuracy(summary.get("wape")),
         "naive_accuracy": accuracy(summary.get("naive_wape")),
-        "stockout_risk_count": risks["count"],
+        "stockout_risk_count": risk_count,
         "explanation": sentence,
     }
