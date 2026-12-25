@@ -81,8 +81,9 @@ describe("ProductsView", () => {
     expect(within(row).getByText("seuil 20")).toBeInTheDocument();
     expect(within(row).getByText(/^180,00\sMRU$/)).toBeInTheDocument();
     expect(screen.getByText("1 produit.")).toBeInTheDocument();
-    // Phase 7 columns are not shown before their data exists.
-    expect(screen.queryByRole("columnheader", { name: /Classe|Couverture/ })).toBeNull();
+    // The latest ABC/XYZ class; days of cover come with the replenishment module.
+    expect(within(row).getByText("BY")).toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: /Couverture/ })).toBeNull();
   });
 
   it("gives the administrator the write actions", async () => {
@@ -127,6 +128,18 @@ describe("ProductsView", () => {
     expect(query.get("ordering")).toBe("-stock_value");
     expect(query.get("page")).toBe("2");
     expect(await screen.findByRole("button", { name: /Retirer.*Boissons/ })).toBeInTheDocument();
+  });
+
+  it("filters by ABC and XYZ class", async () => {
+    navigation.search = new URLSearchParams("abc=A&abc=B&xyz=Z");
+    serve();
+    renderAs("MANAGER");
+
+    await waitFor(() => expect(productRequests.length).toBeGreaterThan(0));
+    const query = productRequests[0]!.searchParams;
+    expect(query.get("abc_class")).toBe("A,B");
+    expect(query.get("xyz_class")).toBe("Z");
+    expect(await screen.findByRole("button", { name: /Retirer.*Classe Z/ })).toBeInTheDocument();
   });
 
   it("writes a chosen filter in the URL and goes back to page 1", async () => {

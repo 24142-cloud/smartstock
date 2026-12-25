@@ -6,11 +6,31 @@ import { API } from "@/features/catalog/test-data";
 import { MovementSheetProvider } from "@/features/movements/movement-sheet";
 import { SessionProvider, type SessionUser } from "@/lib/auth/session";
 import { navigation, router } from "@/test/next-navigation";
+import { CLASSIFICATION } from "@/features/analytics/test-data";
 import { renderWithProviders } from "@/test/render";
 import { server } from "@/test/server";
 
 import type { DashboardSummary, MovementsChartData, TopProduct } from "./api";
 import { DashboardView } from "./dashboard-view";
+
+const WATCHED = {
+  ...CLASSIFICATION,
+  id: 32,
+  product: {
+    ...CLASSIFICATION.product,
+    id: 5,
+    reference: "ELE-003",
+    name: "Climatiseur split 12 000 BTU",
+  },
+  abc_class: "A" as const,
+  xyz_class: "Z" as const,
+  cell: "AZ",
+  previous_abc_class: "A" as const,
+  previous_xyz_class: "Z" as const,
+  previous_cell: "AZ",
+  class_changed: false,
+  needs_attention: true,
+};
 
 vi.mock("next/navigation", () => import("@/test/next-navigation"));
 // Chart.js needs a real canvas: the chart is replaced by its text alternative.
@@ -217,6 +237,33 @@ describe("DashboardView", () => {
     expect(await screen.findAllByRole("link", { name: "Eau minérale 1,5 L" })).toHaveLength(2);
     expect(screen.getAllByText("545 unités")).toHaveLength(2);
     expect(screen.getByText("Aucun mouvement enregistré")).toBeInTheDocument();
+  });
+
+  it("lists the products to watch: class changes and unpredictable valuable products", async () => {
+    server.use(
+      http.get(`${API}/dashboard/summary`, () =>
+        HttpResponse.json({
+          ...SUMMARY,
+          to_process: {
+            ...SUMMARY.to_process,
+            watch_products: { count: 2, run_id: 7, items: [CLASSIFICATION, WATCHED] },
+          },
+        }),
+      ),
+    );
+    renderView();
+
+    const watch = await screen.findByRole("region", { name: "Produits à surveiller" });
+    expect(await within(watch).findByText("Passé de AY à BY")).toBeInTheDocument();
+    expect(within(watch).getByRole("link", { name: WATCHED.product.name })).toHaveAttribute(
+      "href",
+      `/produits/${WATCHED.product.id}`,
+    );
+    expect(within(watch).getByText("AZ")).toBeInTheDocument();
+    expect(within(watch).getByRole("link", { name: /Voir tout/ })).toHaveAttribute(
+      "href",
+      "/classification?surveiller=1",
+    );
   });
 
   it("exports the stock state as a PDF", async () => {

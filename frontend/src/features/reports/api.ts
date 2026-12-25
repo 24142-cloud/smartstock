@@ -16,6 +16,7 @@ export type ReportQuery = {
   category?: string;
   supplier?: string;
   stock_status?: string;
+  abc_class?: string;
   date_from?: string;
   date_to?: string;
   movement_type?: string;
@@ -60,6 +61,7 @@ function request(kind: ReportKind, query: ReportQuery, format: Format, signal?: 
           query: {
             category: query.category,
             supplier: query.supplier,
+            abc_class: query.abc_class,
             date_from: query.date_from,
             date_to: query.date_to,
             format,

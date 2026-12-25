@@ -18,6 +18,8 @@ export type ProductFilters = {
   category?: number[];
   supplier?: number[];
   stock_status?: string;
+  abc_class?: string[];
+  xyz_class?: string[];
   is_active?: boolean;
   ordering?: string;
   page: number;

@@ -15,6 +15,7 @@ import { ErrorState } from "@/components/states/error-state";
 import { StatusBadge, StockStatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ClassCell } from "@/features/analytics/classes";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMovementSheet } from "@/features/movements/movement-sheet";
 import { MovementTypeLabel, signedQuantity } from "@/features/movements/movement-columns";
@@ -557,12 +558,60 @@ function ToProcessCard({ query }: { query: ReturnType<typeof useDashboardSummary
                 </ul>
               )}
             </section>
+            <section aria-label="Produits à surveiller">
+              <GroupHeader
+                title="Produits à surveiller"
+                count={data?.watch_products.count}
+                href="/classification?surveiller=1"
+              />
+              {!data ? (
+                <RowsSkeleton />
+              ) : data.watch_products.run_id === null ? (
+                <p className="flex min-h-12 items-center text-sm text-muted-foreground">
+                  La classification ABC/XYZ n&apos;a pas encore été calculée.
+                </p>
+              ) : data.watch_products.items.length === 0 ? (
+                <p className="flex min-h-12 items-center text-sm text-muted-foreground">
+                  Aucun produit de forte valeur à la demande imprévisible, aucun changement de
+                  classe.
+                </p>
+              ) : (
+                <ul>
+                  {data.watch_products.items.map((item) => (
+                    <li key={item.id} className={ROW}>
+                      <div className="min-w-0 flex-1 leading-tight">
+                        <Link
+                          href={`/produits/${item.product.id}`}
+                          className="block truncate text-sm font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                          title={item.product.name}
+                        >
+                          {item.product.name}
+                        </Link>
+                        <span className="text-xs text-muted-foreground">
+                          {item.class_changed && item.previous_cell
+                            ? `Passé de ${item.previous_cell} à ${item.cell}`
+                            : XYZ_HINT[item.xyz_class]}
+                        </span>
+                      </div>
+                      <ClassCell abc={item.abc_class} xyz={item.xyz_class} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
           </>
         )}
       </CardContent>
     </Card>
   );
 }
+
+/** Why an attention cell is watched, shown under the product name. */
+const XYZ_HINT: Record<string, string> = {
+  X: "Forte valeur",
+  Y: "Forte valeur, demande variable",
+  Z: "Demande très irrégulière",
+};
 
 // ─── Most / least requested products ──────────────────────────────────
 

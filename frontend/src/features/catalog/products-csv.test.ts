@@ -13,10 +13,10 @@ describe("productsToCsv", () => {
 
     expect(csv.startsWith("\ufeff")).toBe(true);
     expect(lines[0]).toBe(
-      "\ufeffRéférence;Produit;Catégorie;Fournisseur;État du stock;Stock;Seuil minimal;Prix unitaire (MRU);Valeur du stock (MRU)",
+      "\ufeffRéférence;Produit;Catégorie;Fournisseur;État du stock;Stock;Seuil minimal;Prix unitaire (MRU);Valeur du stock (MRU);Classe ABC/XYZ",
     );
     expect(lines[1]).toBe(
-      "BOI-00012;Eau minérale 1,5 L (pack de 6);Boissons;Sahel Distribution;Stock faible;14;20;180,00;2520,00",
+      "BOI-00012;Eau minérale 1,5 L (pack de 6);Boissons;Sahel Distribution;Stock faible;14;20;180,00;2520,00;BY",
     );
     // A value with a separator or a quote is quoted, its quotes doubled.
     expect(lines[2]).toContain('HYG-00004;"Savon ""Douceur""; 4 x 100 g";');
@@ -31,7 +31,7 @@ describe("productsToCsv", () => {
     const [, first, second] = csv.split("\r\n");
 
     expect(first).toBe(
-      `'+REF-1;"'=HYPERLINK(""http://exemple.test"";""Voir"")";Boissons;Sahel Distribution;Stock faible;14;20;180,00;2520,00`,
+      `'+REF-1;"'=HYPERLINK(""http://exemple.test"";""Voir"")";Boissons;Sahel Distribution;Stock faible;14;20;180,00;2520,00;BY`,
     );
     expect(second?.startsWith("'@REF-2;'-10 % savon;")).toBe(true);
   });

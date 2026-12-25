@@ -12,6 +12,7 @@ const HEADER = [
   "Seuil minimal",
   "Prix unitaire (MRU)",
   "Valeur du stock (MRU)",
+  "Classe ABC/XYZ",
 ];
 
 /** The product list as a French CSV (see `lib/csv.ts`). */
@@ -28,6 +29,7 @@ export function productsToCsv(products: ProductListItem[]): string {
       String(product.min_threshold),
       decimal(product.unit_price),
       decimal(product.stock_value),
+      product.abc_class && product.xyz_class ? text(product.abc_class + product.xyz_class) : "",
     ]),
   );
 }

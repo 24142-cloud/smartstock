@@ -27,6 +27,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ClassCell } from "@/features/analytics/classes";
+import { ProductClassification } from "@/features/analytics/product-classification";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useMovementSheet } from "@/features/movements/movement-sheet";
 import { ProductMovements, StockLevelCard } from "@/features/movements/product-stock";
@@ -294,6 +296,11 @@ export function ProductDetailView() {
             <OnPage>
               <StockStatusBadge status={product.stock_status} />
             </OnPage>
+            {product.abc_class ? (
+              <OnPage>
+                <ClassCell abc={product.abc_class} xyz={product.xyz_class} />
+              </OnPage>
+            ) : null}
             {!product.is_active ? (
               <OnPage>
                 <StatusBadge tone="neutral">Archivé</StatusBadge>
@@ -318,6 +325,7 @@ export function ProductDetailView() {
         <TabsContent value="apercu" className="flex flex-col gap-6">
           <StockLevelCard product={product} />
           <Informations product={product} />
+          <ProductClassification productId={product.id} />
         </TabsContent>
         <TabsContent value="mouvements">
           <ProductMovements product={product} />

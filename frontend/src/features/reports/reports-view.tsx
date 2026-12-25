@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/page-header";
 import { STOCK_STATUS } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ABC_OPTIONS } from "@/features/analytics/classes";
 import { useCategoryOptions, useProductOptions, useSupplierOptions } from "@/features/catalog/api";
 import { MOVEMENT_TYPES, OUT_REASONS, useMovementAuthors } from "@/features/movements/api";
 import { zonedParts } from "@/lib/format";
@@ -212,21 +213,23 @@ function PerformanceCard() {
   const [period, setPeriod] = useState<Required<Period>>(() => lastDays(90));
   const [categories, setCategories] = useState<string[]>([]);
   const [suppliers, setSuppliers] = useState<string[]>([]);
+  const [classes, setClasses] = useState<string[]>([]);
   const query: ReportQuery = {
     date_from: period.from,
     date_to: period.to,
     category: joined(categories),
     supplier: joined(suppliers),
+    abc_class: joined(classes),
   };
   const defaults = lastDays(90);
   return (
     <ReportCard
       kind="product-performance"
       title="Performance des produits"
-      description="Demande, stock moyen, rotation, couverture et jours de rupture de chaque produit sur la période (90 derniers jours par défaut)."
+      description="Demande, stock moyen, rotation, couverture, jours de rupture et classe ABC/XYZ de chaque produit sur la période (90 derniers jours par défaut)."
       query={query}
       canReset={
-        categories.length + suppliers.length > 0 ||
+        categories.length + suppliers.length + classes.length > 0 ||
         period.from !== defaults.from ||
         period.to !== defaults.to
       }
@@ -234,6 +237,7 @@ function PerformanceCard() {
         setPeriod(lastDays(90));
         setCategories([]);
         setSuppliers([]);
+        setClasses([]);
       }}
       filters={
         <>
@@ -255,6 +259,12 @@ function PerformanceCard() {
             options={options.suppliers}
             selected={suppliers}
             onSelectedChange={setSuppliers}
+          />
+          <DataTableFacetedFilter
+            title="Classe ABC"
+            options={ABC_OPTIONS}
+            selected={classes}
+            onSelectedChange={setClasses}
           />
         </>
       }

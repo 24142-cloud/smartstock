@@ -17,6 +17,7 @@ import { EmptyState } from "@/components/states/empty-state";
 import { STOCK_STATUS, StockStatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { ABC_OPTIONS, ClassCell, XYZ_OPTIONS } from "@/features/analytics/classes";
 import { idsFrom, useTableUrlState } from "@/hooks/use-table-url-state";
 import { messageOf } from "@/lib/api/client";
 import { downloadFile } from "@/lib/csv";
@@ -62,6 +63,8 @@ export function ProductsView() {
   const categoryIds = state.getAll("categorie");
   const supplierIds = state.getAll("fournisseur");
   const statuses = state.getAll("etat");
+  const abcClasses = state.getAll("abc");
+  const xyzClasses = state.getAll("xyz");
   const archived = state.params.get("archives") === "1";
 
   const filters: ProductFilters = {
@@ -69,6 +72,8 @@ export function ProductsView() {
     category: idsFrom(categoryIds),
     supplier: idsFrom(supplierIds),
     stock_status: statuses.length > 0 ? statuses.join(",") : undefined,
+    abc_class: abcClasses.length > 0 ? abcClasses : undefined,
+    xyz_class: xyzClasses.length > 0 ? xyzClasses : undefined,
     is_active: archived ? false : undefined,
     ordering: state.ordering,
     page: state.page,
@@ -115,6 +120,24 @@ export function ProductsView() {
         state.setAll(
           "etat",
           statuses.filter((status) => status !== value),
+        ),
+    })),
+    ...abcClasses.map((value) => ({
+      id: `abc-${value}`,
+      label: `Classe ${value}`,
+      onRemove: () =>
+        state.setAll(
+          "abc",
+          abcClasses.filter((other) => other !== value),
+        ),
+    })),
+    ...xyzClasses.map((value) => ({
+      id: `xyz-${value}`,
+      label: `Classe ${value}`,
+      onRemove: () =>
+        state.setAll(
+          "xyz",
+          xyzClasses.filter((other) => other !== value),
         ),
     })),
     ...(archived
@@ -227,6 +250,13 @@ export function ProductsView() {
         header: ({ column }) => <DataTableColumnHeader column={column} title="Valeur" />,
         cell: ({ row }) => formatWholeCurrency(row.original.stock_value),
         meta: { label: "Valeur du stock", align: "right", priority: "low" },
+      },
+      {
+        id: "class",
+        header: "Classe",
+        enableSorting: false,
+        cell: ({ row }) => <ClassCell abc={row.original.abc_class} xyz={row.original.xyz_class} />,
+        meta: { label: "Classe ABC/XYZ", className: "w-20" },
       },
       {
         id: "actions",
@@ -366,6 +396,18 @@ export function ProductsView() {
                   options={STATUS_OPTIONS}
                   selected={statuses}
                   onSelectedChange={(values) => state.setAll("etat", values)}
+                />
+                <DataTableFacetedFilter
+                  title="Classe ABC"
+                  options={ABC_OPTIONS}
+                  selected={abcClasses}
+                  onSelectedChange={(values) => state.setAll("abc", values)}
+                />
+                <DataTableFacetedFilter
+                  title="Classe XYZ"
+                  options={XYZ_OPTIONS}
+                  selected={xyzClasses}
+                  onSelectedChange={(values) => state.setAll("xyz", values)}
                 />
                 <Button
                   variant={archived ? "secondary" : "outline"}
