@@ -73,3 +73,11 @@ Each item: what to change, where, and why it matters to the user.
   pass (`features/reports/report-preview.tsx`).
 - [ ] **Journal row click** — open the entry sheet by clicking anywhere on the row, not only on
   « Détails » (`components/data-table/data-table.tsx` has no row action yet).
+- [ ] **Non-breaking spaces in analytics sentences** — « (CV ≤ 0,50) » can wrap after « ≤ » in
+  the run sheet and the « Lecture de la matrice » panel; use U+00A0 around the comparison
+  signs in `services/abc_xyz.py` explanations.
+- [ ] **Command-line runs** — a run launched by `run_all_analytics` (the seed) shows
+  « Planifiée » like the nightly run; consider « Ligne de commande » if the API exposes the
+  origin.
+- [ ] **Matrix cell hover** — an empty cell (0 produit) looks clickable like the others;
+  consider a lighter look for empty cells (`features/analytics/classification-view.tsx`).

@@ -417,3 +417,20 @@ Add one line per important decision: `YYYY-MM-DD — decision — why`.
 - 2026-12-24 — `pypdfium2` (dev only) reads the PDFs in tests and renders their pages to PNG.
 - 2026-12-24 — E2E runs with `reducedMotion: "reduce"` (transitions and animations off) —
   axe read a dark-mode color mid-transition once (4.47:1); the checks are now deterministic.
+- 2026-12-25 — An analytics run is chained through its `AnalyticsRun` record: one Celery task
+  per step (`execute_run`, acks late, 4 / 5 min limits), each step deletes then rewrites its
+  own rows, a run still active after 30 min is marked failed before a new trigger — small,
+  idempotent, resumable steps on any broker. Only `ABC_XYZ` and `ALL` can be launched until
+  the other modules exist; a failed run stores a generic French error, the details go to
+  the logs (every role can read a run).
+- 2026-12-25 — ABC/XYZ period = the last N complete months (12 by default, `as_of` parameter;
+  the seed uses its end date); the first product is always A and a product without value is
+  C; XYZ ignores the months before a product's creation; the demand profile
+  (Syntetos–Boylan) uses weekly demand — a partial month or a new product must not look
+  irregular, and ADI needs a finer grain than months.
+- 2026-12-25 — `CLASS_CHANGE` alert when A is the class before or after (an open alert is
+  refreshed); products and the product report carry the latest class (Subquery);
+  « Produits à surveiller » = class changes first, then AY / AZ / BZ by value; runs carry
+  `summary_text` / `explanations` written by the API — one source for every French sentence.
+- 2026-12-25 — E2E suite gets its own Celery worker (`worker-e2e`, solo pool; a background
+  worker in CI) — the « launch → Terminée » test goes through the real queue and polling.
