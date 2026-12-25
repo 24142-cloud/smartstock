@@ -129,3 +129,23 @@ export async function createCatalog(request: APIRequestContext, baseURL: string,
 export function uniqueTag(): string {
   return `${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`.toUpperCase();
 }
+
+/**
+ * Makes sure the E2E database has a finished ABC/XYZ classification (launched as the admin
+ * of `request` when there is none yet; a run already active answers 409 and is waited for).
+ */
+export async function ensureClassification(request: APIRequestContext, baseURL: string) {
+  const matrix = async () =>
+    (await (await request.get("/api/backend/analytics/classifications/matrix")).json()) as {
+      run_id: number | null;
+    };
+  if ((await matrix()).run_id !== null) return;
+  const response = await request.post("/api/backend/analytics/runs", {
+    data: { module: "ABC_XYZ" },
+    headers: { Origin: new URL(baseURL).origin },
+  });
+  expect([202, 409], await response.text()).toContain(response.status());
+  await expect
+    .poll(async () => (await matrix()).run_id, { timeout: 90_000, intervals: [1_000] })
+    .not.toBeNull();
+}

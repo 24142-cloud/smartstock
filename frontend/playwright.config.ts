@@ -60,8 +60,9 @@ export default defineConfig({
     ...(startOwnApi
       ? [
           {
-            // Creates and migrates smartstock_e2e if needed, then serves it on :8001.
-            command: "docker compose --profile e2e up backend-e2e",
+            // Creates and migrates smartstock_e2e if needed, serves it on :8001, and starts
+            // the Celery worker that runs the analytics launched by the tests.
+            command: "docker compose --profile e2e up backend-e2e worker-e2e",
             cwd: "..",
             url: `${apiURL}/api/v1/health/`,
             reuseExistingServer: true,

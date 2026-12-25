@@ -1,6 +1,7 @@
 import {
   apiCreate,
   createCatalog,
+  ensureClassification,
   expect,
   expectAccessible,
   STORAGE,
@@ -140,6 +141,31 @@ for (const theme of ["light", "dark"] as const) {
           .first()
           .click();
         await expect(page.getByRole("dialog").getByText("Changements")).toBeVisible();
+        await expectAccessible(page, "[role=dialog]");
+      });
+
+      test("/classification, avec une cellule choisie", async ({ page }) => {
+        test.setTimeout(120_000);
+        await ensureClassification(page.request, test.info().project.use.baseURL!);
+        await page.goto("/classification?cellule=CZ");
+        await expect(page.getByRole("heading", { name: /Cellule/ })).toBeVisible();
+        await expect(page.getByRole("table", { name: "Produits classés" })).toBeVisible();
+        await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+        await expectAccessible(page);
+      });
+
+      test("/analyses et une exécution", async ({ page }) => {
+        test.setTimeout(120_000);
+        await ensureClassification(page.request, test.info().project.use.baseURL!);
+        await page.goto("/analyses");
+        await expect(page.getByRole("heading", { level: 1, name: "Analyses" })).toBeVisible();
+        await expect(page.getByRole("row").nth(1)).toBeVisible();
+        await expectAccessible(page);
+        await page
+          .getByRole("button", { name: /^Détails : / })
+          .first()
+          .click();
+        await expect(page.getByRole("dialog").getByText("Lancée par")).toBeVisible();
         await expectAccessible(page, "[role=dialog]");
       });
 

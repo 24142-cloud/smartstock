@@ -126,8 +126,11 @@ test.describe("administrateur", () => {
     const file = await download;
     expect(file.suggestedFilename()).toMatch(/^produits-\d{4}-\d{2}-\d{2}\.csv$/);
     const csv = await readFile((await file.path())!, "utf8");
-    expect(csv.split("\r\n")[1]).toBe(
-      `BOI-${tag};Eau minérale 1,5 L ${tag};Boissons ${tag};Sahel Distribution ${tag};Rupture;0;20;180,00;0,00`,
+    // The class is empty until a classification runs (another test may run one: CZ).
+    expect(csv.split("\r\n")[1]).toMatch(
+      new RegExp(
+        `^BOI-${tag};Eau minérale 1,5 L ${tag};Boissons ${tag};Sahel Distribution ${tag};Rupture;0;20;180,00;0,00;(CZ)?$`,
+      ),
     );
     expect(problems).toEqual([]);
   });

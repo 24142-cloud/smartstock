@@ -70,11 +70,11 @@ services:
 
   # The API of the Playwright suite, on its own database and Redis databases: the E2E
   # tests never write into the development data. Started by `npm run test:e2e`
-  # (docker compose --profile e2e up backend-e2e), on http://localhost:8001.
+  # (docker compose --profile e2e up backend-e2e worker-e2e), on http://localhost:8001.
   backend-e2e:
     <<: *backend
     profiles: ["e2e"]
-    environment:
+    environment: &e2e-environment
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}_e2e
       REDIS_URL: redis://redis:6379/2
       CACHE_URL: redis://redis:6379/3
@@ -93,6 +93,22 @@ services:
       timeout: 5s
       retries: 10
       start_period: 30s
+
+  # Runs the analytics launched during the E2E suite (same database and broker as
+  # backend-e2e); one process, so it stays light next to the development stack.
+  worker-e2e:
+    <<: *backend
+    profiles: ["e2e"]
+    environment: *e2e-environment
+    command: ["celery", "-A", "config", "worker", "--loglevel=INFO", "--pool=solo"]
+    depends_on:
+      redis:
+        condition: service_healthy
+      backend-e2e:
+        condition: service_healthy
+    restart: "no"
+    healthcheck:
+      disable: true
 
   worker:
     <<: *backend
