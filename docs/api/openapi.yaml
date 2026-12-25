@@ -2899,7 +2899,8 @@ paths:
       description: 'Par produit actif sur la période (défaut : 90 derniers jours,
         au plus 3 ans) : demande (unités, valeur), stock moyen, rotation, couverture,
         jours de rupture et classes ABC/XYZ de la dernière classification (filtre
-        `abc_class`). La précision des prévisions s''ajoute avec le module de prévision.'
+        `abc_class`) et précision des prévisions (1 − WAPE) des semaines écoulées
+        de la période.'
       summary: 'Rapport : performance des produits'
       parameters:
       - in: query
@@ -4580,6 +4581,71 @@ components:
       - name
       - reference
       - unit_price
+    DashboardForecast:
+      type: object
+      properties:
+        run_id:
+          type: integer
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        weeks:
+          type: integer
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        expected_qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        expected_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        last_weeks_qty:
+          type: integer
+        last_weeks_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        change_pct:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,4})?$
+          nullable: true
+        accuracy:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,4})?$
+          nullable: true
+        naive_accuracy:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,4})?$
+          nullable: true
+        stockout_risk_count:
+          type: integer
+        explanation:
+          type: string
+      required:
+      - accuracy
+      - change_pct
+      - expected_qty
+      - expected_value
+      - explanation
+      - finished_at
+      - last_weeks_qty
+      - last_weeks_value
+      - naive_accuracy
+      - period_end
+      - period_start
+      - run_id
+      - stockout_risk_count
+      - weeks
     DashboardKpis:
       type: object
       properties:
@@ -4642,15 +4708,30 @@ components:
           $ref: '#/components/schemas/DashboardKpis'
         to_process:
           $ref: '#/components/schemas/ToProcess'
+        forecast_summary:
+          allOf:
+          - $ref: '#/components/schemas/DashboardForecast'
+          nullable: true
+          description: Prévisions des 4 prochaines semaines ; `null` avant la première
+            prévision.
         recent_movements:
           type: array
           items:
             $ref: '#/components/schemas/Movement'
       required:
+      - forecast_summary
       - generated_at
       - kpis
       - recent_movements
       - to_process
+    DeliverySourceEnum:
+      enum:
+      - ORDER
+      - LEAD_TIME
+      type: string
+      description: |-
+        * `ORDER` - Commande en cours
+        * `LEAD_TIME` - Délai d'une commande du jour
     DemandProfileEnum:
       enum:
       - SMOOTH
@@ -7492,6 +7573,67 @@ components:
         * `ok` - En stock
         * `low` - Stock faible
         * `out` - Rupture
+    StockoutRisk:
+      type: object
+      properties:
+        product:
+          $ref: '#/components/schemas/ProductRef'
+        quantity:
+          type: integer
+          description: Stock actuel.
+        stockout_date:
+          type: string
+          format: date
+          description: Jour où le stock serait épuisé.
+        days_left:
+          type: integer
+        next_delivery_date:
+          type: string
+          format: date
+        delivery_source:
+          $ref: '#/components/schemas/DeliverySourceEnum'
+        order_id:
+          type: integer
+          nullable: true
+        order_number:
+          type: string
+          nullable: true
+        expected_demand:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          description: Demande prévue jusqu'à la livraison.
+        explanation:
+          type: string
+      required:
+      - days_left
+      - delivery_source
+      - expected_demand
+      - explanation
+      - next_delivery_date
+      - order_id
+      - order_number
+      - product
+      - quantity
+      - stockout_date
+    StockoutRisksGroup:
+      type: object
+      properties:
+        count:
+          type: integer
+        run_id:
+          type: integer
+          nullable: true
+          description: Prévision utilisée (`null` avant la première).
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockoutRisk'
+          description: Les 5 premiers, la rupture la plus proche d'abord.
+      required:
+      - count
+      - items
+      - run_id
     Supplier:
       type: object
       description: |-
@@ -7853,9 +7995,15 @@ components:
           - $ref: '#/components/schemas/WatchProductsGroup'
           description: 'Produits à surveiller : forte valeur et demande peu prévisible
             (AY, AZ, BZ) ou classe changée à la dernière classification.'
+        stockout_risks:
+          allOf:
+          - $ref: '#/components/schemas/StockoutRisksGroup'
+          description: Produits dont le stock devrait s'épuiser avant la prochaine
+            livraison (commande en cours, sinon une commande passée aujourd'hui).
       required:
       - due_orders
       - open_alerts
+      - stockout_risks
       - watch_products
     TokenPair:
       type: object

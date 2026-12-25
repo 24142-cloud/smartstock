@@ -80,8 +80,10 @@ def summary(now: datetime | None = None) -> dict[str, Any]:
     alerts, stock-outs first; open orders due today or late) and the latest operations.
 
     « Produits à surveiller » = cells AY, AZ, BZ and the class changes of the latest
-    ABC/XYZ classification. Recommendations, high-risk anomalies and the forecast summary
-    join it with their analytics modules.
+    ABC/XYZ classification; « Risque de rupture » = products whose stock should run out
+    before their next delivery, by the latest forecast; ``forecast_summary`` = the next
+    4 weeks against the last 4. Recommendations and high-risk anomalies join it with
+    their analytics modules.
     """
     now = now or timezone.now()
     today = timezone.localdate(now)
@@ -156,11 +158,26 @@ def summary(now: datetime | None = None) -> dict[str, Any]:
                 "items": list(due_orders.order_by("expected_at", "ordered_at")[:TO_PROCESS_ITEMS]),
             },
             "watch_products": watch_products(),
+            "stockout_risks": _stockout_risks(today),
         },
+        "forecast_summary": _forecast_summary(today),
         "recent_movements": list(
             movement_list().order_by("-occurred_at", "-id")[:RECENT_MOVEMENTS]
         ),
     }
+
+
+def _stockout_risks(today: date) -> dict[str, Any]:
+    from apps.analytics import selectors as analytics
+
+    risks = analytics.stockout_risks(today)
+    return {**risks, "items": risks["items"][:TO_PROCESS_ITEMS]}
+
+
+def _forecast_summary(today: date) -> dict[str, Any] | None:
+    from apps.analytics import selectors as analytics
+
+    return analytics.dashboard_forecast(today)
 
 
 def watch_products() -> dict[str, Any]:

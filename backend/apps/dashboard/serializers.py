@@ -10,6 +10,7 @@ from apps.inventory.serializers import (
     AlertProductSerializer,
     AlertSerializer,
     MovementSerializer,
+    ProductRefSerializer,
     PurchaseOrderSerializer,
 )
 
@@ -80,6 +81,34 @@ class WatchProductsGroupSerializer(serializers.Serializer):
     )
 
 
+class StockoutRiskSerializer(serializers.Serializer):
+    product = ProductRefSerializer()
+    quantity = serializers.IntegerField(help_text="Stock actuel.")
+    stockout_date = serializers.DateField(help_text="Jour où le stock serait épuisé.")
+    days_left = serializers.IntegerField()
+    next_delivery_date = serializers.DateField()
+    delivery_source = serializers.ChoiceField(
+        choices=[("ORDER", "Commande en cours"), ("LEAD_TIME", "Délai d'une commande du jour")]
+    )
+    order_id = serializers.IntegerField(allow_null=True)
+    order_number = serializers.CharField(allow_null=True)
+    expected_demand = serializers.DecimalField(
+        max_digits=14, decimal_places=2, help_text="Demande prévue jusqu'à la livraison."
+    )
+    explanation = serializers.CharField()
+
+
+class StockoutRisksGroupSerializer(serializers.Serializer):
+    count = serializers.IntegerField()
+    run_id = serializers.IntegerField(
+        allow_null=True, help_text="Prévision utilisée (`null` avant la première)."
+    )
+    items = StockoutRiskSerializer(
+        many=True,
+        help_text=f"Les {TO_PROCESS_ITEMS} premiers, la rupture la plus proche d'abord.",
+    )
+
+
 class ToProcessSerializer(serializers.Serializer):
     open_alerts = OpenAlertsGroupSerializer()
     due_orders = DueOrdersGroupSerializer()
@@ -87,12 +116,37 @@ class ToProcessSerializer(serializers.Serializer):
         help_text="Produits à surveiller : forte valeur et demande peu prévisible (AY, AZ, BZ) "
         "ou classe changée à la dernière classification."
     )
+    stockout_risks = StockoutRisksGroupSerializer(
+        help_text="Produits dont le stock devrait s'épuiser avant la prochaine livraison "
+        "(commande en cours, sinon une commande passée aujourd'hui)."
+    )
+
+
+class DashboardForecastSerializer(serializers.Serializer):
+    run_id = serializers.IntegerField()
+    finished_at = serializers.DateTimeField(allow_null=True)
+    weeks = serializers.IntegerField()
+    period_start = serializers.DateField()
+    period_end = serializers.DateField()
+    expected_qty = serializers.DecimalField(max_digits=16, decimal_places=2)
+    expected_value = serializers.DecimalField(max_digits=16, decimal_places=2)
+    last_weeks_qty = serializers.IntegerField()
+    last_weeks_value = serializers.DecimalField(max_digits=16, decimal_places=2)
+    change_pct = serializers.DecimalField(max_digits=10, decimal_places=4, allow_null=True)
+    accuracy = serializers.DecimalField(max_digits=6, decimal_places=4, allow_null=True)
+    naive_accuracy = serializers.DecimalField(max_digits=6, decimal_places=4, allow_null=True)
+    stockout_risk_count = serializers.IntegerField()
+    explanation = serializers.CharField()
 
 
 class DashboardSummarySerializer(serializers.Serializer):
     generated_at = serializers.DateTimeField()
     kpis = DashboardKpisSerializer()
     to_process = ToProcessSerializer()
+    forecast_summary = DashboardForecastSerializer(
+        allow_null=True,
+        help_text="Prévisions des 4 prochaines semaines ; `null` avant la première prévision.",
+    )
     recent_movements = MovementSerializer(many=True)
 
 

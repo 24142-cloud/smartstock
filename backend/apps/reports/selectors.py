@@ -289,6 +289,7 @@ PERFORMANCE_COLUMNS = [
     Column("cover_days", "Couverture (jours)", Kind.INT, weight=1.1),
     Column("stockout_days", "Jours de rupture", Kind.INT, weight=1.1),
     Column("abc_xyz", "Classe", Kind.CODE, weight=0.8),
+    Column("forecast_accuracy", "Précision prévision", Kind.PERCENT, weight=1.1),
 ]
 
 
@@ -382,6 +383,9 @@ def product_performance(
         if is_demand:
             weekly[window.of(day)] += quantity * prices[product_id]
 
+    from apps.analytics.selectors import realized_in_period
+
+    accuracies = realized_in_period([product.pk for product in products], date_from, date_to)
     rows: list[dict[str, Any]] = []
     for product in products:
         walk = _walk(product, moves[product.pk], date_from, date_to)
@@ -404,6 +408,7 @@ def product_performance(
                 "abc_xyz": f"{product.abc_class}{product.xyz_class}"  # pyright: ignore[reportAttributeAccessIssue]
                 if product.abc_class  # pyright: ignore[reportAttributeAccessIssue]
                 else None,
+                "forecast_accuracy": accuracies.get(product.pk),
             }
         )
     rows.sort(key=lambda row: (-row["demand_value"], fr.sort_key(row["name"])))
@@ -449,8 +454,8 @@ def product_performance(
         **_header(
             "performance-des-produits",
             "Performance des produits",
-            "Demande, rotation, couverture, jours de rupture et classe ABC/XYZ de chaque "
-            "produit actif sur la période.",
+            "Demande, rotation, couverture, jours de rupture, classe ABC/XYZ et précision des "
+            "prévisions de chaque produit actif sur la période.",
         ),
         period=(date_from, date_to),
         filters=filters,
@@ -499,6 +504,9 @@ def product_performance(
             "Jours de rupture : jours où le stock a été nul à un moment de la journée.",
             "Classe : classification ABC/XYZ la plus récente (A = forte valeur consommée, "
             "X = demande régulière) ; vide pour un produit pas encore classé.",
+            "Précision prévision : 1 − WAPE (Σ |prévu − réel| ÷ Σ réel) des prévisions des "
+            "semaines de la période déjà écoulées, la plus récente pour chaque semaine ; vide "
+            "sans prévision passée.",
         ],
     )
 

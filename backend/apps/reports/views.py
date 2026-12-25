@@ -143,8 +143,8 @@ class ProductPerformanceReportView(ReportView):
         "Rapport : performance des produits",
         "Par produit actif sur la période (défaut : 90 derniers jours, au plus 3 ans) : "
         "demande (unités, valeur), stock moyen, rotation, couverture, jours de rupture et "
-        "classes ABC/XYZ de la dernière classification (filtre `abc_class`). La précision "
-        "des prévisions s'ajoute avec le module de prévision.",
+        "classes ABC/XYZ de la dernière classification (filtre `abc_class`) et précision des "
+        "prévisions (1 − WAPE) des semaines écoulées de la période.",
         ProductPerformanceQuerySerializer,
     )
     def get(self, request: Request) -> Response:

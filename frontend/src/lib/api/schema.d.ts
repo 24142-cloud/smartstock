@@ -839,7 +839,7 @@ export interface paths {
         };
         /**
          * Rapport : performance des produits
-         * @description Par produit actif sur la période (défaut : 90 derniers jours, au plus 3 ans) : demande (unités, valeur), stock moyen, rotation, couverture, jours de rupture et classes ABC/XYZ de la dernière classification (filtre `abc_class`). La précision des prévisions s'ajoute avec le module de prévision.
+         * @description Par produit actif sur la période (défaut : 90 derniers jours, au plus 3 ans) : demande (unités, valeur), stock moyen, rotation, couverture, jours de rupture et classes ABC/XYZ de la dernière classification (filtre `abc_class`) et précision des prévisions (1 − WAPE) des semaines écoulées de la période.
          */
         get: operations["reports_product_performance_retrieve"];
         put?: never;
@@ -1411,6 +1411,31 @@ export interface components {
              */
             readonly unit_price: string;
         };
+        DashboardForecast: {
+            run_id: number;
+            /** Format: date-time */
+            finished_at: string | null;
+            weeks: number;
+            /** Format: date */
+            period_start: string;
+            /** Format: date */
+            period_end: string;
+            /** Format: decimal */
+            expected_qty: string;
+            /** Format: decimal */
+            expected_value: string;
+            last_weeks_qty: number;
+            /** Format: decimal */
+            last_weeks_value: string;
+            /** Format: decimal */
+            change_pct: string | null;
+            /** Format: decimal */
+            accuracy: string | null;
+            /** Format: decimal */
+            naive_accuracy: string | null;
+            stockout_risk_count: number;
+            explanation: string;
+        };
         DashboardKpis: {
             active_products: number;
             /** @description Produits actifs créés depuis le 1er du mois. */
@@ -1442,8 +1467,16 @@ export interface components {
             generated_at: string;
             kpis: components["schemas"]["DashboardKpis"];
             to_process: components["schemas"]["ToProcess"];
+            /** @description Prévisions des 4 prochaines semaines ; `null` avant la première prévision. */
+            forecast_summary: components["schemas"]["DashboardForecast"] | null;
             recent_movements: components["schemas"]["Movement"][];
         };
+        /**
+         * @description * `ORDER` - Commande en cours
+         *     * `LEAD_TIME` - Délai d'une commande du jour
+         * @enum {string}
+         */
+        DeliverySourceEnum: "ORDER" | "LEAD_TIME";
         /**
          * @description * `SMOOTH` - Régulière
          *     * `ERRATIC` - Erratique
@@ -2796,6 +2829,35 @@ export interface components {
          * @enum {string}
          */
         StockStatusEnum: "ok" | "low" | "out";
+        StockoutRisk: {
+            product: components["schemas"]["ProductRef"];
+            /** @description Stock actuel. */
+            quantity: number;
+            /**
+             * Format: date
+             * @description Jour où le stock serait épuisé.
+             */
+            stockout_date: string;
+            days_left: number;
+            /** Format: date */
+            next_delivery_date: string;
+            delivery_source: components["schemas"]["DeliverySourceEnum"];
+            order_id: number | null;
+            order_number: string | null;
+            /**
+             * Format: decimal
+             * @description Demande prévue jusqu'à la livraison.
+             */
+            expected_demand: string;
+            explanation: string;
+        };
+        StockoutRisksGroup: {
+            count: number;
+            /** @description Prévision utilisée (`null` avant la première). */
+            run_id: number | null;
+            /** @description Les 5 premiers, la rupture la plus proche d'abord. */
+            items: components["schemas"]["StockoutRisk"][];
+        };
         /**
          * @description Fournisseur (``Supplier``) ; ``product_count`` = produits actifs fournis,
          *     ``pending_orders_count`` = commandes en cours.
@@ -3012,6 +3074,8 @@ export interface components {
             due_orders: components["schemas"]["DueOrdersGroup"];
             /** @description Produits à surveiller : forte valeur et demande peu prévisible (AY, AZ, BZ) ou classe changée à la dernière classification. */
             watch_products: components["schemas"]["WatchProductsGroup"];
+            /** @description Produits dont le stock devrait s'épuiser avant la prochaine livraison (commande en cours, sinon une commande passée aujourd'hui). */
+            stockout_risks: components["schemas"]["StockoutRisksGroup"];
         };
         TokenPair: {
             access: string;
