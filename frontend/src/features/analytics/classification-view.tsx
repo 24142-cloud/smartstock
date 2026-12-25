@@ -107,7 +107,9 @@ function MatrixCellButton({
       <span className="flex w-full flex-wrap items-center justify-between gap-1.5">
         {/* Space text nodes between the parts: the name is built from the DOM. */}
         <span>
-          <span className="sr-only">Classe</span> <ClassBadge value={key} className="bg-card" />
+          <span className="sr-only">Classe</span>{" "}
+          {/* On the card color in both themes: its tint over a strong cell is too faint. */}
+          <ClassBadge value={key} className="bg-card dark:bg-card" />
         </span>{" "}
         {cell.needs_attention ? <StatusBadge tone="warning">À surveiller</StatusBadge> : null}
       </span>{" "}
