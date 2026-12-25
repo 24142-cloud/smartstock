@@ -18,7 +18,7 @@ describe("navigation by role", () => {
   it("lists only the pages that exist (no dead link)", () => {
     const stock = ["Produits", "Catégories", "Mouvements", "Alertes", "Fournisseurs", "Commandes"];
     const pilotage = ["Tableau de bord", "Rapports"];
-    const intelligence = ["Classification ABC/XYZ", "Analyses"];
+    const intelligence = ["Prévisions", "Classification ABC/XYZ", "Analyses"];
     expect(titles("ADMIN")).toEqual([
       ...pilotage,
       ...stock,

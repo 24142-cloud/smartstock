@@ -96,6 +96,17 @@ describe("AnalysesView", () => {
     expect(screen.getByRole("status")).toHaveTextContent("en attente");
   });
 
+  it("lets an administrateur launch the forecasts alone", async () => {
+    const user = userEvent.setup();
+    renderAs(ADMIN);
+
+    const button = await screen.findByRole("button", { name: "Prévisions seules" });
+    await waitFor(() => expect(button).toBeEnabled());
+    await user.click(button);
+
+    await waitFor(() => expect(posted).toEqual([{ module: "FORECAST" }]));
+  });
+
   it("shows the API message when a launch is refused", async () => {
     server.use(
       http.post(`${API}/analytics/runs`, () =>

@@ -19,6 +19,7 @@ import { formatDuration, RunStatusBadge, triggeredByLabel } from "./runs";
 /** Where the results of a module are shown. */
 const RESULT_PAGES: Partial<Record<string, { href: string; label: string }>> = {
   ABC_XYZ: { href: "/classification", label: "Voir la classification" },
+  FORECAST: { href: "/previsions", label: "Voir les prévisions" },
 };
 
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {

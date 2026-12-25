@@ -130,8 +130,8 @@ export const PRODUCTS: SampleProduct[] = ROWS.map(
 export const FORECAST: ForecastPoint[] = (() => {
   const history = [212, 198, 226, 241, 219, 205, 248, 262, 239, 251, 270, 258];
   const forecast = [
-    { predicted: 266, lower: 238, upper: 294, actual: 271 },
-    { predicted: 272, lower: 241, upper: 303, actual: 259 },
+    { predicted: 266, lower: 238, upper: 294, actual: 271, compare: true },
+    { predicted: 272, lower: 241, upper: 303, actual: 259, compare: true },
     { predicted: 279, lower: 244, upper: 314, actual: null },
     { predicted: 284, lower: 246, upper: 322, actual: null },
   ];

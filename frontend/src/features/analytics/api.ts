@@ -12,7 +12,11 @@ export type MatrixCell = Schemas["MatrixCell"];
 export type Pareto = Schemas["Pareto"];
 
 /** Modules an administrateur can launch today (the others come with their phase). */
-export const LAUNCHABLE_MODULES = ["ALL", "ABC_XYZ"] as const satisfies readonly RunModule[];
+export const LAUNCHABLE_MODULES = [
+  "ALL",
+  "ABC_XYZ",
+  "FORECAST",
+] as const satisfies readonly RunModule[];
 export type LaunchableModule = (typeof LAUNCHABLE_MODULES)[number];
 
 export const RUN_MODULES: Record<RunModule, string> = {

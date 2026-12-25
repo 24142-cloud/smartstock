@@ -30,6 +30,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ClassCell } from "@/features/analytics/classes";
 import { ProductClassification } from "@/features/analytics/product-classification";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ProductForecastContent } from "@/features/forecasts/product-forecast";
 import { useMovementSheet } from "@/features/movements/movement-sheet";
 import { ProductMovements, StockLevelCard } from "@/features/movements/product-stock";
 import { useLeadTimeStats } from "@/features/orders/api";
@@ -186,6 +187,7 @@ function Informations({ product }: { product: ProductDetail }) {
 const TABS = {
   apercu: "Vue d'ensemble",
   mouvements: "Mouvements",
+  previsions: "Prévisions",
   commandes: "Commandes",
 } as const;
 type Tab = keyof typeof TABS;
@@ -329,6 +331,9 @@ export function ProductDetailView() {
         </TabsContent>
         <TabsContent value="mouvements">
           <ProductMovements product={product} />
+        </TabsContent>
+        <TabsContent value="previsions">
+          <ProductForecastContent productId={product.id} />
         </TabsContent>
         <TabsContent value="commandes">
           <ProductOrders product={product} />

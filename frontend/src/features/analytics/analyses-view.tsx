@@ -35,7 +35,7 @@ import { RunSheet } from "./run-sheet";
 import { formatDuration, RunStatusBadge, triggeredByLabel } from "./runs";
 
 const SORTABLE: Record<string, string> = { created_at: "created_at" };
-const MODULE_OPTIONS = (["ALL", "ABC_XYZ"] as const).map((value) => ({
+const MODULE_OPTIONS = (["ALL", "ABC_XYZ", "FORECAST"] as const).map((value) => ({
   value,
   label: RUN_MODULES[value],
 }));
@@ -256,6 +256,9 @@ export function AnalysesView() {
     <>
       <Button variant="outline" disabled={busy} onClick={() => launch("ABC_XYZ")}>
         Classification ABC/XYZ seule
+      </Button>
+      <Button variant="outline" disabled={busy} onClick={() => launch("FORECAST")}>
+        Prévisions seules
       </Button>
       <Button disabled={busy} onClick={() => launch("ALL")}>
         {trigger.isPending ? (

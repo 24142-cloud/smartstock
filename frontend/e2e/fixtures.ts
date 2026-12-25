@@ -149,3 +149,33 @@ export async function ensureClassification(request: APIRequestContext, baseURL: 
     .poll(async () => (await matrix()).run_id, { timeout: 90_000, intervals: [1_000] })
     .not.toBeNull();
 }
+
+/**
+ * Makes sure the latest forecast run has forecast products (the E2E database may start
+ * without any run, or with one made before its sales history existed).
+ */
+export async function ensureForecasts(request: APIRequestContext, baseURL: string) {
+  const summary = async () =>
+    (await (await request.get("/api/backend/analytics/forecasts/summary")).json()) as {
+      run_id: number | null;
+      products: number;
+    };
+  if ((await summary()).products > 0) return;
+  const response = await request.post("/api/backend/analytics/runs", {
+    data: { module: "FORECAST" },
+    headers: { Origin: new URL(baseURL).origin },
+  });
+  expect([202, 409], await response.text()).toContain(response.status());
+  await expect
+    .poll(async () => (await summary()).products, { timeout: 150_000, intervals: [2_000] })
+    .toBeGreaterThan(0);
+}
+
+/** The id of a product that has a forecast in the latest run. */
+export async function forecastProductId(request: APIRequestContext): Promise<number> {
+  const response = await request.get("/api/backend/analytics/forecasts/overview?page_size=1");
+  const body = (await response.json()) as { results: { product: { id: number } }[] };
+  const first = body.results[0];
+  expect(first, "aucune prévision").toBeDefined();
+  return first!.product.id;
+}

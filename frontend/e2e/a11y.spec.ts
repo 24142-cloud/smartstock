@@ -2,8 +2,10 @@ import {
   apiCreate,
   createCatalog,
   ensureClassification,
+  ensureForecasts,
   expect,
   expectAccessible,
+  forecastProductId,
   STORAGE,
   test,
   uniqueTag,
@@ -152,6 +154,24 @@ for (const theme of ["light", "dark"] as const) {
         await expect(page.getByRole("table", { name: "Produits classés" })).toBeVisible();
         await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
         await expectAccessible(page);
+      });
+
+      test("/previsions et la prévision d'un produit", async ({ page }) => {
+        test.setTimeout(180_000);
+        await ensureForecasts(page.request, test.info().project.use.baseURL!);
+        await page.goto("/previsions");
+        await expect(page.getByRole("heading", { level: 1, name: "Prévisions" })).toBeVisible();
+        await expect(page.getByRole("table", { name: "Prévisions par produit" })).toBeVisible();
+        await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+        await expectAccessible(page);
+
+        const id = await forecastProductId(page.request);
+        for (const path of [`/previsions/${id}`, `/produits/${id}?onglet=previsions`]) {
+          await page.goto(path);
+          await expect(page.getByText("Modèles comparés")).toBeVisible();
+          await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+          await expectAccessible(page);
+        }
       });
 
       test("/analyses et une exécution", async ({ page }) => {

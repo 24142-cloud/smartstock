@@ -62,6 +62,63 @@ test.describe("analyses et classification", () => {
     });
   });
 
+  test.describe("prévisions", () => {
+    test.use({ storageState: STORAGE.admin });
+
+    test("lance les prévisions, la vue d'ensemble se remplit et un produit montre son graphique", async ({
+      page,
+      problems,
+    }) => {
+      test.setTimeout(240_000);
+      // The E2E database holds three products with 26 weeks of sales (create_e2e_history).
+      const name = "Thé vert Gunpowder, carton de 24 × 500 g";
+
+      await page.goto("/analyses");
+      const launch = page.getByRole("button", { name: "Prévisions seules" });
+      await expect(launch).toBeEnabled({ timeout: 60_000 });
+      await launch.click();
+      await expect(page.getByText("Analyse lancée")).toBeVisible();
+
+      const table = page.getByRole("table", { name: "Historique des analyses" });
+      const newest = table.getByRole("row").nth(1);
+      await expect(newest).toContainText("Prévisions");
+      await expect(newest).toContainText("Mariem Sidi");
+      await expect(newest.getByText("Terminée")).toBeVisible({ timeout: 180_000 });
+      await expect(newest).toContainText(/[1-9]\d*\s+produits? prévus?/);
+
+      await newest.getByRole("button", { name: /^Détails/ }).click();
+      await page.getByRole("dialog").getByRole("link", { name: "Voir les prévisions" }).click();
+      await expect(page).toHaveURL(/\/previsions$/);
+      await expect(page.getByRole("heading", { level: 1, name: "Prévisions" })).toBeVisible();
+      await expect(page.getByRole("link", { name: /^Mises à jour le / })).toBeVisible();
+      await expect(page.getByText(/^Référence naïve : /)).toBeVisible();
+
+      const overview = page.getByRole("table", { name: "Prévisions par produit" });
+      await page
+        .getByRole("searchbox", { name: "Rechercher un nom ou une référence" })
+        .fill("E2E-HIST");
+      await expect(overview.getByRole("row")).toHaveCount(4); // header + 3 products
+      const row = overview.getByRole("row").filter({ hasText: name });
+      await expect(row).toContainText("Normale");
+      await expect(row).toContainText(/\d+ à \d+/);
+
+      await row.getByRole("link", { name }).click();
+      await expect(page).toHaveURL(/\/previsions\/\d+$/);
+      await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+      await expect(page.getByRole("img", { name: /^Demande hebdomadaire de / })).toBeVisible();
+      // The overview stays mounted (hidden) for the back button: only visible text counts.
+      await expect(
+        page.getByText("Modèle retenu", { exact: true }).filter({ visible: true }),
+      ).toBeVisible();
+      await expect(page.getByRole("table")).toContainText("Retenu");
+      await expect(page.getByRole("table")).toContainText("Référence naïve");
+      await expect(
+        page.getByText("Estimation", { exact: true }).filter({ visible: true }),
+      ).toBeVisible();
+      expect(problems).toEqual([]);
+    });
+  });
+
   test.describe("gestionnaire", () => {
     test.use({ storageState: STORAGE.manager });
 

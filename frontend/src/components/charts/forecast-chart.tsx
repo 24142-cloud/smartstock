@@ -11,16 +11,19 @@ import { baseOptions, useChartTheme, type ChartSurface, withAlpha, type AxisTitl
 export type ForecastPoint = {
   /** Axis label of the week (« 16/03 »). */
   label: string;
-  /** Observed demand (history and past forecast weeks). */
+  /** Observed demand (history and past forecast weeks); null for weeks not over yet. */
   actual: number | null;
   predicted: number | null;
   lower: number | null;
   upper: number | null;
+  /** A week that was forecast and is now over: its actual value is marked « Réel ». */
+  compare?: boolean;
 };
 
 /**
- * Weekly demand: history (solid), forecast (dashed teal), 80 % interval (teal at 12 %)
- * and actual values over past forecasts (points).
+ * Weekly demand: history (solid), forecast (dashed lime) inside its 80 % interval, and
+ * the actual values of the weeks that were forecast (points), so prévu and réel compare.
+ * A week without a value (the week in progress) leaves a gap in the observed line.
  */
 export function ForecastChart({
   points,
@@ -40,16 +43,12 @@ export function ForecastChart({
   const theme = useChartTheme(surface);
   if (!theme) return <ChartFrame ready={false} summary={summary} height={height} />;
 
-  // The forecast starts on the last observed week (the anchor), so both lines join.
-  const firstForecast = points.findIndex((point) => point.predicted !== null);
   const data: ChartData<"line", (number | null)[], string> = {
     labels: points.map((point) => point.label),
     datasets: [
       {
         label: "Demande observée",
-        data: points.map((point, index) =>
-          firstForecast === -1 || index <= firstForecast ? point.actual : null,
-        ),
+        data: points.map((point) => point.actual),
         // The main series: blue, with a very soft area fill.
         borderColor: theme.primary,
         backgroundColor: withAlpha(theme.primary, 0.08),
@@ -62,6 +61,7 @@ export function ForecastChart({
         pointRadius: 0,
         pointHoverRadius: 0,
         fill: false,
+        spanGaps: true,
       },
       {
         label: "Intervalle 80 %",
@@ -71,6 +71,7 @@ export function ForecastChart({
         pointRadius: 0,
         pointHoverRadius: 0,
         fill: "-1",
+        spanGaps: true,
       },
       {
         label: "Prévision",
@@ -80,12 +81,12 @@ export function ForecastChart({
         backgroundColor: theme.lime,
         borderDash: [6, 5],
         pointRadius: 0,
+        // Joins past forecasts to the next ones over the week in progress.
+        spanGaps: true,
       },
       {
         label: "Réel",
-        data: points.map((point, index) =>
-          firstForecast !== -1 && index > firstForecast ? point.actual : null,
-        ),
+        data: points.map((point) => (point.compare ? point.actual : null)),
         borderColor: theme.actual,
         backgroundColor: theme.actual,
         showLine: false,

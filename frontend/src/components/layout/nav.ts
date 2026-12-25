@@ -80,7 +80,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: "Intelligence",
     items: [
-      { title: "Prévisions", href: "/previsions", icon: TrendingUp },
+      { title: "Prévisions", href: "/previsions", icon: TrendingUp, built: true },
       { title: "Anomalies", href: "/anomalies", icon: ShieldAlert },
       { title: "Classification ABC/XYZ", href: "/classification", icon: Grid3x3, built: true },
       { title: "Analyses", href: "/analyses", icon: Activity, built: true },

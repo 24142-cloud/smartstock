@@ -44,7 +44,11 @@ describe("SidebarNav", () => {
       "/rapports",
     );
     expect(within(nav).getByRole("link", { name: "Journal" })).toHaveAttribute("href", "/journal");
+    expect(within(nav).getByRole("link", { name: "Prévisions" })).toHaveAttribute(
+      "href",
+      "/previsions",
+    );
     // Pages of later phases are not links yet.
-    expect(within(nav).queryByRole("link", { name: /Prévisions/ })).toBeNull();
+    expect(within(nav).queryByRole("link", { name: /Anomalies/ })).toBeNull();
   });
 });

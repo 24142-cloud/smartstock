@@ -16,6 +16,7 @@ import { StatusBadge, StockStatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ClassCell } from "@/features/analytics/classes";
+import { DashboardForecastCard } from "@/features/forecasts/dashboard-forecast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMovementSheet } from "@/features/movements/movement-sheet";
 import { MovementTypeLabel, signedQuantity } from "@/features/movements/movement-columns";
@@ -422,7 +423,7 @@ function MovementsCard({
 
 // ─── À traiter ────────────────────────────────────────────────────────
 
-function GroupHeader({ title, count, href }: { title: string; count?: number; href: string }) {
+function GroupHeader({ title, count, href }: { title: string; count?: number; href?: string }) {
   return (
     <div className="flex items-center justify-between gap-2 pb-1">
       <h3 className="flex items-center gap-2 text-sm font-semibold">
@@ -436,12 +437,14 @@ function GroupHeader({ title, count, href }: { title: string; count?: number; hr
           </span>
         ) : null}
       </h3>
-      <Link
-        href={href}
-        className="rounded-full text-xs font-semibold text-link underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        Voir tout<span className="sr-only"> : {title.toLowerCase()}</span>
-      </Link>
+      {href ? (
+        <Link
+          href={href}
+          className="rounded-full text-xs font-semibold text-link underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          Voir tout<span className="sr-only"> : {title.toLowerCase()}</span>
+        </Link>
+      ) : null}
     </div>
   );
 }
@@ -510,6 +513,46 @@ function ToProcessCard({ query }: { query: ReturnType<typeof useDashboardSummary
                         </span>
                       </div>
                       <StockStatusBadge status={alert.product.stock_status} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+            <section aria-label="Risque de rupture avant livraison">
+              <GroupHeader title="Risque de rupture" count={data?.stockout_risks.count} />
+              {!data ? (
+                <RowsSkeleton />
+              ) : data.stockout_risks.run_id === null ? (
+                <p className="flex min-h-12 items-center text-sm text-muted-foreground">
+                  Les prévisions n&apos;ont pas encore été calculées.
+                </p>
+              ) : data.stockout_risks.items.length === 0 ? (
+                <p className="flex min-h-12 items-center text-sm text-muted-foreground">
+                  D&apos;après les prévisions, aucun produit ne manquera avant sa prochaine
+                  livraison.
+                </p>
+              ) : (
+                <ul>
+                  {data.stockout_risks.items.map((risk) => (
+                    <li key={risk.product.id} className={ROW} title={risk.explanation}>
+                      <div className="min-w-0 flex-1 leading-tight">
+                        <Link
+                          href={`/previsions/${risk.product.id}`}
+                          className="block truncate text-sm font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          {risk.product.name}
+                        </Link>
+                        <span data-numeric className="text-xs text-muted-foreground tabular-nums">
+                          {risk.delivery_source === "ORDER"
+                            ? `Livraison ${risk.order_number ?? ""} le ${formatDate(risk.next_delivery_date)}`
+                            : `Sans commande : livraison au plus tôt le ${formatDate(risk.next_delivery_date)}`}
+                        </span>
+                      </div>
+                      <StatusBadge tone="danger">
+                        {risk.days_left <= 0
+                          ? "Rupture cette semaine"
+                          : `Rupture dans ${risk.days_left} j`}
+                      </StatusBadge>
                     </li>
                   ))}
                 </ul>
@@ -819,8 +862,8 @@ function RecentMovementsCard({ query }: { query: ReturnType<typeof useDashboardS
 
 /**
  * The manager's daily view (frontend/CLAUDE.md « Tableau de bord »): what is running out,
- * what arrives, what moved. Recommendations, anomalies and forecasts join it in Phase 7;
- * « Exporter » with the reports.
+ * what arrives, what moved, what the forecasts expect and which products should run out
+ * before their next delivery. Recommendations and anomalies join it in Phase 7.
  */
 export function DashboardView() {
   const [period, setPeriod] = usePeriod();
@@ -848,6 +891,12 @@ export function DashboardView() {
         <MovementsCard period={period} query={chart} />
         <ToProcessCard query={summary} />
       </div>
+      <DashboardForecastCard
+        forecast={summary.data?.forecast_summary}
+        loading={summary.isPending}
+        isError={summary.isError}
+        onRetry={() => void summary.refetch()}
+      />
       <div className="grid gap-4 lg:grid-cols-2">
         <TopProductsCard order="most" period={period} />
         <TopProductsCard order="least" period={period} />

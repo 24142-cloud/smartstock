@@ -94,8 +94,40 @@ const SUMMARY: DashboardSummary = {
     },
     due_orders: { count: 0, items: [] },
     watch_products: { count: 0, run_id: null, items: [] },
+    stockout_risks: { count: 0, run_id: null, items: [] },
   },
+  forecast_summary: null,
   recent_movements: [],
+};
+
+const FORECAST_SUMMARY: NonNullable<DashboardSummary["forecast_summary"]> = {
+  run_id: 9,
+  finished_at: "2026-12-24T02:04:00Z",
+  weeks: 4,
+  period_start: "2026-12-28",
+  period_end: "2027-01-24",
+  expected_qty: "8120.00",
+  expected_value: "3312181.90",
+  last_weeks_qty: 8650,
+  last_weeks_value: "3523600.00",
+  change_pct: "-0.0600",
+  accuracy: "0.7624",
+  naive_accuracy: "0.6324",
+  stockout_risk_count: 1,
+  explanation: "Demande attendue sur les 4 prochaines semaines : 3 312 181,90 MRU.",
+};
+
+const RISK = {
+  product: { id: 17, reference: "ALI-017", name: "Café moulu 250 g" },
+  quantity: 30,
+  stockout_date: "2026-12-29",
+  days_left: 5,
+  next_delivery_date: "2027-01-07",
+  delivery_source: "ORDER" as const,
+  order_id: 41,
+  order_number: "CMD-2026-0041",
+  expected_demand: "52.00",
+  explanation: "Le stock de Café moulu 250 g devrait s'épuiser vers le 29/12.",
 };
 
 function chart(period: string): MovementsChartData {
@@ -264,6 +296,56 @@ describe("DashboardView", () => {
       "href",
       "/classification?surveiller=1",
     );
+  });
+
+  it("shows the forecast of the next weeks and the products at risk before delivery", async () => {
+    server.use(
+      http.get(`${API}/dashboard/summary`, () =>
+        HttpResponse.json({
+          ...SUMMARY,
+          to_process: {
+            ...SUMMARY.to_process,
+            stockout_risks: { count: 1, run_id: 9, items: [RISK] },
+          },
+          forecast_summary: FORECAST_SUMMARY,
+        }),
+      ),
+    );
+    renderView();
+
+    const section = await screen.findByRole("region", {
+      name: "Prévisions — 4 prochaines semaines",
+    });
+    expect(await within(section).findByText("3,3 M MRU")).toBeInTheDocument();
+    expect(
+      within(section).getByText(/8 120 unités, −6 % par rapport aux 4 dernières/),
+    ).toBeInTheDocument();
+    expect(within(section).getByText("76,2 %")).toBeInTheDocument();
+    expect(within(section).getByText("Référence naïve : 63,2 %.")).toBeInTheDocument();
+    expect(within(section).getByRole("link", { name: "Voir les prévisions" })).toHaveAttribute(
+      "href",
+      "/previsions",
+    );
+
+    const risks = screen.getByRole("region", { name: "Risque de rupture avant livraison" });
+    expect(within(risks).getByRole("link", { name: RISK.product.name })).toHaveAttribute(
+      "href",
+      "/previsions/17",
+    );
+    expect(within(risks).getByText("Livraison CMD-2026-0041 le 07/01/2027")).toBeInTheDocument();
+    expect(within(risks).getByText("Rupture dans 5 j")).toBeInTheDocument();
+  });
+
+  it("says when no forecast has been computed yet", async () => {
+    renderView();
+
+    expect(
+      await screen.findByText(/Les prévisions n'ont pas encore été calculées : elles le sont/),
+    ).toBeInTheDocument();
+    const risks = screen.getByRole("region", { name: "Risque de rupture avant livraison" });
+    expect(
+      within(risks).getByText("Les prévisions n'ont pas encore été calculées."),
+    ).toBeInTheDocument();
   });
 
   it("exports the stock state as a PDF", async () => {
