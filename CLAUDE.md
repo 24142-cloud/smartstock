@@ -434,3 +434,22 @@ Add one line per important decision: `YYYY-MM-DD — decision — why`.
   `summary_text` / `explanations` written by the API — one source for every French sentence.
 - 2026-12-25 — E2E suite gets its own Celery worker (`worker-e2e`, solo pool; a background
   worker in CI) — the « launch → Terminée » test goes through the real queue and polling.
+- 2026-12-25 — Forecasting runs in batches of 10 products per task, chained through the run
+  (`execute` returns the same step while products remain); the global model is refitted in each
+  batch from the weekly totals (deterministic, nothing kept between tasks); progress and the
+  worker's peak memory are in the run summary — every task stays short and memory-flat.
+- 2026-12-25 — Horizon 1 = **next** week: the week in progress is never forecast, and backtests
+  skip one week between training and scoring (`TimeSeriesSplit(gap=1)`, 3 rolling origins,
+  hyperparameters tuned on an inner time-series split); the naive baseline wins ties; WAPE over
+  all weeks of the folds (MAE when every week is zero); the run's WAPE is pooled over products —
+  a model is only used when it measurably beats « last week again ».
+- 2026-12-25 — `Forecast` gets `trend` and `seasonality` (JSON); product-level results are
+  repeated on each week of the horizon; `actual_qty` is filled at the start of every forecast
+  run and each day at 01:30; « prévu / réel » keeps the latest forecast of each week;
+  `analytics/forecasts/summary/` feeds the /previsions cards; accuracy = 1 − WAPE, computed by
+  the API.
+- 2026-12-25 — Stock-out risk = the forecast empties the stock before the next delivery (first
+  open order line, else today + lead time); products already out of stock stay alerts — the
+  dashboard answers « what runs out before it can be replenished? ».
+- 2026-12-25 — `seed_demo_data` runs a forecast 5 weeks before its end date, then the chain —
+  the demo shows past forecasts against real demand from the first login.
