@@ -39,11 +39,11 @@ test.describe("administrateur", () => {
 
     // The bell lists it (the mutation refreshes the summary at once).
     await page.getByRole("button", { name: /^Notifications/ }).click();
-    const popover = page.getByRole("dialog").filter({ hasText: "Voir toutes les alertes" });
+    const popover = page.getByRole("dialog").filter({ hasText: "Voir les alertes" });
     await expect(
       popover.getByRole("link", { name: new RegExp(`Eau minérale 1,5 L ${tag}`) }),
     ).toBeVisible();
-    await popover.getByRole("link", { name: "Voir toutes les alertes" }).click();
+    await popover.getByRole("link", { name: "Voir les alertes" }).click();
 
     // /alertes: open, linked to its product; the stock-out alert is in the history.
     await expect(page).toHaveURL(/\/alertes$/);
@@ -85,7 +85,7 @@ test.describe("administrateur", () => {
         await expectAccessible(page);
       }
       await page.getByRole("button", { name: /^Notifications/ }).click();
-      await expect(page.getByText("Voir toutes les alertes")).toBeVisible();
+      await expect(page.getByText("Voir les alertes")).toBeVisible();
       await expectAccessible(page, "[data-slot=popover-content]");
     });
   }

@@ -119,7 +119,7 @@ test.describe("administrateur", () => {
     await page.keyboard.press("Escape");
 
     await page.getByRole("button", { name: /^Notifications/ }).click();
-    await expect(page.getByText("Voir toutes les alertes")).toBeVisible();
+    await expect(page.getByText("Voir les alertes")).toBeVisible();
     await page.screenshot({ path: `${OUT}/notifications.png` });
   });
 
